@@ -8431,6 +8431,7 @@ Xilinx Platforms:
     - drivers/*/*amd_*
     - drivers/*/*xilinx*
     - drivers/*/*xlnx*
+    - drivers/*/*/*xlnx*
     - drivers/*/*zynq*
     - dts/*/xilinx/
     - dts/bindings/*/amd,*
