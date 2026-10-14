@@ -18,6 +18,7 @@ supported:
   - can
   - counter
   - gpio
+  - netif:eth
   - i2c
   - pwm
   - uart
