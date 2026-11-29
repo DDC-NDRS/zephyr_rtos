@@ -29,6 +29,12 @@ LOG_MODULE_REGISTER(modbus_serial, CONFIG_MODBUS_LOG_LEVEL);
 #include <zephyr/sys/crc.h>
 #include "modbus_internal.h"
 
+/* RTU framing copies unit_id, fc and data[] with one memcpy() */
+BUILD_ASSERT(offsetof(struct modbus_adu, fc) ==
+             (offsetof(struct modbus_adu, unit_id) + 1U), "modbus_adu layout");
+BUILD_ASSERT(offsetof(struct modbus_adu, data) ==
+             (offsetof(struct modbus_adu, unit_id) + MODBUS_RTU_HDR_LEN), "modbus_adu layout");
+
 static void modbus_serial_tx_on(struct modbus_context const* ctx) {
     struct modbus_serial_config const* cfg = ctx->cfg;
 

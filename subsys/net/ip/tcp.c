@@ -4,6 +4,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+/*
+ * #CUSTOM@NDRS AUDIT-OK(msvc-tdd, file): every _MSC_VER block in this file only has to
+ * compile and link for host TDD under MSVC. The TCP/IP stack is never executed in that build,
+ * so inert stubs (e.g. tcp_in() returning NET_DROP) and dropped debug logging are accepted.
+ */
+
 #include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(net_tcp, CONFIG_NET_TCP_LOG_LEVEL);
 

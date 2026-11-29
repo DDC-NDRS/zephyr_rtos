@@ -261,23 +261,6 @@ void bt_hci_cmd_state_set_init(const struct net_buf *buf,
  * buffer length since the buffer is also used for the response event i.e
  * command complete or command status.
  */
-/* #CUSTOM@NDRS The *_SZ constants must match the header-only size of each struct */
-BUILD_ASSERT(offsetof(struct bt_hci_cp_host_num_completed_packets, h) == BT_HCI_CP_HOST_NUM_COMPLETED_PACKETS_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_cp_le_ext_create_conn, p) == BT_HCI_CP_LE_EXT_CREATE_CONN_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_cp_le_ext_create_conn_v2, p) == BT_HCI_CP_LE_EXT_CREATE_CONN_V2_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_cp_configure_data_path, vs_config) == BT_HCI_CP_CONFIGURE_DATA_PATH_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_evt_num_completed_packets, h) == BT_HCI_EVT_NUM_COMPLETED_PACKETS_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_evt_le_meta_event, data) == BT_HCI_EVT_LE_META_EVENT_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_evt_le_advertising_report, adv_info) == BT_HCI_EVT_LE_ADVERTISING_REPORT_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_evt_le_direct_adv_report, direct_adv_info) == BT_HCI_EVT_LE_DIRECT_ADV_REPORT_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_evt_le_ext_advertising_report, adv_info) == BT_HCI_EVT_LE_EXT_ADVERTISING_REPORT_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_evt_le_per_advertising_report, data) == BT_HCI_EVT_LE_PER_ADVERTISING_REPORT_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_evt_le_per_advertising_report_v2, data) == BT_HCI_EVT_LE_PER_ADVERTISING_REPORT_V2_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_evt_le_connectionless_iq_report, sample) == BT_HCI_EVT_LE_CONNECTIONLESS_IQ_REPORT_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_evt_le_connection_iq_report, sample) == BT_HCI_EVT_LE_CONNECTION_IQ_REPORT_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_evt_le_big_sync_established, handle) == BT_HCI_EVT_LE_BIG_SYNC_ESTABLISHED_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_evt_le_cs_subevent_result, steps) == BT_HCI_EVT_LE_CS_SUBEVENT_RESULT_SZ, "offset mismatch");
-BUILD_ASSERT(offsetof(struct bt_hci_evt_le_cs_subevent_result_continue, steps) == BT_HCI_EVT_LE_CS_SUBEVENT_RESULT_CONTINUE_SZ, "offset mismatch");
 
 #define CMD_BUF_SIZE MAX(BT_BUF_EVT_RX_SIZE, BT_BUF_CMD_TX_SIZE)
 #if defined(_MSC_VER) /* #CUSTOM@NDRS */
@@ -3345,7 +3328,7 @@ static const struct event_handler meta_events[] = {
 #if defined(CONFIG_BT_ISO_BROADCASTER)
 	EVENT_HANDLER(BT_HCI_EVT_LE_BIG_COMPLETE,
 		      hci_le_big_complete,
-		      sizeof(struct bt_hci_evt_le_big_complete)),
+		      BT_HCI_EVT_LE_BIG_COMPLETE_SZ),
 	EVENT_HANDLER(BT_HCI_EVT_LE_BIG_TERMINATE,
 		      hci_le_big_terminate,
 		      sizeof(struct bt_hci_evt_le_big_terminate)),
@@ -3405,7 +3388,7 @@ static const struct event_handler meta_events[] = {
 		      bt_hci_le_per_adv_subevent_data_request,
 		      sizeof(struct bt_hci_evt_le_per_adv_subevent_data_request)),
 	EVENT_HANDLER(BT_HCI_EVT_LE_PER_ADV_RESPONSE_REPORT, bt_hci_le_per_adv_response_report,
-		      sizeof(struct bt_hci_evt_le_per_adv_response_report)),
+		      BT_HCI_EVT_LE_PER_ADV_RESPONSE_REPORT_SZ),
 #endif /* CONFIG_BT_PER_ADV_RSP */
 #if defined(CONFIG_BT_CONN)
 #if defined(CONFIG_BT_PER_ADV_RSP) || defined(CONFIG_BT_PER_ADV_SYNC_RSP)

@@ -76,6 +76,9 @@ static struct can_shell_dump_context can_shell_dump_ctx;
 static void can_shell_tx_msgq_triggered_work_handler(struct k_work* work);
 static void can_shell_rx_msgq_triggered_work_handler(struct k_work* work);
 
+/* #CUSTOM@NDRS AUDIT-OK(msvc-tdd): file-scope declarations needed by the MSVC variant of
+ * DEVICE_API_IS() (include/zephyr/device.h); redundant but harmless with GCC.
+ */
 STRUCT_SECTION_START_EXTERN(Z_DEVICE_API_TYPE(can));
 STRUCT_SECTION_END_EXTERN(Z_DEVICE_API_TYPE(can));
 extern const uint8_t Z_DEVICE_API_EXT_END(Z_DEVICE_API_TYPE(can))[];

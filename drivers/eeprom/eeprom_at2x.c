@@ -38,8 +38,18 @@ LOG_MODULE_REGISTER(eeprom_at2x);
 #define ANY_INST_HAS_WP_GPIOS   (DT_FOREACH_STATUS_OKAY(atmel_at24, HAS_WP_OR) \
                                  DT_FOREACH_STATUS_OKAY(atmel_at25, HAS_WP_OR) 0)
 
-#define EEPROM_MAX_PG_SZ        64U         /* Largest chunk of one AT24 write transaction (stack buffer) */
-                                            /* Devices with larger pages are written in several chunks */
+#ifdef CONFIG_EEPROM_AT24
+/* Sized by the largest AT24 page in the devicetree, so a full page is written in one transaction */
+#define AT24_PAGE_BUF_MEMBER(node_id) \
+    uint8_t CONCAT(pg_, DT_DEP_ORD(node_id))[DT_PROP(node_id, pagesize)];
+
+union eeprom_at24_page_buf {
+    uint8_t pg_none[1];
+    DT_FOREACH_STATUS_OKAY(atmel_at24, AT24_PAGE_BUF_MEMBER)
+};
+
+#define EEPROM_MAX_PG_SZ        sizeof(union eeprom_at24_page_buf)
+#endif /* CONFIG_EEPROM_AT24 */
 
 #define EEPROM_MAX_ADDR_WIDTH   4U          /* Support maximum address width of 3 bytes (+1 as 4 bytes align) */
 
@@ -312,9 +322,9 @@ static int eeprom_at24_write(const struct device* dev, off_t offset,
     int i = 0;
     int err;
 
-    count    = eeprom_at2x_limit_write_count(dev, offset, len);
-    /* Bound the chunk to the stack buffer; eeprom_at2x_write() loops on partial writes */
-    count    = MIN(count, (int)EEPROM_MAX_PG_SZ);
+    count = eeprom_at2x_limit_write_count(dev, offset, len);
+    /* count <= pagesize <= EEPROM_MAX_PG_SZ; the clamp guards the stack buffer */
+    count = MIN(count, (int)EEPROM_MAX_PG_SZ);
     bus_addr = eeprom_at24_translate_offset(dev, &offset);
 
     /*
@@ -363,14 +373,14 @@ static bool eeprom_at25_bus_is_ready(const struct device* dev) {
 
 static int eeprom_at25_rdsr(const struct device* dev, uint8_t* status) {
     const struct eeprom_at2x_config* config  = dev->config;
-    static const uint8_t rdsr[2] = {EEPROM_AT25_RDSR, 0};
+    uint8_t rdsr[2] = {EEPROM_AT25_RDSR, 0U};   /* RAM: SPI DMA may not read flash */
     uint8_t sr[2];
     int err;
-    static const struct spi_buf tx_buf = {
-        .buf = (void*)rdsr,
+    const struct spi_buf tx_buf = {
+        .buf = rdsr,
         .len = sizeof(rdsr),
     };
-    static const struct spi_buf_set tx = {
+    const struct spi_buf_set tx = {
         .buffers = &tx_buf,
         .count   = 1,
     };
@@ -496,12 +506,12 @@ static int eeprom_at25_read(const struct device* dev, off_t offset, void* buf,
 
 static int eeprom_at25_wren(const struct device* dev) {
     const struct eeprom_at2x_config* config = dev->config;
-    static const uint8_t cmd = EEPROM_AT25_WREN;
-    static const struct spi_buf tx_buf = {
-        .buf = (void*)&cmd,
+    uint8_t cmd = EEPROM_AT25_WREN;             /* RAM: SPI DMA may not read flash */
+    const struct spi_buf tx_buf = {
+        .buf = &cmd,
         .len = 1,
     };
-    static const struct spi_buf_set tx = {
+    const struct spi_buf_set tx = {
         .buffers = &tx_buf,
         .count   = 1,
     };

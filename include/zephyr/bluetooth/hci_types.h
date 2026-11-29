@@ -9,6 +9,12 @@
 #ifndef ZEPHYR_INCLUDE_BLUETOOTH_HCI_TYPES_H_
 #define ZEPHYR_INCLUDE_BLUETOOTH_HCI_TYPES_H_
 
+/*
+ * #CUSTOM@NDRS AUDIT-OK(msvc-tdd, file): _MSC_VER blocks (BT_ZERO_LEN_ARRAY, #pragma pack,
+ * ESHUTDOWN) exist so this header compiles for host TDD. Use the *_SZ constants, not sizeof(),
+ * for the fixed part of a struct that ends in a variable-length array.
+ */
+
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -1258,7 +1264,7 @@ struct bt_hci_vs_codecs_v2 {
 	struct bt_hci_vs_codec_info_v2 codec_info[BT_ZERO_LEN_ARRAY];
 } __packed;
 
-#define BT_HCI_RP_READ_CODESC_V2_SZ             1
+#define BT_HCI_RP_READ_CODECS_V2_SZ             1
 struct bt_hci_rp_read_codecs_v2 {
 	uint8_t status;
 	/* other fields filled in dynamically */
@@ -4645,6 +4651,100 @@ struct bt_hci_evt_le_conn_rate_change {
 #pragma pack(pop)
 #endif
 
+/* #CUSTOM@NDRS Each *_SZ constant must equal the size of its struct without the
+ * trailing variable-length array (sizeof() includes one element under MSVC).
+ */
+BUILD_ASSERT(offsetof(struct bt_hci_cp_host_num_completed_packets, h) ==
+	     BT_HCI_CP_HOST_NUM_COMPLETED_PACKETS_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_write_current_iac_lap, lap) ==
+	     BT_HCI_CP_WRITE_CURRENT_IAC_LAP_PACKETS_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_configure_data_path, vs_config) ==
+	     BT_HCI_CP_CONFIGURE_DATA_PATH_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_std_codecs_v2, codec_info) ==
+	     BT_HCI_STD_CODECS_V2_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_vs_codecs_v2, codec_info) ==
+	     BT_HCI_VS_CODECS_V2_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_rp_read_codecs_v2, codecs) ==
+	     BT_HCI_RP_READ_CODECS_V2_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_rp_read_codec_capabilities, capabilities) ==
+	     BT_HCI_RP_READ_CODEC_CAPABILITIES_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_set_ext_adv_data, data) ==
+	     BT_HCI_CP_LE_SET_EXT_ADV_DATA_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_set_per_adv_data, data) ==
+	     BT_HCI_CP_LE_SET_PER_ADV_DATA_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_set_ext_scan_param, p) ==
+	     BT_HCI_CP_LE_SET_EXT_SCAN_PARAM_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_ext_create_conn, p) ==
+	     BT_HCI_CP_LE_EXT_CREATE_CONN_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_ext_create_conn_v2, p) ==
+	     BT_HCI_CP_LE_EXT_CREATE_CONN_V2_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_set_pawr_subevent_data_element, subevent_data) ==
+	     BT_HCI_CP_LE_SET_PAWR_SUBEVENT_DATA_ELEMENT_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_set_pawr_subevent_data, subevents) ==
+	     BT_HCI_CP_LE_SET_PAWR_SUBEVENT_DATA_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_set_pawr_response_data, response_data) ==
+	     BT_HCI_CP_LE_SET_PAWR_RESPONSE_DATA_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_set_pawr_sync_subevent, subevents) ==
+	     BT_HCI_CP_LE_SET_PAWR_SYNC_SUBEVENT_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_set_cl_cte_tx_params, ant_ids) ==
+	     BT_HCI_CP_LE_SET_CL_CTE_TX_PARAMS_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_set_cl_cte_sampling_enable, ant_ids) ==
+	     BT_HCI_CP_LE_SET_CL_CTE_SAMPLING_ENABLE_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_set_conn_cte_rx_params, ant_ids) ==
+	     BT_HCI_CP_LE_SET_CONN_CTE_RX_PARAMS_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_set_conn_cte_tx_params, ant_ids) ==
+	     BT_HCI_CP_LE_SET_CONN_CTE_TX_PARAMS_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_set_cig_params, cis) ==
+	     BT_HCI_CP_LE_SET_CIG_PARAMS_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_rp_le_set_cig_params, handle) ==
+	     BT_HCI_RP_LE_SET_CIG_PARAMS_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_set_cig_params_test, cis) ==
+	     BT_HCI_CP_LE_SET_CIG_PARAMS_TEST_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_rp_le_set_cig_params_test, handle) ==
+	     BT_HCI_RP_LE_SET_CIG_PARAMS_TEST_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_create_cis, cis) ==
+	     BT_HCI_CP_LE_CREATE_CIS_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_big_create_sync, bis) ==
+	     BT_HCI_CP_LE_BIG_CREATE_SYNC_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_setup_iso_path, codec_config) ==
+	     BT_HCI_CP_LE_SETUP_ISO_PATH_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_cp_le_tx_test_v4, ant_ids) ==
+	     BT_HCI_CP_LE_TX_TEST_V4_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_num_completed_packets, h) ==
+	     BT_HCI_EVT_NUM_COMPLETED_PACKETS_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_per_advertising_report_v2, data) ==
+	     BT_HCI_EVT_LE_PER_ADVERTISING_REPORT_V2_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_per_adv_response, data) ==
+	     BT_HCI_EVT_LE_PER_ADV_RESPONSE_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_per_adv_response_report, responses) ==
+	     BT_HCI_EVT_LE_PER_ADV_RESPONSE_REPORT_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_meta_event, data) ==
+	     BT_HCI_EVT_LE_META_EVENT_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_advertising_info, data) ==
+	     BT_HCI_EVT_LE_ADVERTISING_INFO_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_advertising_report, adv_info) ==
+	     BT_HCI_EVT_LE_ADVERTISING_REPORT_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_direct_adv_report, direct_adv_info) ==
+	     BT_HCI_EVT_LE_DIRECT_ADV_REPORT_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_ext_advertising_info, data) ==
+	     BT_HCI_EVT_LE_EXT_ADVERTISING_INFO_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_ext_advertising_report, adv_info) ==
+	     BT_HCI_EVT_LE_EXT_ADVERTISING_REPORT_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_per_advertising_report, data) ==
+	     BT_HCI_EVT_LE_PER_ADVERTISING_REPORT_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_connectionless_iq_report, sample) ==
+	     BT_HCI_EVT_LE_CONNECTIONLESS_IQ_REPORT_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_connection_iq_report, sample) ==
+	     BT_HCI_EVT_LE_CONNECTION_IQ_REPORT_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_big_complete, handle) ==
+	     BT_HCI_EVT_LE_BIG_COMPLETE_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_big_sync_established, handle) ==
+	     BT_HCI_EVT_LE_BIG_SYNC_ESTABLISHED_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_cs_subevent_result, steps) ==
+	     BT_HCI_EVT_LE_CS_SUBEVENT_RESULT_SZ, "offset mismatch");
+BUILD_ASSERT(offsetof(struct bt_hci_evt_le_cs_subevent_result_continue, steps) ==
+	     BT_HCI_EVT_LE_CS_SUBEVENT_RESULT_CONTINUE_SZ, "offset mismatch");
+
 /* Event mask bits */
 
 #define BT_EVT_BIT(n) (1ULL << (n))
@@ -4818,7 +4918,7 @@ struct bt_hci_evt_le_conn_rate_change {
 #define BT_HCI_ERR_UNACCEPT_CONN_PARAM          0x3B
 #define BT_HCI_ERR_ADV_TIMEOUT                  0x3C
 #define BT_HCI_ERR_TERM_DUE_TO_MIC_FAIL         0x3D
-#define BT_HCI_ERR_CONN_FAIL_TO_ESTAB           0x3F
+#define BT_HCI_ERR_CONN_FAIL_TO_ESTAB           0x3E
 #define BT_HCI_ERR_MAC_CONN_FAILED              0x3F
 #define BT_HCI_ERR_CLOCK_ADJUST_REJECTED        0x40
 #define BT_HCI_ERR_SUBMAP_NOT_DEFINED           0x41

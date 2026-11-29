@@ -492,7 +492,7 @@ static ALWAYS_INLINE uint64_t z_tmcvt_cyc(uint64_t t, uint32_t to_hz, bool round
 #define Z_HZ_us    1000000
 #define Z_HZ_ns    1000000000
 #define Z_HZ_cyc   sys_clock_hw_cycles_per_sec()
-#define Z_HZ_ticks (uint32_t)CONFIG_SYS_CLOCK_TICKS_PER_SEC
+#define Z_HZ_ticks ((uint32_t)CONFIG_SYS_CLOCK_TICKS_PER_SEC)
 #if defined(CONFIG_TIMER_READS_ITS_FREQUENCY_AT_RUNTIME) || \
     defined(CONFIG_SYSTEM_CLOCK_HW_CYCLES_PER_SEC_RUNTIME_UPDATE)
 #define Z_CCYC Z_TMCVT_RT_CYC
@@ -1899,10 +1899,10 @@ static ALWAYS_INLINE uint64_t z_tmcvt_cyc(uint64_t t, uint32_t to_hz, bool round
  *
  * @param t Source time in ticks. uint64_t
  *
- * @return The converted time value in milliseconds. uint64_t
+ * @return The converted time value in milliseconds. int64_t (#CUSTOM@NDRS, matches k_uptime_get())
  */
 #define k_ticks_to_ms_floor64(t) \
-    (int64_t)z_tmcvt_64(t, Z_HZ_ticks, Z_HZ_ms, true, false, false)
+    ((int64_t)z_tmcvt_64(t, Z_HZ_ticks, Z_HZ_ms, true, false, false))
 
 /** @brief Convert ticks to milliseconds. 32 bits. Round nearest.
  *

@@ -513,6 +513,9 @@ static int lpspi_init(const struct device* dev) {
 
 DT_INST_FOREACH_STATUS_OKAY(SPI_LPSPI_INIT)
 
+/* #CUSTOM@NDRS AUDIT-OK(gtest-hook): host TDD only; redirects MMIO to register stubs.
+ * Not compiled into target builds.
+ */
 #if (__GTEST == 1) /* #CUSTOM@NDRS */
 #include "mcu_reg_stub.h"
 

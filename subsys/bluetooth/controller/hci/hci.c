@@ -1203,7 +1203,7 @@ static void read_codecs_v2(struct net_buf *buf, struct net_buf **evt)
 		num_vs_codecs *	sizeof(struct bt_hci_vs_codec_info_v2);
 
 	/* allocate response packet */
-	rp = hci_cmd_complete(evt, BT_HCI_RP_READ_CODESC_V2_SZ +
+	rp = hci_cmd_complete(evt, BT_HCI_RP_READ_CODECS_V2_SZ +
 			      std_codecs_bytes +
 			      vs_codecs_bytes);
 	rp->status = 0x00;

@@ -7,6 +7,14 @@
 #ifndef ZEPHYR_INCLUDE_TOOLCHAIN_GCC_H_
 #define ZEPHYR_INCLUDE_TOOLCHAIN_GCC_H_
 
+/*
+ * #CUSTOM@NDRS AUDIT-OK(msvc-tdd, file): _MSC_VER blocks in this file map GNU attributes and
+ * builtins to MSVC equivalents or no-ops so code compiles and links for host TDD. Accepted
+ * limits: __packed is empty (use #pragma pack(push, 1) where a layout is tested, as in
+ * hci_types.h), __weak is empty, compiler_barrier() and CODE_UNREACHABLE are no-ops,
+ * UNALIGNED_GET/PUT are plain accesses (x86 host).
+ */
+
 #ifndef ZEPHYR_INCLUDE_TOOLCHAIN_H_
 #error Please do not include toolchain-specific headers directly, use <zephyr/toolchain.h> instead
 #endif
@@ -281,7 +289,7 @@ do {                        \
 #if defined(_MSC_VER) /* #CUSTOM@NDRS */
 #define MSC_DECLARE_SECTION(section_name)   __pragma(section(section_name, read, write))
 #else
-#define MSC_DECLARE_SECTION(section_name)   // No-op for non-MSVC compilers
+#define MSC_DECLARE_SECTION(section_name)   /* No-op for non-MSVC compilers */
 #endif
 
 /* When using XIP, using '__ramfunc' places a function into RAM instead
