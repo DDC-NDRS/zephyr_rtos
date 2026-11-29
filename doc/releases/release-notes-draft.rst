@@ -218,6 +218,13 @@ Libraries / Subsystems
     window. The RTO is kept between :kconfig:option:`CONFIG_NET_TCP_MIN_RTO` and
     :kconfig:option:`CONFIG_NET_TCP_MAX_RTO`. The retransmissions, and so the time until an
     unanswered connection fails with ``-ETIMEDOUT``, grow with the RTO of the connection.
+  * TCP uses the SACK blocks of the peer when it retransmits (:rfc:`6675`): after a loss it
+    resends only the data the peer reports missing, and repairs several losses in one window
+    without waiting for the retransmission timer. :kconfig:option:`CONFIG_NET_TCP_SACK` now
+    enables two sides, both on by default: :kconfig:option:`CONFIG_NET_TCP_SACK_RECV` reports
+    received data out of order, and :kconfig:option:`CONFIG_NET_TCP_SACK_SEND` does the loss
+    recovery. Without the receive queue (:kconfig:option:`CONFIG_NET_TCP_RECV_QUEUE_TIMEOUT`
+    set to 0), SACK permitted is now offered for the sending side.
 
   * Wi-Fi
 
@@ -246,6 +253,13 @@ Libraries / Subsystems
   * :c:func:`utf8_is_valid` checks a given number of bytes for well-formed UTF-8
     as defined in :rfc:`3629`; overlong sequences, UTF-16 surrogates and code
     points above U+10FFFF are refused.
+
+* Video
+
+  * Controls can be buttons (:c:enumerator:`VIDEO_CTRL_TYPE_BUTTON`): command-like controls that
+    hold no value, such as a reset or a one-shot capture trigger, for which the driver is called on
+    each write. :c:macro:`VIDEO_CTRL_FLAG_EXECUTE_ON_WRITE` makes a control with a value, such as
+    a relative pan or zoom step, call the driver on each write even when the value does not change.
 
 * Shell
 
@@ -298,6 +312,12 @@ Other notable changes
 * Hardware information
 
   * NXP RW61x hwinfo reports PM4 wakeup resets as :c:macro:`RESET_LOW_POWER_WAKE`.
+
+* I2S
+
+  * New :c:macro:`I2S_FMT_DATA_FORMAT_PDM` data format for controllers that convert PCM samples
+    to a pulse density modulated stream. :dtcompatible:`espressif,esp32-i2s` supports it for
+    transmit on I2S0 of the SoCs with a PCM to PDM converter, except the ESP32.
 
 * Interrupt controllers
 

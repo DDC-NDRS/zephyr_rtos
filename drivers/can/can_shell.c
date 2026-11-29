@@ -81,7 +81,7 @@ STRUCT_SECTION_END_EXTERN(Z_DEVICE_API_TYPE(can));
 extern const uint8_t Z_DEVICE_API_EXT_END(Z_DEVICE_API_TYPE(can))[];
 
 static bool can_device_check(const struct device* dev) {
-    return DEVICE_API_IS(can, dev) && device_is_ready(dev);
+    return (device_is_ready(dev) && DEVICE_API_IS(can, dev));
 }
 
 #ifdef CONFIG_CAN_SHELL_SCRIPTING_FRIENDLY

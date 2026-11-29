@@ -368,13 +368,14 @@ static int lpspi_ll_transceive(const struct device* dev, const struct spi_config
         return -EINVAL;
     }
 
-    spi_context_buffers_setup(ctx, tx_bufs, rx_bufs, lpspi_data->word_size_bytes);
     lpspi_data->lpspi_op_mode = op_mode;
 
     ret = lpspi_configure(dev, spi_cfg);
     if (ret != 0) {
         goto error;
     }
+
+    spi_context_buffers_setup(ctx, tx_bufs, rx_bufs, lpspi_data->word_size_bytes);
 
     lpspi->CR |= LPSPI_CR_RRF_MASK;
     lpspi->IER = 0;

@@ -554,6 +554,15 @@ PTP Clock
   addend register from its nominal value. All in-tree drivers have been converted.
   (:github:`120828`)
 
+Sensor
+======
+
+* The ``CONFIG_IIS328DQ_THRESHOLD`` Kconfig option has been removed. Threshold detection support
+  in the :dtcompatible:`st,iis328dq` driver is now built when
+  :kconfig:option:`CONFIG_IIS328DQ_TRIGGER` is enabled and at least one enabled instance has the
+  ``threshold-int-pad`` property. Remove ``CONFIG_IIS328DQ_THRESHOLD`` from application
+  configurations.
+
 Serial
 ======
 
@@ -602,6 +611,15 @@ Timers
 * The ``CONFIG_MCUX_OS_TIMER_MIN_DELAY`` Kconfig option has been removed. The NXP OS Timer driver
   now uses the generic system timer core, which keeps the match value at least 16 timer cycles
   ahead of the counter. Remove the option from application and board configurations.
+
+Video
+=====
+
+* The driver-side control helpers ``video_init_ctrl()``, ``video_init_menu_ctrl()`` and
+  ``video_init_int_menu_ctrl()`` are replaced by ``video_register_ctrl()`` and
+  ``video_register_ctrls()``. The control fields (``id``, ``type``, ``flags``, ``range``,
+  ``menu``) are now set directly on the :c:struct:`video_ctrl` before registering it, usually at
+  compile time in the driver data. (:github:`96393`)
 
 W1
 ==
@@ -728,6 +746,10 @@ Bluetooth Host
   :kconfig:option:`CONFIG_BT_CTLR_ISO_TX_BUFFERS` instead of
   :kconfig:option:`CONFIG_BT_CTLR_ISO_TX_BUFFER_SIZE`.
 
+* :c:func:`bt_conn_auth_cb_register` now returns ``-EEXIST`` when the callbacks structure passed is
+  already the registered one. ``-EALREADY`` is still returned when another callbacks structure is
+  registered. (:github:`124803`)
+
 Bluetooth Mesh
 ==============
 
@@ -751,6 +773,10 @@ Bluetooth Mesh
 * The Bluetooth Mesh shell ``dfu cli send`` command now takes the transfer mode as ``push`` or
   ``pull`` instead of a number, matching ``blob cli tx``. Replace a numeric mode argument with
   ``push`` or ``pull``.
+
+* ``CONFIG_BT_MESH_MODEL_VND_MSG_CID_FORCE`` has been removed. Remove it from application
+  configurations. Vendor model opcodes are no longer checked against the model's company ID, as was
+  already the case with the option disabled, its default.
 
 Networking
 **********
@@ -1006,6 +1032,11 @@ Architectures
   :kconfig:option:`CONFIG_ISR_STACK_SIZE` for the outermost ISR frame alone may need a larger
   interrupt stack, and code or debuggers that inspect the processor mode inside an ISR see SYS
   mode. (:github:`123041`)
+
+* On AArch32 Cortex-A/R targets with :kconfig:option:`CONFIG_USE_SWITCH`, the default
+  :kconfig:option:`CONFIG_IDLE_STACK_SIZE` is now 512 bytes, increasing per-CPU idle-stack
+  memory use. The larger stack accommodates scheduler and timer calls made during interrupt
+  exit, including compiler runtime helpers. Coverage builds retain their larger default.
 
 * The portable CPU performance monitoring API has been renamed to disambiguate it from
   power-management units (the ``pmu`` name is used by both). The header

@@ -616,6 +616,16 @@ class SPDX3Serializer:
         self.component_elements[component.name] = package
         return package
 
+    @staticmethod
+    def _is_final_image(file_obj: SBOMFile) -> bool:
+        """Whether ``file_obj`` is the artifact of the application (final image) target."""
+        component = file_obj.component
+        return (
+            component is not None
+            and component.purpose == ComponentPurpose.APPLICATION
+            and component.target_build_file is file_obj
+        )
+
     def _create_software_file(self, file_obj: SBOMFile) -> spdx.software_File:
         """Convert SBOMFile to SPDX 3.0 software_File."""
         file_element = spdx.software_File()
@@ -624,8 +634,11 @@ class SPDX3Serializer:
         file_element.creationInfo = self.creation_info._id
         file_element.software_fileKind = spdx.software_FileKindType.file
 
-        # File purpose (default to file)
-        file_element.software_primaryPurpose = spdx.software_SoftwarePurpose.file
+        if self._is_final_image(file_obj):
+            file_element.software_primaryPurpose = spdx.software_SoftwarePurpose.executable
+            file_element.software_additionalPurpose.append(spdx.software_SoftwarePurpose.firmware)
+        else:
+            file_element.software_primaryPurpose = spdx.software_SoftwarePurpose.file
 
         # Copyright
         file_element.software_copyrightText = file_obj.copyright_text or NOASSERTION
@@ -1108,6 +1121,7 @@ class SPDX3Serializer:
             self._create_files()
             self._create_relationships()
             self._create_contains_relationships()
+            self._create_distribution_artifact_relationships()
             self._create_build_relationships()
             self._create_license_relationships()
             self._create_documents()
@@ -1196,6 +1210,28 @@ class SPDX3Serializer:
         contains_rel.creationInfo = self.creation_info._id
         self.elements.append(contains_rel)
         self.relationship_elements.append(contains_rel)
+
+    def _create_distribution_artifact_relationships(self):
+        """Link each build target's package to the artifact it is distributed as.
+
+        The package already ``contains`` that file among others; ``hasDistributionArtifact``
+        singles it out as the deployable form, which carries the component's file name and hashes.
+        """
+        for component in self.sbom_data.components.values():
+            if not component.target_build_file:
+                continue
+            package = self.component_elements.get(component.name)
+            build_file = self.file_elements.get(component.target_build_file.path)
+            if not package or not build_file:
+                continue
+            rel = spdx.Relationship()
+            rel._id = self._generate_relationship_id(len(self.relationship_elements))
+            rel.relationshipType = spdx.RelationshipType.hasDistributionArtifact
+            rel.from_ = package._id
+            rel.to = [build_file._id]
+            rel.creationInfo = self.creation_info._id
+            self.elements.append(rel)
+            self.relationship_elements.append(rel)
 
     def _create_license_relationships(self):
         """Create concluded/declared license relationships for packages and files."""
