@@ -11,7 +11,6 @@
  */
 
 #include <errno.h>
-#include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -83,7 +82,9 @@ int timeutil_sync_state_update(struct timeutil_sync_state* tsp,
         if (tsp->base.ref == 0) {
             tsp->base   = *inst;
             tsp->latest = (struct timeutil_sync_instant){0, 0};
-            if (fpclassify(tsp->skew) == FP_ZERO) {
+
+            /* +/-0 only (NaN fails both); avoids fpclassify(), absent in minimal libc */
+            if ((tsp->skew >= 0.0F) && (tsp->skew <= 0.0F)) {
                 tsp->skew = 1.0F;
             }
 

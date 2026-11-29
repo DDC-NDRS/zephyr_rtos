@@ -1499,7 +1499,7 @@ static bool tcp_options_check(struct tcp_options* recv_options, struct tcp_sack_
                 }
 
                 sack->count = (opt_len - 2) / NET_TCP_SACK_BLOCK_SIZE;
-                for (uint8_t i = 0U; i < sack->count; i++) {
+                for (size_t i = 0U; i < sack->count; i++) {
                     const uint8_t *edges = options + 2 + (i * NET_TCP_SACK_BLOCK_SIZE);
 
                     sack->block[i].left = sys_get_be32(edges);
@@ -2608,7 +2608,7 @@ static bool tcp_sack_hole_lost(struct tcp* conn, uint8_t idx) {
         return (true);
     }
 
-    for (uint8_t i = idx; i < conn->sack_count; i++) {
+    for (size_t i = idx; i < conn->sack_count; i++) {
         sacked += conn->sack_ranges[i].right - conn->sack_ranges[i].left;
     }
 
@@ -2627,7 +2627,7 @@ static void tcp_sack_trim(struct tcp* conn, uint32_t una) {
         conn->sack_high = una;
     }
 
-    for (uint8_t i = 0U; i < conn->sack_count; i++) {
+    for (size_t i = 0U; i < conn->sack_count; i++) {
         struct tcp_sack_block range = conn->sack_ranges[i];
 
         if (net_tcp_seq_cmp(range.right, una) <= 0) {
@@ -2716,7 +2716,7 @@ static bool tcp_sack_insert(struct tcp* conn, uint32_t left, uint32_t right) {
 static bool tcp_sack_update(struct tcp* conn, const struct tcp_sack_blocks* sack, uint32_t una) {
     bool new_info = false;
 
-    for (uint8_t i = 0U; i < sack->count; i++) {
+    for (size_t i = 0U; i < sack->count; i++) {
         uint32_t left  = sack->block[i].left;
         uint32_t right = sack->block[i].right;
 
@@ -2805,7 +2805,7 @@ static uint32_t tcp_sack_pipe(struct tcp* conn) {
     uint32_t top = conn->seq;
     uint32_t pipe = 0U;
 
-    for (uint8_t i = 0U; i < conn->sack_count; i++) {
+    for (size_t i = 0U; i < conn->sack_count; i++) {
         uint32_t start = tcp_sack_hole_start(conn, i);
         uint32_t end = conn->sack_ranges[i].left;
 
@@ -2904,8 +2904,8 @@ static uint32_t tcp_sack_next_seg(struct tcp* conn, uint32_t* seq, bool* rescue)
     /* Rule (1) on the first pass: the first lost hole above high_rxt.
      * Rule (3) on the second pass: the first hole above high_rxt.
      */
-    for (uint8_t pass = 0U; pass < 2U; pass++) {
-        for (uint8_t i = 0U; i < conn->sack_count; i++) {
+    for (size_t pass = 0U; pass < 2U; pass++) {
+        for (size_t i = 0U; i < conn->sack_count; i++) {
             uint32_t start = tcp_sack_hole_start(conn, i);
             uint32_t end = conn->sack_ranges[i].left;
 

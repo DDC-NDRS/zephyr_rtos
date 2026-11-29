@@ -1576,7 +1576,7 @@ int airoc_wifi_wpa_supp_scan2(void* priv, struct wpa_driver_scan_params* params)
     memset(&data->scan_result, 0, sizeof(data->scan_result));
     data->scan_result.security = WHD_SECURITY_UNKNOWN;
 
-    if (params->num_ssids > 0 && params->ssids != NULL && params->ssids[0].ssid_len > 0) {
+    if ((params->num_ssids > 0) && (params->ssids != NULL) && params->ssids[0].ssid_len > 0) {
         if (params->ssids[0].ssid_len > sizeof(data->ssid.value)) {
             LOG_ERR("WHD-SCAN: SSID too long");
             k_sem_give(&data->sema_common);
