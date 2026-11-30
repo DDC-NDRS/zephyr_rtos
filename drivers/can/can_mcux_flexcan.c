@@ -1695,7 +1695,7 @@ void zephyr_gtest_can_s32k3_reg_init(const struct device* dev,
             break;
 
         default: {
-            break;
+            return;
         }
     }
 

@@ -494,6 +494,7 @@
 			interrupt-names = "ored", "ored_0_31_mb",
 					  "ored_32_63_mb", "ored_64_95_mb";
 			number-of-mb = <96>;
+			timing-registers = "encbt";
 			status = "disabled";
 		};
 
@@ -505,6 +506,7 @@
 			interrupt-names = "ored", "ored_0_31_mb",
 					  "ored_32_63_mb", "ored_64_95_mb";
 			number-of-mb = <96>;
+			timing-registers = "encbt";
 			status = "disabled";
 		};
 
@@ -516,6 +518,7 @@
 			interrupt-names = "ored", "ored_0_31_mb",
 					  "ored_32_63_mb", "ored_64_95_mb";
 			number-of-mb = <96>;
+			timing-registers = "encbt";
 			status = "disabled";
 		};
 
@@ -526,6 +529,7 @@
 			interrupts = <119 0>, <120 0>, <131 0>;
 			interrupt-names = "ored", "ored_0_31_mb", "ored_32_63_mb";
 			number-of-mb = <64>;
+			timing-registers = "encbt";
 			status = "disabled";
 		};
 
@@ -536,6 +540,7 @@
 			interrupts = <121 0>, <122 0>, <132 0>;
 			interrupt-names = "ored", "ored_0_31_mb", "ored_32_63_mb";
 			number-of-mb = <64>;
+			timing-registers = "encbt";
 			status = "disabled";
 		};
 
@@ -546,6 +551,7 @@
 			interrupts = <123 0>, <124 0>, <133 0>;
 			interrupt-names = "ored", "ored_0_31_mb", "ored_32_63_mb";
 			number-of-mb = <64>;
+			timing-registers = "encbt";
 			status = "disabled";
 		};
 
@@ -556,6 +562,7 @@
 			interrupts = <125 0>, <126 0>, <134 0>;
 			interrupt-names = "ored", "ored_0_31_mb", "ored_32_63_mb";
 			number-of-mb = <64>;
+			timing-registers = "encbt";
 			status = "disabled";
 		};
 
@@ -566,6 +573,7 @@
 			interrupts = <127 0>, <128 0>, <135 0>;
 			interrupt-names = "ored", "ored_0_31_mb", "ored_32_63_mb";
 			number-of-mb = <64>;
+			timing-registers = "encbt";
 			status = "disabled";
 		};
 

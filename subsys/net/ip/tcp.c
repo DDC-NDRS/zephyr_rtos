@@ -2813,10 +2813,10 @@ static uint32_t tcp_sack_pipe(struct tcp* conn) {
     uint32_t pipe = 0U;
 
     for (size_t i = 0U; i < conn->sack_count; i++) {
-        uint32_t start = tcp_sack_hole_start(conn, i);
+        uint32_t start = tcp_sack_hole_start(conn, (uint8_t)i);
         uint32_t end = conn->sack_ranges[i].left;
 
-        if (!tcp_sack_hole_lost(conn, i)) {
+        if (!tcp_sack_hole_lost(conn, (uint8_t)i)) {
             pipe += (end - start);
         }
 
@@ -2913,7 +2913,7 @@ static uint32_t tcp_sack_next_seg(struct tcp* conn, uint32_t* seq, bool* rescue)
      */
     for (size_t pass = 0U; pass < 2U; pass++) {
         for (size_t i = 0U; i < conn->sack_count; i++) {
-            uint32_t start = tcp_sack_hole_start(conn, i);
+            uint32_t start = tcp_sack_hole_start(conn, (uint8_t)i);
             uint32_t end = conn->sack_ranges[i].left;
 
             if (net_tcp_seq_cmp(start, conn->high_rxt) < 0) {
@@ -2921,7 +2921,7 @@ static uint32_t tcp_sack_next_seg(struct tcp* conn, uint32_t* seq, bool* rescue)
             }
 
             if ((net_tcp_seq_cmp(start, end) >= 0) ||
-                ((pass == 0U) && !tcp_sack_hole_lost(conn, i))) {
+                ((pass == 0U) && !tcp_sack_hole_lost(conn, (uint8_t)i))) {
                 continue;
             }
 

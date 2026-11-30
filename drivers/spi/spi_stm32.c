@@ -37,6 +37,7 @@ LOG_MODULE_REGISTER(spi_stm32, CONFIG_SPI_LOG_LEVEL);
 #include <errno.h>
 
 #include "spi_stm32.h"
+#include "spi_stm32_stpm3x.h"               /* #CUSTOM@NDRS */
 
 #ifdef CONFIG_STM32_HAL2
 #define STM32_SPI_BAUD_RATE_PRESCALER_256   LL_SPI_BAUD_RATE_PRESCALER_256
@@ -1977,12 +1978,16 @@ static int spi_stm32_configure(struct device const* dev,
 
     spi_stm32_set_transfer_direction(dev, config, write, read);
 
-    if (operation & SPI_CRC_ENABLE) {       /* #CUSTOM@NDRS */
+    #if defined(CONFIG_SPI_EXTENDED_MODES)  /* #CUSTOM@NDRS */
+    if ((operation & SPI_CRC_ENABLE) != 0U) {
         LL_SPI_EnableCRC(spi);
     }
     else {
         LL_SPI_DisableCRC(spi);
     }
+    #else
+    LL_SPI_DisableCRC(spi);
+    #endif /* CONFIG_SPI_EXTENDED_MODES */
 
     if (spi_cs_is_gpio(config) || cfg->soft_nss) {
         if (DT_HAS_COMPAT_STATUS_OKAY(st_stm32h7_spi) &&
@@ -2045,10 +2050,12 @@ static int spi_stm32_configure(struct device const* dev,
         data->fifo_threshold = 1;
     }
 
-    if (operation & SPI_STPM3X_DRV) {       /* #CUSTOM@NDRS */
+    #if defined(CONFIG_SPI_EXTENDED_MODES)  /* #CUSTOM@NDRS */
+    if ((operation & SPI_STPM3X_DRV) != 0U) {
         /* Override to LL_SPI_FIFO_TH_04DATA: SPI_STPM3X_DRV uses 4-byte transactions */
         data->fifo_threshold = 4;
     }
+    #endif /* CONFIG_SPI_EXTENDED_MODES */
 
     LL_SPI_SetFIFOThreshold(spi, table_fifo_threshold[data->fifo_threshold - 1]);
     #elif DT_HAS_COMPAT_STATUS_OKAY(st_stm32_spi_fifo)
@@ -2206,6 +2213,8 @@ bool spi_stpm3x_is_active(struct spi_dt_spec const* spec) {
 
 #if DT_HAS_COMPAT_STATUS_OKAY(st_stpm3x_spi)
 BUILD_ASSERT(IS_ENABLED(CONFIG_SPI_ASYNC), "STPM3X SPI requires CONFIG_SPI_ASYNC");
+BUILD_ASSERT(IS_ENABLED(CONFIG_SPI_EXTENDED_MODES),
+             "STPM3X SPI requires CONFIG_SPI_EXTENDED_MODES");
 
 /**
  * @brief Start a 4-byte STPM3X full-duplex transfer; completion is reported through the

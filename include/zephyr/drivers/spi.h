@@ -241,6 +241,7 @@ extern "C" {
 
 #define SPI_LINES_MASK      (0x3U << 16)    /**< Mask for SDI lines in spi_operation_t */
 
+#if defined(CONFIG_SPI_EXTENDED_MODES) || defined(__DOXYGEN__)
 /**
  * CRC Calculation: if set, enable hardware CRC computation.
  */
@@ -250,6 +251,7 @@ extern "C" {
  * STPM3X Specific Driver: if set, enable usage of special driver.
  */
 #define SPI_STPM3X_DRV      BIT(19)         /**< Enable STPM3X Specific Driver */
+#endif /* CONFIG_SPI_EXTENDED_MODES */
 /** @} */
 
 /**
@@ -560,24 +562,20 @@ static inline uint16_t spi_get_word_delay(const struct spi_config* cfg) {
 /**
  * @brief Structure initializer for spi_config from devicetree (without CS)
  */
-#define SPI_CONFIG_WITHOUT_CS_DT(node_id, operation_, delay_) \
-    {                                       \
-        .frequency = DT_PROP(node_id, spi_max_frequency), \
-        .operation = (operation_)    |      \
-            DT_PROP(node_id, duplex) |      \
-            DT_PROP(node_id, frame_format) |\
-            COND_CODE_1(DT_PROP(node_id, spi_cpol), SPI_MODE_CPOL, (0)) |   \
-            COND_CODE_1(DT_PROP(node_id, spi_cpha), SPI_MODE_CPHA, (0)) |   \
-            COND_CODE_1(DT_PROP(node_id, spi_hold_cs), SPI_HOLD_ON_CS, (0)),\
-        .slave = DT_REG_ADDR(node_id),      \
-        .cs = {                             \
-            .gpio = {                       \
-                .port     = NULL,           \
-                .pin      = 0,              \
-                .dt_flags = 0,              \
-            },                              \
-            .delay = (delay_)               \
-        }                                   \
+#define SPI_CONFIG_WITHOUT_CS_DT(node_id, operation_, delay_)                                  \
+    {                                                                                          \
+        .frequency = DT_PROP(node_id, spi_max_frequency),                                      \
+        .operation = (operation_) |                                                            \
+                     DT_PROP(node_id, duplex) |                                                \
+                     DT_PROP(node_id, frame_format) |                                          \
+                     COND_CODE_1(DT_PROP(node_id, spi_cpol), SPI_MODE_CPOL, (0)) |             \
+                     COND_CODE_1(DT_PROP(node_id, spi_cpha), SPI_MODE_CPHA, (0)) |             \
+                     COND_CODE_1(DT_PROP(node_id, spi_hold_cs), SPI_HOLD_ON_CS, (0)) |         \
+                     COND_CODE_1(DT_PROP(node_id, spi_lsb_first), SPI_TRANSFER_LSB, (0)) |     \
+                     COND_CODE_1(DT_PROP(node_id, spi_cs_high), SPI_CS_ACTIVE_HIGH, (0)),      \
+        .peripheral = DT_REG_ADDR(node_id),                                                    \
+        .cs         = {.gpio = {.port = NULL}, .delay = (delay_)},                             \
+        .word_delay = DT_PROP(node_id, spi_interframe_delay_ns),                               \
     }
 
 /**
@@ -1139,36 +1137,6 @@ static inline int spi_transceive_dt(const struct spi_dt_spec* spec,
                                     const struct spi_buf_set* rx_bufs) {
     return spi_transceive(spec->bus, &spec->config, tx_bufs, rx_bufs);
 }
-
-/**
- * @brief SPI transceive function for STPM3x devices.
- * @param[in] spec SPI specification from devicetree
- * @param[in] tx   Data to be sent (4 bytes)
- * @param[out] rx  Buffer for the received data (4 bytes) or NULL if none
- * @retval 0 Transfer started
- * @note This function does not handle the CS line, it is expected to be handled by the caller.
- * @note The bus is assumed to be dedicated to the STPM3x: no SPI context lock is taken.
- */
-int spi_stpm3x_transceive_dt(struct spi_dt_spec const* spec,
-                             uint8_t const tx[],
-                             uint8_t rx[]);
-
-/**
- * @brief Check if the SPI bus is active. (intend to use with STPM3x devices)
- * @param[in] spec SPI specification from devicetree
- * @return true if the SPI bus is active, false otherwise
- */
-bool spi_stpm3x_is_active(struct spi_dt_spec const* spec);
-
-/**
- * @brief Initialize the SPI driver for using with STPM3x devices.
- * @param[in] spec SPI specification from devicetree
- * @param[in] cb Callback function to be called when the transaction is completed
- * @param[in] userdata Userdata passed to the callback
- */
-int spi_stpm3x_init(struct spi_dt_spec const* spec,
-                    spi_callback_t cb,
-                    void* userdata);
 
 /**
  * @brief Read the specified amount of data from the SPI driver.
