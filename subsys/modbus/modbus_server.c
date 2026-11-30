@@ -975,6 +975,19 @@ static bool mbs_fc16_hregs_write(struct modbus_context* ctx) {
     return (true);
 }
 
+static bool mbs_has_user_fc(struct modbus_context* ctx, uint8_t fc) {
+    struct modbus_custom_fc* p;
+
+    SYS_SLIST_FOR_EACH_CONTAINER_WITH_TYPE(&ctx->user_defined_cbs,
+                                           struct modbus_custom_fc, p, node) {
+        if (p->fc == fc) {
+            return (true);
+        }
+    }
+
+    return (false);
+}
+
 static bool mbs_try_user_fc(struct modbus_context* ctx, uint8_t fc) {
     struct modbus_custom_fc* p;
 
@@ -1038,46 +1051,51 @@ bool modbus_server_handler(struct modbus_context* ctx) {
 
     update_server_msg_ctr(ctx);
 
-    switch (fc) {
-        case MODBUS_FC01_COIL_RD :
-            send_reply = mbs_fc01_coil_read(ctx);
-            break;
+    if (IS_ENABLED(CONFIG_MODBUS_SERVER_USER_FC_OVERRIDE) && mbs_has_user_fc(ctx, fc)) {
+        send_reply = mbs_try_user_fc(ctx, fc);
+    }
+    else {
+        switch (fc) {
+            case MODBUS_FC01_COIL_RD :
+                send_reply = mbs_fc01_coil_read(ctx);
+                break;
 
-        case MODBUS_FC02_DI_RD :
-            send_reply = mbs_fc02_di_read(ctx);
-            break;
+            case MODBUS_FC02_DI_RD :
+                send_reply = mbs_fc02_di_read(ctx);
+                break;
 
-        case MODBUS_FC03_HOLDING_REG_RD :
-            send_reply = mbs_fc03_hreg_read(ctx);
-            break;
+            case MODBUS_FC03_HOLDING_REG_RD :
+                send_reply = mbs_fc03_hreg_read(ctx);
+                break;
 
-        case MODBUS_FC04_IN_REG_RD :
-            send_reply = mbs_fc04_inreg_read(ctx);
-            break;
+            case MODBUS_FC04_IN_REG_RD :
+                send_reply = mbs_fc04_inreg_read(ctx);
+                break;
 
-        case MODBUS_FC05_COIL_WR :
-            send_reply = mbs_fc05_coil_write(ctx);
-            break;
+            case MODBUS_FC05_COIL_WR :
+                send_reply = mbs_fc05_coil_write(ctx);
+                break;
 
-        case MODBUS_FC06_HOLDING_REG_WR :
-            send_reply = mbs_fc06_hreg_write(ctx);
-            break;
+            case MODBUS_FC06_HOLDING_REG_WR :
+                send_reply = mbs_fc06_hreg_write(ctx);
+                break;
 
-        case MODBUS_FC08_DIAGNOSTICS :
-            send_reply = mbs_fc08_diagnostics(ctx);
-            break;
+            case MODBUS_FC08_DIAGNOSTICS :
+                send_reply = mbs_fc08_diagnostics(ctx);
+                break;
 
-        case MODBUS_FC15_COILS_WR :
-            send_reply = mbs_fc15_coils_write(ctx);
-            break;
+            case MODBUS_FC15_COILS_WR :
+                send_reply = mbs_fc15_coils_write(ctx);
+                break;
 
-        case MODBUS_FC16_HOLDING_REGS_WR :
-            send_reply = mbs_fc16_hregs_write(ctx);
-            break;
+            case MODBUS_FC16_HOLDING_REGS_WR :
+                send_reply = mbs_fc16_hregs_write(ctx);
+                break;
 
-        default :
-            send_reply = mbs_try_user_fc(ctx, fc);
-            break;
+            default :
+                send_reply = mbs_try_user_fc(ctx, fc);
+                break;
+        }
     }
 
     if (addr == 0U) {

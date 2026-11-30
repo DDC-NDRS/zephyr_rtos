@@ -94,6 +94,15 @@ config MODBUS_FP_EXTENSIONS
 	help
 	  Enable Floating-Point extensions
 
+config MODBUS_SERVER_USER_FC_OVERRIDE
+	bool "Let user function-code handlers replace built-in handlers"
+	depends on MODBUS_SERVER
+	help
+	  When enabled, a handler registered with modbus_register_user_fc() for a
+	  function code the server implements (e.g. FC03/04/06/16) is called instead
+	  of the built-in handler. The handler then owns the whole PDU: quantity
+	  limits, exception codes and multi-register atomicity.
+
 config MODBUS_FC08_DIAGNOSTIC
 	bool "FC08 Diagnostic support"
 	depends on MODBUS_SERVER
