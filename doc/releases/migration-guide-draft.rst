@@ -340,6 +340,24 @@ Comparator
   :zephyr_file:`tests/drivers/comparator/gpio_loopback` test provides an example of the comparator
   API. (:github:`124232`).
 
+Display
+=======
+
+* The ``enum display_pixel_format`` type has been removed and display pixel formats are now typed
+  as ``pixel_format_t``.
+
+* :c:member:`display_capabilities.supported_pixel_formats` is no longer a bitmask but a pointer
+  to a zero-terminated, constant table of ``pixel_format_t`` with static storage duration.
+  Applications can use :c:func:`display_is_pixel_format_supported` to test for a format
+  support.
+
+* :c:func:`display_color_dither_patch_caps` no longer adds the RGB input formats enabled by
+  :kconfig:option:`CONFIG_DISPLAY_COLOR_DITHER_INPUT_RGB565` and
+  :kconfig:option:`CONFIG_DISPLAY_COLOR_DITHER_INPUT_RGB888` to the supported pixel formats; it
+  only updates the current pixel format while the helper is converting. Drivers using the color
+  dithering helper must add ``COLOR_DITHER_SUPPORTED_FORMATS`` to their supported pixel format
+  table, before the terminating ``0``.
+
 Entropy
 =======
 
@@ -478,6 +496,12 @@ MFD
   and an ``npm13xx_event_t`` event mask; existing ``BIT(NPM13XX_EVENT_*)`` masks are unchanged.
   (:github:`123060`)
 
+* nPM2100 event callbacks now use :c:struct:`mfd_npm2100_event_callback` instead of
+  :c:struct:`gpio_callback`. Set its ``handler`` and ``event_mask`` fields directly instead of
+  calling ``gpio_init_callback()``. The handler takes a pointer to the new callback structure
+  and an ``npm2100_event_t`` event mask; existing ``BIT(NPM2100_EVENT_*)`` masks are unchanged.
+  (:github:`120768`)
+
 Modem
 =====
 
@@ -578,6 +602,16 @@ Serial
   identifier, the unified driver matches on :dtcompatible:`cdns,uart`. The ``bdiv`` property has been
   removed; the baud rate is now computed from ``clock-frequency`` and ``current-speed``.
   (:github:`114729`)
+
+SPI
+===
+
+* The Silicon Labs SiWx91x GSPI driver moves data by DMA only when
+  :kconfig:option:`CONFIG_SPI_SILABS_SIWX91X_GSPI_DMA` is enabled. The option defaults on with the
+  generic :kconfig:option:`CONFIG_SPI_DMA` request and with :kconfig:option:`CONFIG_SPI_ASYNC`,
+  and enables the DMA subsystem itself. Configurations that relied on :kconfig:option:`CONFIG_DMA`
+  alone for DMA-driven GSPI transfers must enable one of these options, as they otherwise fall
+  back to polled transfers.
 
 Timers
 ======
