@@ -46,8 +46,8 @@ MODEM_CHAT_SCRIPT_DEFINE(nordic_nrf91_slm_network_chat_script, nordic_nrf91_slm_
 /* In nRF91 Serial Modem AT#XPPP=1 triggers PPP automatically on a secondary DLC,
  * so empty dial script is used
  */
-MODEM_CHAT_SCRIPT_NO_ABORT_DEFINE(nordic_nrf91_slm_dial_chat_script, modem_chat_empty_script_chats,
-				  modem_cellular_chat_callback_handler, 0);
+MODEM_CHAT_SCRIPT_EMPTY_WITH_CALLBACK_DEFINE(nordic_nrf91_slm_dial_chat_script,
+					     modem_cellular_chat_callback_handler, 0);
 
 MODEM_CHAT_SCRIPT_CMDS_DEFINE(nordic_nrf91_slm_shutdown_chat_script_cmds,
 			      MODEM_CHAT_SCRIPT_CMD_RESP("AT+CEREG=0", ok_match),

@@ -20,13 +20,8 @@ LOG_MODULE_REGISTER(modem_chat, CONFIG_MODEM_MODULES_LOG_LEVEL);
 
 const struct modem_chat_match modem_chat_any_match = MODEM_CHAT_MATCH("", "", NULL);
 
-#if !defined(_MSC_VER) /* #CUSTOM@NDRS */
-const struct modem_chat_match modem_chat_empty_matches[0];
-const struct modem_chat_script_chat modem_chat_empty_script_chats[0];
-#else
 const struct modem_chat_match modem_chat_empty_matches[1];
 const struct modem_chat_script_chat modem_chat_empty_script_chats[1];
-#endif
 
 #define MODEM_CHAT_MATCHES_INDEX_RESPONSE (0)
 #define MODEM_CHAT_MATCHES_INDEX_ABORT	  (1)

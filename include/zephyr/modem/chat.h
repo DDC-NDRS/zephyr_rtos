@@ -82,31 +82,31 @@ struct modem_chat_match {
     {                                                           \
         .match = (uint8_t*)(_match),                            \
         .separators = (uint8_t*)(_separators),                  \
+        .callback  = _callback,                                 \
         .match_size = (uint8_t)(sizeof(_match) - 1),            \
         .separators_size = (uint8_t)(sizeof(_separators) - 1),  \
         .wildcards = false,                                     \
-        .callback  = _callback,                                 \
     }
 
-#define MODEM_CHAT_MATCH_WILDCARD(_match, _separators, _callback)   \
+#define MODEM_CHAT_MATCH_WILDCARD(_match, _separators, _callback) \
     {                                                           \
         .match = (uint8_t*)(_match),                            \
         .separators = (uint8_t*)(_separators),                  \
+        .callback = _callback,                                  \
         .match_size = (uint8_t)(sizeof(_match) - 1),            \
         .separators_size = (uint8_t)(sizeof(_separators) - 1),  \
         .wildcards = true,                                      \
-        .callback = _callback,                                  \
     }
 
-#define MODEM_CHAT_MATCH_INITIALIZER(_match, _separators, _callback, _wildcards, _partial)  \
+#define MODEM_CHAT_MATCH_INITIALIZER(_match, _separators, _callback, _wildcards, _partial) \
     {                                                           \
         .match = (uint8_t*)(_match),                            \
         .separators = (uint8_t*)(_separators),                  \
+        .callback = _callback,                                  \
         .match_size = (uint8_t)(sizeof(_match) - 1),            \
         .separators_size = (uint8_t)(sizeof(_separators) - 1),  \
         .wildcards = _wildcards,                                \
         .partial = _partial,                                    \
-        .callback = _callback,                                  \
     }
 
 #define MODEM_CHAT_MATCH_DEFINE(_sym, _match, _separators, _callback) \
@@ -123,11 +123,7 @@ extern const struct modem_chat_match modem_chat_any_match;
     const static struct modem_chat_match _sym[] = {__VA_ARGS__}
 
 /* Helper struct to match nothing. */
-#if !defined(_MSC_VER) /* #CUSTOM@NDRS */
-extern const struct modem_chat_match modem_chat_empty_matches[0];
-#else
 extern const struct modem_chat_match modem_chat_empty_matches[1];
-#endif
 
 /**
  * @brief Modem chat script chat
@@ -139,6 +135,11 @@ struct modem_chat_script_chat {
     /** Expected responses to request */
     const struct modem_chat_match* response_matches;
 
+    #if defined(CONFIG_MODEM_CHAT_COMMANDS_CONDITIONAL) || defined(__DOXYGEN__)
+    /** Callback that returns whether @a request should be run or skipped */
+    modem_chat_run_check run_check;
+    #endif
+
     /** Size of request */
     uint16_t request_size;
 
@@ -148,10 +149,6 @@ struct modem_chat_script_chat {
     /** Timeout before chat script may continue to next step in milliseconds */
     uint16_t timeout;
 
-    #if defined(CONFIG_MODEM_CHAT_COMMANDS_CONDITIONAL) || defined(__DOXYGEN__)
-    /** Callback that returns whether @a request should be run or skipped */
-    modem_chat_run_check run_check;
-    #endif
 };
 
 /**
@@ -209,11 +206,11 @@ struct modem_chat_script_chat {
 #define MODEM_CHAT_SCRIPT_CMD_RESP_COND(_request, _response_match, _run_check) \
     {                                                                   \
         .request = (uint8_t*)(_request),                                \
-        .request_size = (uint16_t)(sizeof(_request) - 1),               \
         .response_matches = &_response_match,                           \
+        .run_check = _run_check,                                        \
+        .request_size = (uint16_t)(sizeof(_request) - 1),               \
         .response_matches_size = 1,                                     \
         .timeout = 0,                                                   \
-        .run_check = _run_check                                         \
     }
 
 /**
@@ -226,11 +223,11 @@ struct modem_chat_script_chat {
 #define MODEM_CHAT_SCRIPT_CMD_RESP_MULT_COND(_request, _response_matches, _run_check) \
     {                                                                   \
         .request = (uint8_t*)(_request),                                \
-        .request_size = (uint16_t)(sizeof(_request) - 1),               \
         .response_matches = _response_matches,                          \
+        .run_check = _run_check,                                        \
+        .request_size = (uint16_t)(sizeof(_request) - 1),               \
         .response_matches_size = ARRAY_SIZE(_response_matches),         \
         .timeout = 0,                                                   \
-        .run_check = _run_check                                         \
     }
 
 /**
@@ -243,11 +240,11 @@ struct modem_chat_script_chat {
 #define MODEM_CHAT_SCRIPT_CMD_RESP_NONE_COND(_request, _timeout_ms, _run_check) \
     {                                                                   \
         .request = (uint8_t*)(_request),                                \
-        .request_size = (uint16_t)(sizeof(_request) - 1),               \
         .response_matches = NULL,                                       \
+        .run_check = _run_check,                                        \
+        .request_size = (uint16_t)(sizeof(_request) - 1),               \
         .response_matches_size = 0,                                     \
         .timeout = _timeout_ms,                                         \
-        .run_check = _run_check                                         \
     }
 
 /**
@@ -260,11 +257,7 @@ struct modem_chat_script_chat {
     const static struct modem_chat_script_chat _sym[] = {__VA_ARGS__}
 
 /* Helper struct to have no chat script command. */
-#if !defined(_MSC_VER) /* #CUSTOM@NDRS */
-extern const struct modem_chat_script_chat modem_chat_empty_script_chats[0];
-#else
 extern const struct modem_chat_script_chat modem_chat_empty_script_chats[1];
-#endif
 
 enum modem_chat_script_result {
     MODEM_CHAT_SCRIPT_RESULT_SUCCESS,
@@ -327,23 +320,51 @@ struct modem_chat_script {
     uint32_t timeout;
 };
 
-#define MODEM_CHAT_SCRIPT_DEFINE(_sym, _script_chats, _abort_matches, _callback, _timeout_s) \
+/**
+ * @brief Define a script with explicit command and abort match counts.
+ *
+ * @param _sym Name of the created script
+ * @param _script_chats Array of commands
+ * @param _chat_count Number of commands
+ * @param _abort_matches Array of abort matches
+ * @param _abort_count Number of abort matches
+ * @param _callback Completion callback
+ * @param _timeout_s Script timeout in seconds
+ */
+#define MODEM_CHAT_SCRIPT_DEFINE_SIZED(_sym, _script_chats, _chat_count, _abort_matches, \
+                                       _abort_count, _callback, _timeout_s) \
     const static struct modem_chat_script _sym = {              \
         .name               = #_sym,                            \
         .script_chats       = _script_chats,                    \
         .abort_matches      = _abort_matches,                   \
         .callback           = _callback,                        \
-        .script_chats_size  = ARRAY_SIZE(_script_chats),        \
-        .abort_matches_size = ARRAY_SIZE(_abort_matches),       \
+        .script_chats_size  = _chat_count,                      \
+        .abort_matches_size = _abort_count,                     \
         .timeout            = _timeout_s,                       \
     }
 
-#define MODEM_CHAT_SCRIPT_NO_ABORT_DEFINE(_sym, _script_chats, _callback, _timeout_s)   \
-    MODEM_CHAT_SCRIPT_DEFINE(_sym, _script_chats, modem_chat_empty_matches,             \
-                 _callback, _timeout_s)
+#define MODEM_CHAT_SCRIPT_DEFINE(_sym, _script_chats, _abort_matches, _callback, _timeout_s)    \
+    MODEM_CHAT_SCRIPT_DEFINE_SIZED(_sym, _script_chats, ARRAY_SIZE(_script_chats),              \
+                                   _abort_matches, ARRAY_SIZE(_abort_matches),                  \
+                                   _callback, _timeout_s)
 
-#define MODEM_CHAT_SCRIPT_EMPTY_DEFINE(_sym)                    \
-    MODEM_CHAT_SCRIPT_NO_ABORT_DEFINE(_sym, modem_chat_empty_script_chats, NULL, 0)
+#define MODEM_CHAT_SCRIPT_NO_ABORT_DEFINE(_sym, _script_chats, _callback, _timeout_s)   \
+    MODEM_CHAT_SCRIPT_DEFINE_SIZED(_sym, _script_chats, ARRAY_SIZE(_script_chats),      \
+                                   modem_chat_empty_matches, 0, _callback, _timeout_s)
+
+/**
+ * @brief Define an empty script with a completion callback.
+ *
+ * @param _sym Name of the created script
+ * @param _callback Completion callback
+ * @param _timeout_s Script timeout in seconds
+ */
+#define MODEM_CHAT_SCRIPT_EMPTY_WITH_CALLBACK_DEFINE(_sym, _callback, _timeout_s)   \
+    MODEM_CHAT_SCRIPT_DEFINE_SIZED(_sym, modem_chat_empty_script_chats, 0,          \
+                                   modem_chat_empty_matches, 0, _callback, _timeout_s)
+
+#define MODEM_CHAT_SCRIPT_EMPTY_DEFINE(_sym) \
+    MODEM_CHAT_SCRIPT_EMPTY_WITH_CALLBACK_DEFINE(_sym, NULL, 0)
 
 enum modem_chat_script_send_state {
     /* No data to send */
