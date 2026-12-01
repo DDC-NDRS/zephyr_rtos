@@ -149,7 +149,7 @@ manifest:
       groups:
         - fs
     - name: hal_adi
-      revision: 489885cdfa668870f95b00ded1cc56ac52cdf5c4
+      revision: 0539232f45cfb547e2299e095d0c0806419cd8e6
       path: modules/hal/adi
       groups:
         - hal
@@ -215,7 +215,7 @@ manifest:
       groups:
         - hal
     - name: hal_nxp
-      revision: 9fe7b49c86afadd6f8e2dce5932c0eb69b51c267
+      revision: f6f28c6cacbd9bbc78599a070e89194884e32722
       path: modules/hal/nxp
       groups:
         - hal
@@ -405,7 +405,7 @@ manifest:
       groups:
         - tee
     - name: trusted-firmware-m
-      revision: e7899dd18db8c34386c8c23d172682eb062d57cd
+      revision: e2c42f723c2effa45fa339c2231c3affd02b8f34
       path: modules/tee/tf-m/trusted-firmware-m
       groups:
         - tee

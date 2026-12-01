@@ -16,6 +16,7 @@ LOG_MODULE_REGISTER(spi_stm32, CONFIG_SPI_LOG_LEVEL);
 #include <zephyr/drivers/dma/dma_stm32.h>
 #include <zephyr/drivers/pinctrl.h>
 #include <zephyr/drivers/spi.h>
+#include <zephyr/drivers/spi/spi_stm32_stpm3x.h>
 #include "spi_rtio.h"
 #include <zephyr/dt-bindings/memory-attr/memory-attr-arm.h>
 #include <zephyr/irq.h>
@@ -37,7 +38,6 @@ LOG_MODULE_REGISTER(spi_stm32, CONFIG_SPI_LOG_LEVEL);
 #include <errno.h>
 
 #include "spi_stm32.h"
-#include "spi_stm32_stpm3x.h"               /* #CUSTOM@NDRS */
 
 #ifdef CONFIG_STM32_HAL2
 #define STM32_SPI_BAUD_RATE_PRESCALER_256   LL_SPI_BAUD_RATE_PRESCALER_256

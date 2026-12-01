@@ -299,6 +299,11 @@ Devicetree
   Configure the optional ``cd-gpios`` property in :dtcompatible:`espressif,esp32-sdhc-slot`.
   An optional sleep pinctrl state controls the signal pins while card power is off.
 
+* On NXP RW61x, the wakeup routes used by the PM, wireless and RD button
+  samples can be configured through ``wakeup-ctrls`` using named wakeup
+  source specifiers. Peripheral alarm, interrupt and pin configuration remain separate
+  from wakeup routing.
+
 Other notable changes
 *********************
 
@@ -335,6 +340,14 @@ Other notable changes
     :kconfig:option:`CONFIG_SCHED_CPU_MASK_DEFAULT_SINGLE_CPU`. A thread's mask can be widened with
     :c:func:`k_thread_cpu_mask_enable` while it is not runnable (before it is started, or while
     it is blocked or suspended).
+
+* NXP
+
+  * RW610 and RW612 SoC clock initialization now applies SVC voltage and
+    voltage-sensor thresholds before raising the CPU clock, including PM3
+    recovery. This applies to all RW6xx boards using the default clock
+    initialization, including builds without system power management. See the
+    :ref:`migration guide <migration_4.6>` for downstream voltage configuration.
 
 ..
   Any more descriptive subsystem or driver changes. Do you really want to write

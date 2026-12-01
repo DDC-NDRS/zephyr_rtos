@@ -30,9 +30,11 @@
 #define SYSCTL_SYSPLLLDOPROG_OFFSET 0x1138 /**< SYSPLL LDO VOUT PROG */
 #define SYSCTL_GENCLKEN_OFFSET      0x113C /**< General clock enable */
 #define SYSCTL_GENCLKCFG_OFFSET     0x1140 /**< General clock configuration */
+#define SYSCTL_PMODECFG_OFFSET      0x1144 /**< Power mode configuration */
 #else
 #define SYSCTL_GENCLKCFG_OFFSET 0x1138 /**< General clock configuration */
 #define SYSCTL_GENCLKEN_OFFSET  0x113C /**< General clock enable */
+#define SYSCTL_PMODECFG_OFFSET  0x1140 /**< Power mode configuration */
 #endif
 
 #define SYSCTL_SYSOSCTRIMUSER_OFFSET 0x1170 /**< SYSOSC user-specified trim */
@@ -44,6 +46,7 @@
 #define SYSCTL_BORTHRESHOLD_OFFSET   0x1308 /**< BOR threshold selection */
 #define SYSCTL_LFXTCTL_OFFSET        0x1314 /**< LFXT and LFCLK control */
 #define SYSCTL_EXLFCTL_OFFSET        0x1318 /**< LFCLK_IN control */
+#define SYSCTL_SHDNIOREL_OFFSET      0x131C /**< SHUTDOWN IO release control */
 #define SYSCTL_SHUTDNSTORE0_OFFSET   0x1400 /**< Shutdown storage memory 0 */
 
 #define SYSCTL_XTALCR_OFFSET 0x1474 /**< XTAL control */
@@ -51,6 +54,8 @@
 
 /* sysosccfg bits */
 #define SYSCTL_SYSOSCCFG_DISABLE       BIT(10)
+#define SYSCTL_SYSOSCCFG_DISABLESTOP   BIT(9) /* Disable SYSOSC in STOP mode */
+#define SYSCTL_SYSOSCCFG_USE4MHZSTOP   BIT(8) /* Gear-shift SYSOSC to 4 MHz in STOP mode */
 #define SYSCTL_SYSOSCCFG_FREQ          GENMASK(1, 0)
 #define SYSCTL_SYSOSCCFG_FREQ_BASE     0x0U /* 32 MHz */
 #define SYSCTL_SYSOSCCFG_FREQ_4M       0x1U /* 4 MHz */
@@ -107,6 +112,13 @@
 #define SYSCTL_MCLKCFG_UDIV_VAL(x)        (x - 1)
 #define SYSCTL_MCLKCFG_MDIV               GENMASK(3, 0)
 #define SYSCTL_MCLKCFG_MDIV_VAL(x)        (x - 1)
+#define SYSCTL_MCLKCFG_STOPCLKSTBY        BIT(21) /* Gate ULPCLK/LFCLK to PD0 in STANDBY */
+
+/* pmodecfg bits */
+#define SYSCTL_PMODECFG_DSLEEP              GENMASK(1, 0)
+#define SYSCTL_PMODECFG_DSLEEP_VAL_STOP     0x0U /* DEEPSLEEP enters STOP */
+#define SYSCTL_PMODECFG_DSLEEP_VAL_STANDBY  0x1U /* DEEPSLEEP enters STANDBY */
+#define SYSCTL_PMODECFG_DSLEEP_VAL_SHUTDOWN 0x2U /* DEEPSLEEP enters SHUTDOWN */
 
 /* genclkcfg bits */
 #define SYSCTL_GENCLKCFG_HFCLK4MFPCLKDIV        GENMASK(15, 12)
@@ -181,5 +193,10 @@
 #define SYSCTL_EXLFCTL_KEY        GENMASK(31, 24)
 #define SYSCTL_EXLFCTL_KEY_VAL    (0x36)
 #define SYSCTL_EXLFCTL_SETUSEEXLF BIT(0)
+
+/* shdniorel bits: key 0x91 must be in bits[31:24] */
+#define SYSCTL_SHDNIOREL_KEY     GENMASK(31, 24)
+#define SYSCTL_SHDNIOREL_KEY_VAL 0x91U
+#define SYSCTL_SHDNIOREL_RELEASE BIT(0) /* Release the IO state held since SHUTDOWN entry */
 
 #endif /* ZEPHYR_SOC_TI_COMMON_SOC_SYSCTL_H_ */
