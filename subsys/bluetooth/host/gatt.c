@@ -1136,13 +1136,41 @@ static void bt_gatt_pairing_complete(struct bt_conn *conn, bool bonded)
 #endif /* CONFIG_BT_SETTINGS && CONFIG_BT_SMP */
 
 #if defined(_MSC_VER) /* #CUSTOM@NDRS */
+/* MSVC does not accept preprocessor directives inside macro arguments, so
+ * each configuration needs a complete definition.
+ *
+ * Bluetooth 5.0, Vol3 Part G:
+ * The Service Changed characteristic Attribute Handle on the server shall not
+ * change if the server has a trusted relationship with any client.
+ */
+#if !defined(CONFIG_BT_GATT_SERVICE_CHANGED)
+BT_GATT_SERVICE_DEFINE(_1_gatt_svc,
+	BT_GATT_PRIMARY_SERVICE(BT_UUID_GATT)
+);
+#elif !defined(CONFIG_BT_GATT_CACHING)
 BT_GATT_SERVICE_DEFINE(_1_gatt_svc,
 	BT_GATT_PRIMARY_SERVICE(BT_UUID_GATT),
-	/* Bluetooth 5.0, Vol3 Part G:
-	 * The Service Changed characteristic Attribute Handle on the server
-	 * shall not change if the server has a trusted relationship with any
-	 * client.
-	 */
+	BT_GATT_CHARACTERISTIC(BT_UUID_GATT_SC, BT_GATT_CHRC_INDICATE,
+		BT_GATT_PERM_NONE, NULL, NULL, NULL),
+	BT_GATT_CCC_MANAGED(&sc_ccc, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE)
+);
+#elif !defined(CONFIG_BT_EATT)
+BT_GATT_SERVICE_DEFINE(_1_gatt_svc,
+	BT_GATT_PRIMARY_SERVICE(BT_UUID_GATT),
+	BT_GATT_CHARACTERISTIC(BT_UUID_GATT_SC, BT_GATT_CHRC_INDICATE,
+		BT_GATT_PERM_NONE, NULL, NULL, NULL),
+	BT_GATT_CCC_MANAGED(&sc_ccc, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE),
+	BT_GATT_CHARACTERISTIC(BT_UUID_GATT_CLIENT_FEATURES,
+		BT_GATT_CHRC_READ | BT_GATT_CHRC_WRITE,
+		BT_GATT_PERM_READ | BT_GATT_PERM_WRITE,
+		cf_read, cf_write, NULL),
+	BT_GATT_CHARACTERISTIC(BT_UUID_GATT_DB_HASH,
+		BT_GATT_CHRC_READ, BT_GATT_PERM_READ,
+		db_hash_read, NULL, NULL)
+);
+#else
+BT_GATT_SERVICE_DEFINE(_1_gatt_svc,
+	BT_GATT_PRIMARY_SERVICE(BT_UUID_GATT),
 	BT_GATT_CHARACTERISTIC(BT_UUID_GATT_SC, BT_GATT_CHRC_INDICATE,
 		BT_GATT_PERM_NONE, NULL, NULL, NULL),
 	BT_GATT_CCC_MANAGED(&sc_ccc, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE),
@@ -1153,7 +1181,11 @@ BT_GATT_SERVICE_DEFINE(_1_gatt_svc,
 	BT_GATT_CHARACTERISTIC(BT_UUID_GATT_DB_HASH,
 		BT_GATT_CHRC_READ, BT_GATT_PERM_READ,
 		db_hash_read, NULL, NULL),
+	BT_GATT_CHARACTERISTIC(BT_UUID_GATT_SERVER_FEATURES,
+		BT_GATT_CHRC_READ, BT_GATT_PERM_READ,
+		sf_read, NULL, NULL)
 );
+#endif
 #else
 BT_GATT_SERVICE_DEFINE(_1_gatt_svc,
 	BT_GATT_PRIMARY_SERVICE(BT_UUID_GATT),

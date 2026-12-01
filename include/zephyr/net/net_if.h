@@ -378,10 +378,14 @@ struct net_offload;
 #define NET_IF_MAX_IPV6_ADDR   CONFIG_NET_IF_UNICAST_IPV6_ADDR_COUNT
 #define NET_IF_MAX_IPV6_MADDR  CONFIG_NET_IF_MCAST_IPV6_ADDR_COUNT
 #define NET_IF_MAX_IPV6_PREFIX CONFIG_NET_IF_IPV6_PREFIX_COUNT
+#elif defined(_MSC_VER) /* #CUSTOM@NDRS */
+#define NET_IF_MAX_IPV6_ADDR    1
+#define NET_IF_MAX_IPV6_MADDR   1
+#define NET_IF_MAX_IPV6_PREFIX  1
 #else
-#define NET_IF_MAX_IPV6_ADDR    1   /* #CUSTOM@NDRS */
-#define NET_IF_MAX_IPV6_MADDR   1   /* #CUSTOM@NDRS */
-#define NET_IF_MAX_IPV6_PREFIX  1   /* #CUSTOM@NDRS */
+#define NET_IF_MAX_IPV6_ADDR    0
+#define NET_IF_MAX_IPV6_MADDR   0
+#define NET_IF_MAX_IPV6_PREFIX  0
 #endif
 /* @endcond */
 
@@ -569,9 +573,12 @@ struct net_if_dhcpv6 {
 #if defined(CONFIG_NET_IPV4)
 #define NET_IF_MAX_IPV4_ADDR  CONFIG_NET_IF_UNICAST_IPV4_ADDR_COUNT
 #define NET_IF_MAX_IPV4_MADDR CONFIG_NET_IF_MCAST_IPV4_ADDR_COUNT
+#elif defined(_MSC_VER) /* #CUSTOM@NDRS */
+#define NET_IF_MAX_IPV4_ADDR    1
+#define NET_IF_MAX_IPV4_MADDR   1
 #else
-#define NET_IF_MAX_IPV4_ADDR    1   /* #CUSTOM@NDRS */
-#define NET_IF_MAX_IPV4_MADDR   1   /* #CUSTOM@NDRS */
+#define NET_IF_MAX_IPV4_ADDR    0
+#define NET_IF_MAX_IPV4_MADDR   0
 #endif
 /** @endcond */
 
@@ -3268,6 +3275,11 @@ enum net_if_checksum_type {
 
     /** Interface supports checksum calculation for ICMP4 payload in IPv4 */
     NET_IF_CHECKSUM_IPV4_ICMP   = NET_IF_CHECKSUM_IPV4_ICMP_BIT,
+
+    #if !defined(_MSC_VER) /* #CUSTOM@NDRS */
+    /** @deprecated IPv6 has no header checksum. No interface advertises this. */
+    NET_IF_CHECKSUM_IPV6_HEADER __deprecated = BIT(10),
+    #endif
 
     /** Interface supports checksum calculation for TCP payload in IPv6 */
     NET_IF_CHECKSUM_IPV6_TCP    = NET_IF_CHECKSUM_IPV6_TCP_BIT,
