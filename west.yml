@@ -190,7 +190,7 @@ manifest:
       groups:
         - hal
     - name: hal_infineon
-      revision: 4005fe47a5055c6657250dc7d1e225a172f380ec
+      revision: e97c28c2e6011ef0f0be1244a928962710e151bd
       path: modules/hal/infineon
       groups:
         - hal
@@ -327,7 +327,7 @@ manifest:
       revision: c9ffd4692de246eb911c7ba49b78a331b2c63c74
       path: modules/lib/gui/lvgl
     - name: mbedtls
-      revision: cc903e945cd1416213978f441704d4e066ca3bd7
+      revision: d050aa11d42a21906d099d4facbe771fadd14dcb
       path: modules/crypto/mbedtls
       groups:
         - crypto
@@ -342,7 +342,7 @@ manifest:
         - debug
       revision: 5a9d6055b62edc54566d6d0034d9daec91749b98
     - name: nanopb
-      revision: 0f6d088e777a33dd7b54297f137ef10d745c5da8
+      revision: 2de40e37c89e5bef88f92639e309860f0239ac26
       path: modules/lib/nanopb
     - name: net-tools
       revision: b3eae79a7546b369b3b8475323b6653c14c89ba8

@@ -157,6 +157,9 @@ Libraries / Subsystems
   * The connection manager tracks name resolution readiness, see
     :ref:`conn_mgr_monitoring_dns`: :c:macro:`NET_EVENT_L4_DNS_READY`,
     :c:macro:`NET_EVENT_L4_DNS_LOST` and :c:func:`conn_mgr_dns_is_ready`.
+  * :c:func:`net_url_parse` splits a URL into its components without copying, with helpers
+    to copy a component or the HTTP request target into a buffer and to compare the scheme.
+    See :ref:`net_url_interface`.
   * Threads can block until the network is ready with :c:func:`conn_mgr_wait_ready`,
     instead of tracking connection manager events, see :ref:`conn_mgr_monitoring_waiting`.
     With a ``last_seen`` value, it also paces retries after a failed connection attempt.
@@ -170,6 +173,11 @@ Libraries / Subsystems
     applications that use the first result now connect over IPv6 when it is
     usable. :kconfig:option:`CONFIG_NET_SOCKETS_DNS_PREFER_IPV4` restores the
     preference of IPv4, see the :ref:`migration guide <migration_4.6>`.
+  * The DHCPv4 client supports the IPv6-Only Preferred option (:rfc:`8925`), enabled with
+    :kconfig:option:`CONFIG_NET_DHCPV4_OPTION_IPV6_ONLY_PREFERRED`. On an IPv6-mostly network
+    the client then requests no IPv4 address for the time the server gives and raises
+    :c:macro:`NET_EVENT_IPV4_DHCP_V6ONLY`. :c:func:`net_dhcpv4_set_ipv6_only_capable` selects
+    the interfaces that can run without IPv4.
   * Added the :ref:`STUN <stun_interface>` library, a codec for the messages of
     :rfc:`8489` with the attributes of ICE (:rfc:`8445`): parsing, building,
     MESSAGE-INTEGRITY, FINGERPRINT and the address attributes. A device finds out

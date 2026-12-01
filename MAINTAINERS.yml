@@ -478,6 +478,7 @@ Antmicro platforms:
     - tgorochowik
   collaborators:
     - kgugala
+    - rosowskimik
   files:
     - boards/antmicro/
     - soc/antmicro/
@@ -8122,6 +8123,7 @@ Xen Platform:
     - boards/xen/
     - dts/bindings/xen/
     - snippets/xen-dom0/
+    - modules/xenlib/
   labels:
     - "area: Xen Platform"
 

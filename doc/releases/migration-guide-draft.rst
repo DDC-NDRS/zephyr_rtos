@@ -115,6 +115,17 @@ Boards
   (P2.0 to P2.2) was removed. SCB2 is now ``arduino_spi`` on the Arduino header pins D11 to D13
   (P10.0 to P10.2), disabled by default.
 
+* On :zephyr:board:`mimxrt1170_evk` (CM7), both ENET (100M) and ENET1G (1G) are now enabled by
+  default. ENET1G is network interface 1 and the default interface, so
+  ``CONFIG_NET_CONFIG_MY_IPV4_ADDR``, DHCP, :c:func:`net_if_get_default` and
+  ``net_if_get_by_index(1)`` now refer to the 1G port instead of the 100M port, which is
+  interface 2. To keep the previous behaviour, disable the ENET1G instance in an application
+  overlay, as described in :ref:`mimxrt1170_evk_single_ethernet_port`. The same section shows
+  how to use only ENET1G.
+
+  The ``nxp,enet1g.overlay`` board overlay was removed, as ENET1G no longer needs to be
+  enabled by an overlay. Builds passing it in ``EXTRA_DTC_OVERLAY_FILE`` now fail.
+
 * LiteX: The deprecated ``CONFIG_LITEX_CSR_DATA_WIDTH`` Kconfig option has been removed. Only the
   32 bit CSR data width is supported. Designs that use an 8 bit CSR data width must be rebuilt with
   a 32 bit CSR data width. (:github:`124793`)
@@ -526,6 +537,23 @@ Modem
   notification each, so the default of 16 uses more RAM than the 256-byte heap it replaces.
   (:github:`120425`)
 
+* Sierra Wireless HL78xx: ``HL78XX_LTE_AT_CMD_READY`` is now dispatched once per modem session
+  instead of once per power cycle: it is sent again after a restart the modem made on its own,
+  such as the restart that applies a RAT or band configuration. Applications that act on the
+  event must be ready to receive it more than once.
+
+* Sierra Wireless HL78xx: in builds without :kconfig:option:`CONFIG_HL78XX_GNSS`,
+  :c:func:`hl78xx_set_phone_functionality` now defers a request for full functionality made in
+  airplane mode on a modem session the driver has not configured: the driver runs its
+  initialization first, and the call returns 0 before the modem changes its functionality, as
+  it already did in builds with GNSS.
+
+* Sierra Wireless HL78xx: :c:func:`hl78xx_get_network_info` returns ``-ENODATA`` for
+  ``HL78XX_NETWORK_INFO_SINR`` after a modem restart or power cycle until the new session has
+  measured, instead of the value of the ended session. In the same way,
+  :c:func:`cellular_get_registration_status` reports ``CELLULAR_REGISTRATION_NOT_REGISTERED``
+  from a modem restart or power-up until the new session reports its status.
+
 OPAMP
 =====
 
@@ -794,6 +822,25 @@ Bluetooth Host
 * :c:func:`bt_conn_auth_cb_register` now returns ``-EEXIST`` when the callbacks structure passed is
   already the registered one. ``-EALREADY`` is still returned when another callbacks structure is
   registered. (:github:`124803`)
+
+* The deprecated ``CONFIG_BT_SIGNING`` Kconfig option has been removed, together with the data
+  signing (LE security mode 2) that it enabled. It has been deprecated since Zephyr 4.4, and the
+  Bluetooth Core Specification v6.3 no longer defines the feature. Use LE security mode 1
+  (encryption) instead.
+
+  * :c:func:`bt_gatt_write_without_response` and :c:func:`bt_gatt_write_without_response_cb` now
+    fail with ``-ENOTSUP`` when the ``sign`` parameter is ``true`` on a connection that is not
+    encrypted. On an encrypted connection the parameter has no effect, as before.
+  * The Host neither distributes nor accepts a CSRK during pairing, and ignores received Signed
+    Write Commands.
+  * Bonds stored by a build with ``CONFIG_BT_SIGNING`` enabled do not match the storage layout
+    any more. They are deleted from persistent storage when loaded, and the peers have to pair
+    again.
+  * The ``gatt signed-write`` shell command has been removed.
+
+* The deprecated ``BT_GATT_CHRC_AUTH`` macro has been removed together with data signing. Remove it
+  from characteristic declarations, since the Host no longer handles Signed Write Commands. Code
+  that decodes the properties of a peer's characteristic can test the value ``0x40`` instead.
 
 Bluetooth Mesh
 ==============
@@ -1067,6 +1114,17 @@ HostAP
   :kconfig:option:`CONFIG_MBEDTLS_X509_CRT_PARSE_C`,
   :kconfig:option:`CONFIG_MBEDTLS_CIPHERSUITE_TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256` and
   :kconfig:option:`CONFIG_PSA_WANT_KEY_TYPE_RSA_PUBLIC_KEY`.
+
+Nanopb
+======
+
+* Nanopb no longer decodes callback fields placed directly inside a ``oneof`` by default: the
+  decoder clears a callback set before decoding, so it is never called. The feature is unsafe
+  with untrusted input (`GHSA-fmpg-qc28-5x4x
+  <https://github.com/nanopb/nanopb/security/advisories/GHSA-fmpg-qc28-5x4x>`_). Use the
+  ``submsg_callback``, ``no_unions`` or ``callback_function`` generator options instead.
+  Applications that only decode trusted data can restore the old behavior with
+  :kconfig:option:`CONFIG_NANOPB_UNSAFE_DECODE_ONEOF_CALLBACKS`.
 
 Architectures
 *************
