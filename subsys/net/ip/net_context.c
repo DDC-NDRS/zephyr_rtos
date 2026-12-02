@@ -2449,7 +2449,7 @@ static int context_write_data(struct net_pkt *pkt, const void *buf,
 
 	if (msghdr) {
 		for (size_t i = 0U; i < msghdr->msg_iovlen; i++) {
-			int len = MIN((int)msghdr->msg_iov[i].iov_len, buf_len);
+			int len = (int)MIN(msghdr->msg_iov[i].iov_len, (size_t)buf_len);
 
 			ret = net_pkt_write(pkt, msghdr->msg_iov[i].iov_base,
 					    len);

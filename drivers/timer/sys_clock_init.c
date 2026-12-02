@@ -16,6 +16,12 @@
 #include <zephyr/init.h>
 #include <zephyr/drivers/timer/system_timer.h>
 
+/*
+ * #CUSTOM@NDRS AUDIT-OK(msvc-tdd): MSVC has no weak symbols (__weak is empty), and
+ * cortex_m_systick.c defines both functions strongly (sys_clock_set_timeout() via
+ * system_timer_generic.h), so the defaults would be duplicate definitions in the TDD
+ * link. On GCC/Clang the strong definitions win anyway, so target builds are unchanged.
+ */
 /* Weak-linked noop defaults for optional driver interfaces*/
 #if !defined(CONFIG_CORTEX_M_SYSTICK) /* #CUSTOM@NDRS */
 void __weak sys_clock_set_timeout(sys_clock_ticks_t ticks, bool idle) {

@@ -50,6 +50,9 @@ LOG_MODULE_DECLARE(spi_lpspi, CONFIG_SPI_LOG_LEVEL);
  */
 #define LPSPI_STREAM_TCD_STRIDE     (0x4000U)   /* bytes between adjacent TCD channels  */
 #define LPSPI_STREAM_TCD_DADDR_OFF  (0x030U)    /* offset of DADDR within one TCD channel */
+#define LPSPI_STREAM_TCD_DLAST_OFF  (0x038U)    /* offset of DLAST_SGA within one TCD channel */
+#define LPSPI_STREAM_TCD_CSR_OFF    (0x03CU)    /* offset of CSR within one TCD channel (16 bit) */
+#define LPSPI_STREAM_TCD_CSR_DREQ   (0x0008U)   /* CSR.DREQ: clear ERQ at major loop end */
 
 static inline LPSPI_Type* lpspi_stream_base(const struct device* dev) {
     LPSPI_Type* lpspi = (LPSPI_Type*)DEVICE_MMIO_NAMED_GET(dev, reg_base);
@@ -57,9 +60,60 @@ static inline LPSPI_Type* lpspi_stream_base(const struct device* dev) {
     return (lpspi);
 }
 
+#define LPSPI_STREAM_EDMA_CH_OFF    (0x4000U)   /* offset of CH[0] from the eDMA MMIO base */
+
+/*
+ * Hardware channel of a Zephyr eDMA channel. edma0 has "channel-gap = <12 127>" on S32K3:
+ * Zephyr channels from 12 up are hardware channels 128 and up (second TCD region at
+ * 0x40410000), the same mapping as dma_mcux_edma_add_channel_gap().
+ */
+static inline uint32_t lpspi_stream_edma_hw_channel(uint32_t dma_channel) {
+    uint32_t hw_channel = dma_channel;
+
+    #if DT_NODE_HAS_PROP(DT_NODELABEL(edma0), channel_gap)
+    if (dma_channel >= (uint32_t)DT_PROP_BY_IDX(DT_NODELABEL(edma0), channel_gap, 0)) {
+        hw_channel = dma_channel + 1U +
+                     (uint32_t)DT_PROP_BY_IDX(DT_NODELABEL(edma0), channel_gap, 1) -
+                     (uint32_t)DT_PROP_BY_IDX(DT_NODELABEL(edma0), channel_gap, 0);
+    }
+    #endif
+
+    return (hw_channel);
+}
+
 static inline volatile uint32_t* lpspi_stream_get_tcd_daddr_reg(uint32_t dma_channel) {
+    uint32_t hw_channel = lpspi_stream_edma_hw_channel(dma_channel);
+
     return (volatile uint32_t*)(IP_TCD_BASE +
-                                ((dma_channel * LPSPI_STREAM_TCD_STRIDE) + LPSPI_STREAM_TCD_DADDR_OFF));
+                                ((hw_channel * LPSPI_STREAM_TCD_STRIDE) + LPSPI_STREAM_TCD_DADDR_OFF));
+}
+
+/*
+ * Turn the basic one-shot TCD programmed by dma_config() into a free-running ring.
+ * The generic mcux eDMA driver leaves DLAST_SGA = 0 and CSR.DREQ = 1 for a non-scatter/gather
+ * transfer, so the channel would stop after one major loop. The channel is not started yet
+ * (dma_start() enables the request), so the TCD registers can be edited here.
+ *
+ * The TCD is addressed like DEV_BASE(dma_dev)->CH[hw_channel] in dma_mcux_edma.c: from the
+ * eDMA device's MMIO base (edma_mmio is the first member of its config; without an MMU it
+ * holds the address directly). On target this equals IP_TCD_BASE + hw * stride; in the host
+ * TDD build it follows the register-stub remap of edma_mmio.
+ */
+BUILD_ASSERT(!IS_ENABLED(CONFIG_MMU), "eDMA MMIO base is read from the device ROM config");
+
+static void lpspi_stream_tcd_make_circular(const struct device* dma_dev, uint32_t dma_channel,
+                                           uint32_t ring_size) {
+    uintptr_t edma_base = (uintptr_t)((const struct z_device_mmio_rom*)dma_dev->config)->addr;
+    uintptr_t tcd = edma_base + LPSPI_STREAM_EDMA_CH_OFF +
+                    (lpspi_stream_edma_hw_channel(dma_channel) * LPSPI_STREAM_TCD_STRIDE);
+    volatile uint32_t* dlast = (volatile uint32_t*)(tcd + LPSPI_STREAM_TCD_DLAST_OFF);
+    volatile uint16_t* csr   = (volatile uint16_t*)(tcd + LPSPI_STREAM_TCD_CSR_OFF);
+
+    /* Destination wraps back to ring_buf[0] after each major loop. */
+    *dlast = (uint32_t)(-(int32_t)ring_size);
+
+    /* Keep the request enabled across major loops. */
+    *csr = (uint16_t)(*csr & ~LPSPI_STREAM_TCD_CSR_DREQ);
 }
 
 /* Resolves the stream data block for a dt-spec, without exposing dev/lpspi_data to
@@ -134,11 +188,10 @@ static void lpspi_stream_dma_callback(const struct device* dma_dev,
  * Dest   : ring_buf base with automatic wrap (DLAST = -ring_buf_size).
  * Trigger: LPSPI RDDE DMA request (one minor loop per received word).
  *
- * Circular wrap is implemented by EDMA_PrepareTransfer() for
- * kEDMA_PeripheralToMemory: it sets DLAST_SGA = -block_size and SLAST_SDA = 0,
- * so the destination address wraps to ring_buf[0] after each major loop while
- * the source (RDR) remains fixed.  DREQ is left 0 (don't auto-stop) for
- * peripheral transfers, so the channel restarts immediately.
+ * Circular wrap is applied after dma_config() by lpspi_stream_tcd_make_circular():
+ * it sets DLAST_SGA = -ring_buf_size and clears CSR.DREQ (the SDK sets DREQ = 1,
+ * DLAST_SGA = 0), so the destination address wraps to ring_buf[0] after each major
+ * loop while the source (RDR) remains fixed and the channel keeps running.
  *
  * INTMAJOR is set by EDMA_PrepareTransfer (kEDMA_MajorInterruptEnable).
  * lpspi_stream_dma_callback() is registered to absorb those interrupts safely
@@ -170,13 +223,10 @@ static int lpspi_stream_dma_configure(struct spi_dt_spec const* spec) {
     blk_cfg->dest_addr_adj    = DMA_ADDR_ADJ_INCREMENT;
 
     /*
-     * Circular wrap needs DLAST_SGA = -ring_buf_size.
-     * EDMA_PrepareTransfer() leaves it 0;
-     * dma_mcux_edma_patch_basic_cyclic_tcd() installs it (= -block_size for an INCREMENT dest)
-     * ONLY when dest_reload_en != 0.
-     * So this MUST be 1 — cleared, the buffer never wraps and RX corrupts past the boundary.
+     * The generic eDMA driver programs a one-shot TCD (DLAST_SGA = 0, DREQ = 1) for this
+     * single-block config. The circular wrap is applied below by lpspi_stream_tcd_make_circular().
      */
-    blk_cfg->dest_reload_en   = 1U;
+    blk_cfg->dest_reload_en   = 0U;
     blk_cfg->source_reload_en = 0U;
 
     /* ---- Channel config: streaming-specific overrides ---- */
@@ -192,15 +242,17 @@ static int lpspi_stream_dma_configure(struct spi_dt_spec const* spec) {
 
     rc = dma_config(dma_rx->dma_dev, dma_rx->channel, dma_cfg);
     if (rc == 0) {
+        lpspi_stream_tcd_make_circular(dma_rx->dma_dev, dma_rx->channel,
+                                       (uint32_t)cfg->ring_buf_size);
+
         /*
          * Cache the eDMA TCD_DADDR register address for ISR-context spurious-FCF detection.
          *
          * S32K358 eDMA TCD layout (from S32K358_DMA_TCD.h, IP_TCD_BASE = 0x40210000):
-         *   channel N:  base_addr = IP_TCD_BASE + N * LPSPI_STREAM_TCD_STRIDE
+         *   channel N:  base_addr = IP_TCD_BASE + hw(N) * LPSPI_STREAM_TCD_STRIDE
+         *               (hw(N) = lpspi_stream_edma_hw_channel(N), channel gap applied)
          *   TCD_DADDR:  base_addr + LPSPI_STREAM_TCD_DADDR_OFF
          *
-         * This assumes channel < 12 (no channel-gap adjustment required on S32K358).
-         * Channels used for LPSPI streaming (ch4-7) satisfy this constraint.
          * Reading DADDR in the ISR is safe — MMIO register, no locking required.
          */
         stream->dma_daddr_reg = lpspi_stream_get_tcd_daddr_reg(dma_rx->channel);
