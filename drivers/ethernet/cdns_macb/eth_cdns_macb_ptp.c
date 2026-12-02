@@ -61,6 +61,8 @@ static void cdns_macb_ptp_tsu_write(mm_reg_t base, const struct net_ptp_time *tm
 
 static int cdns_macb_ptp_set(const struct device *dev, struct net_ptp_time *tm)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct cdns_macb_ptp_config *cfg = dev->config;
 	struct cdns_macb_priv *p = cfg->mac_dev->data;
 	mm_reg_t base = cdns_macb_reg_base(cfg->mac_dev);
@@ -78,6 +80,8 @@ static int cdns_macb_ptp_set(const struct device *dev, struct net_ptp_time *tm)
 
 static int cdns_macb_ptp_get(const struct device *dev, struct net_ptp_time *tm)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct cdns_macb_ptp_config *cfg = dev->config;
 	struct cdns_macb_priv *p = cfg->mac_dev->data;
 	mm_reg_t base = cdns_macb_reg_base(cfg->mac_dev);
@@ -91,6 +95,8 @@ static int cdns_macb_ptp_get(const struct device *dev, struct net_ptp_time *tm)
 
 static int cdns_macb_ptp_adjust(const struct device *dev, int increment)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct cdns_macb_ptp_config *cfg = dev->config;
 	struct cdns_macb_priv *p = cfg->mac_dev->data;
 	mm_reg_t base = cdns_macb_reg_base(cfg->mac_dev);
@@ -111,6 +117,8 @@ static int cdns_macb_ptp_adjust(const struct device *dev, int increment)
 
 static int cdns_macb_ptp_rate_adjust(const struct device *dev, double ratio)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct cdns_macb_ptp_config *cfg = dev->config;
 	struct cdns_macb_ptp_data *data = dev->data;
 	struct cdns_macb_priv *p = cfg->mac_dev->data;
@@ -135,6 +143,8 @@ static int cdns_macb_ptp_rate_adjust(const struct device *dev, double ratio)
 
 static int cdns_macb_ptp_init(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct cdns_macb_ptp_config *cfg = dev->config;
 	struct cdns_macb_ptp_data *data = dev->data;
 	struct cdns_macb_priv *p = cfg->mac_dev->data;
