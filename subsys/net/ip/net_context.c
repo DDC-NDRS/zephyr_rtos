@@ -1464,14 +1464,14 @@ static int get_zone_iface(struct net_context *context, const struct net_sockaddr
 	return 0;
 }
 
-/* A TCP context bound neither to an interface nor to a unicast address got its
- * interface at bind() time, from a peer that was not known yet. The source
- * address is selected on that interface, so it must be the one the peer is
- * reached through.
+/* A wildcard-bound context may have an interface from bind() or an earlier
+ * connect(). Select it again when the peer changes.
  */
-static bool tcp_iface_from_peer(struct net_context *context)
+static bool select_iface_from_peer(struct net_context *context)
 {
-	if (net_context_get_proto(context) != NET_IPPROTO_TCP ||
+	uint16_t proto = net_context_get_proto(context);
+
+	if ((proto != NET_IPPROTO_TCP && proto != NET_IPPROTO_UDP) ||
 	    net_context_is_bound_to_iface(context)) {
 		return false;
 	}
@@ -1639,12 +1639,12 @@ int net_context_connect(struct net_context *context,
 			goto unlock;
 		}
 
-		/* Replace the interface chosen at bind time with the one of the
+		/* Replace the previously selected interface with the one of the
 		 * zone, or else with the one the peer is reached through.
 		 */
 		if (zone_iface != NULL) {
 			net_context_set_iface(context, zone_iface);
-		} else if (tcp_iface_from_peer(context)) {
+		} else if (select_iface_from_peer(context)) {
 			struct net_if *iface = net_if_ipv6_select_src_iface(&addr6->sin6_addr);
 
 			if (iface != NULL) {
@@ -1677,7 +1677,7 @@ int net_context_connect(struct net_context *context,
 			goto unlock;
 		}
 
-		iface_from_peer = tcp_iface_from_peer(context);
+		iface_from_peer = select_iface_from_peer(context);
 		if (iface_from_peer) {
 			iface = net_if_ipv4_select_src_iface(&net_sin(addr)->sin_addr);
 		}
@@ -1713,13 +1713,6 @@ int net_context_connect(struct net_context *context,
 			goto unlock;
 		}
 
-		/* Replace the interface chosen at bind time with the one the
-		 * peer is reached through.
-		 */
-		if (iface_from_peer && iface != NULL) {
-			net_context_set_iface(context, iface);
-		}
-
 		net_sin(&context->local)->sin_family = NET_AF_INET;
 		net_sin(local_addr)->sin_family = NET_AF_INET;
 		net_sin(local_addr)->sin_port = lport =
@@ -1735,7 +1728,10 @@ int net_context_connect(struct net_context *context,
 		/* Fail now rather than send packets that L2 would drop. The
 		 * peer the context had before stays, as no new one was set.
 		 */
-		iface = net_context_get_iface(context);
+		if (!iface_from_peer || iface == NULL) {
+			iface = net_context_get_iface(context);
+		}
+
 		if (addr4->sin_addr.s_addr_be != NET_INADDR_ANY && iface != NULL &&
 		    !net_if_is_ip_offloaded(iface) &&
 		    !ipv4_dst_is_turned_around(&addr4->sin_addr)) {
@@ -1755,6 +1751,11 @@ int net_context_connect(struct net_context *context,
 				ret = -ENETUNREACH;
 				goto unlock;
 			}
+		}
+
+		/* Commit the new interface only after the peer is known to be reachable. */
+		if (iface_from_peer && iface != NULL) {
+			net_context_set_iface(context, iface);
 		}
 	} else {
 		ret = -EINVAL; /* Not IPv4 or IPv6 */

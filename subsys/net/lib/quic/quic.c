@@ -3425,6 +3425,25 @@ static bool quic_endpoint_is_used(struct quic_endpoint *ep)
 	return !!atomic_get(&ep->refcount);
 }
 
+/* Drop the reference that an endpoint has for being on the endpoint list of
+ * a context. The context that goes away, a timeout and a packet that ends
+ * the connection can each want to, and only the first of them does. The
+ * caller holds a reference of its own, so the endpoint is there to look at.
+ */
+static void quic_endpoint_drop_list_ref(struct quic_endpoint *ep)
+{
+	bool drop;
+
+	k_mutex_lock(&contexts_lock, K_FOREVER);
+	drop = !ep->list_ref_dropped;
+	ep->list_ref_dropped = true;
+	k_mutex_unlock(&contexts_lock);
+
+	if (drop) {
+		quic_endpoint_unref(ep);
+	}
+}
+
 #if defined(CONFIG_QUIC_LOG_LEVEL_DBG)
 static int quic_endpoint_ref_debug(struct quic_endpoint *ep, const char *caller, int line)
 #define quic_endpoint_ref(ep) quic_endpoint_ref_debug(ep, __func__, __LINE__)
@@ -3662,7 +3681,7 @@ static int quic_endpoint_unref(struct quic_endpoint *ep)
 	quic_key_update_destroy(&ep->crypto.ku);
 
 	if (ep->parent != NULL) {
-		/* The ref was taken in process_long_header() when we assigned
+		/* The ref was taken in quic_endpoint_create() when we assigned
 		 * the parent. Drop it after the locks below are released: if
 		 * it is the parent's final reference, releasing it cancels
 		 * the parent's PTO work synchronously, which can deadlock
@@ -5751,13 +5770,14 @@ struct quic_endpoint *endpoint_alloc_from_slab(struct k_mem_slab *slab,
 
 static struct quic_endpoint *alloc_endpoint(struct quic_context *ctx,
 					    const struct net_sockaddr *remote_addr,
-					    const struct net_sockaddr *local_addr)
+					    const struct net_sockaddr *local_addr,
+					    k_timeout_t timeout)
 {
 	struct quic_endpoint *ep;
 
 	k_mutex_lock(&endpoints_lock, K_FOREVER);
 
-	ep = endpoint_alloc_from_slab(&endpoints_slab, SLAB_ALLOC_TIMEOUT);
+	ep = endpoint_alloc_from_slab(&endpoints_slab, timeout);
 	if (ep == NULL) {
 		NET_ERR("No free endpoint available");
 		k_mutex_unlock(&endpoints_lock);
@@ -5813,20 +5833,58 @@ static struct quic_endpoint *alloc_endpoint(struct quic_context *ctx,
 	return ep;
 }
 
-static struct quic_endpoint *quic_endpoint_create(struct quic_endpoint *ep,
-						  const struct net_sockaddr *remote_addr,
-						  net_socklen_t addrlen,
-						  uint8_t *peer_cid,
-						  uint8_t peer_cid_len,
-						  uint8_t *my_cid,
-						  uint8_t my_cid_len)
+/* Create a server connection endpoint for the listener ep. The new endpoint
+ * is returned in created with a reference that the caller must release.
+ * Returns -ESHUTDOWN if the listening socket of ep is closed and -ENOMEM if
+ * no endpoint is free.
+ */
+static int quic_endpoint_create(struct quic_endpoint *ep,
+				const struct net_sockaddr *remote_addr,
+				net_socklen_t addrlen,
+				uint8_t *peer_cid,
+				uint8_t peer_cid_len,
+				uint8_t *my_cid,
+				uint8_t my_cid_len,
+				struct quic_endpoint **created)
 {
 	struct quic_endpoint *new_ep;
 	struct quic_context *ctx;
+	int ret = 0;
 
+	/* Closing the listening context takes contexts_lock to remove the
+	 * endpoints on its list and drop their list references. Holding the
+	 * lock until the new endpoint is complete means that a close sees
+	 * either no endpoint or one with its parent and socket set. Before
+	 * that, the list reference is the only one on the new endpoint and
+	 * dropping it would free the endpoint under the caller.
+	 */
+	k_mutex_lock(&contexts_lock, K_FOREVER);
+
+	/* The close sets list_ref_dropped under contexts_lock. The caller
+	 * checks it too, but without the lock held until here.
+	 */
+	if (ep->list_ref_dropped) {
+		k_mutex_unlock(&contexts_lock);
+		return -ESHUTDOWN;
+	}
+
+	/* The close lets go of the listening context, which hides it from
+	 * the lookup, before it takes contexts_lock and sets
+	 * list_ref_dropped. A listener found on no context is being closed,
+	 * and a new endpoint made for it would be on no list that the close
+	 * empties.
+	 */
 	ctx = quic_find_context(ep);
+	if (ctx == NULL) {
+		k_mutex_unlock(&contexts_lock);
+		return -ESHUTDOWN;
+	}
 
-	new_ep = alloc_endpoint(ctx, remote_addr, net_sad(&ep->local_addr));
+	/* Endpoints are freed with contexts_lock held, so none can become
+	 * free while this waits. Waiting would only stall the receive path
+	 * and everything else that needs the lock.
+	 */
+	new_ep = alloc_endpoint(ctx, remote_addr, net_sad(&ep->local_addr), K_NO_WAIT);
 	if (new_ep != NULL) {
 		if (peer_cid != NULL && peer_cid_len > 0 &&
 		    peer_cid_len <= MAX_CONN_ID_LEN) {
@@ -5876,14 +5934,32 @@ static struct quic_endpoint *quic_endpoint_create(struct quic_endpoint *ep,
 		new_ep->rx_sl.open_uni = 0;
 
 		new_ep->sock = ep->sock;
+		new_ep->is_server = true;
+		new_ep->parent = ep;
+
+		/* The child holds its parent, and with it the shared UDP
+		 * socket, for as long as the child exists
+		 */
+		quic_endpoint_ref(ep);
+
+		/* The caller's own reference, so that a close after the
+		 * unlock below does not free the endpoint while the caller
+		 * still uses it
+		 */
+		quic_endpoint_ref(new_ep);
 
 		NET_DBG("[EP:%p/%d] Child endpoint inherits socket %d from parent %d [%p]",
 			new_ep, quic_get_by_ep(new_ep), new_ep->sock, quic_get_by_ep(ep), ep);
 	} else {
 		NET_DBG("[EP:%p/%d] Cannot allocate new endpoint", ep, quic_get_by_ep(ep));
+		ret = -ENOMEM;
 	}
 
-	return new_ep;
+	k_mutex_unlock(&contexts_lock);
+
+	*created = new_ep;
+
+	return ret;
 }
 
 static struct quic_endpoint *alloc_local_endpoint(struct quic_context *ctx,
@@ -6703,15 +6779,153 @@ ZTESTABLE_STATIC void quic_release_orphan_client_endpoints(const struct net_sock
 #include "quic_socket.c"
 #include "quic_packet.c"
 
+/* Skip a number of variable-length integers, false when the payload ends
+ * before the last of them
+ */
+static bool quic_skip_varints(const uint8_t *payload, size_t len, size_t *pos, uint64_t count)
+{
+	uint64_t value;
+	int ret;
+
+	for (uint64_t i = 0; i < count; i++) {
+		ret = quic_get_len(&payload[*pos], len - *pos, &value);
+		if (ret < 0) {
+			return false;
+		}
+
+		*pos += ret;
+	}
+
+	return true;
+}
+
+/* Whether the payload of an Initial or a Handshake packet asks for an
+ * acknowledgment, which every frame but PADDING, ACK and CONNECTION_CLOSE
+ * does (RFC 9000 ch. 13.2.1). A payload that cannot be read asks for none,
+ * the frame handling deals with it.
+ */
+ZTESTABLE_STATIC bool quic_handshake_payload_is_ack_eliciting(const uint8_t *payload, size_t len)
+{
+	size_t pos = 0;
+
+	while (pos < len) {
+		uint8_t type = payload[pos++];
+		uint64_t range_count;
+		uint64_t fields;
+		int ret;
+
+		if (type == QUIC_FRAME_TYPE_PADDING) {
+			continue;
+		}
+
+		if (type != QUIC_FRAME_TYPE_ACK && type != QUIC_FRAME_TYPE_ACK_ECN) {
+			return type != QUIC_FRAME_TYPE_CONNECTION_CLOSE_TRANSPORT &&
+			       type != QUIC_FRAME_TYPE_CONNECTION_CLOSE_APPLICATION;
+		}
+
+		/* Skip the ACK frame (ch. 19.3): the largest acknowledged and
+		 * the delay, then the range count.
+		 */
+		if (!quic_skip_varints(payload, len, &pos, 2)) {
+			return false;
+		}
+
+		ret = quic_get_len(&payload[pos], len - pos, &range_count);
+		if (ret < 0) {
+			return false;
+		}
+
+		pos += ret;
+
+		/* Each further range takes two bytes at least */
+		if (range_count > len / 2) {
+			return false;
+		}
+
+		/* The first range, a gap and a length for each further range,
+		 * and three ECN counts.
+		 */
+		fields = 1 + 2 * range_count;
+		if (type == QUIC_FRAME_TYPE_ACK_ECN) {
+			fields += 3;
+		}
+
+		if (!quic_skip_varints(payload, len, &pos, fields)) {
+			return false;
+		}
+	}
+
+	return false;
+}
+
+/* RFC 9000 ch. 13.2.1: an Initial or a Handshake packet that asks for an
+ * acknowledgment gets it at once. A peer may wait for it: a server that
+ * sent three times what it received goes on with the handshake only once
+ * it hears from the client again (ch. 8.1).
+ *
+ * The acknowledgment is noted before the frames of the packet are handled,
+ * so that what they make us send at that level carries it, as the
+ * ServerHello does for the packet with the ClientHello: no packet of its
+ * own is spent on it then, which counts for a server that may send only so
+ * much to an address it has not validated yet.
+ */
+static void quic_handshake_ack_arm(struct quic_endpoint *ep, enum quic_secret_level level,
+				   const uint8_t *payload, size_t payload_len,
+				   uint64_t pkt_num)
+{
+	if (!quic_handshake_payload_is_ack_eliciting(payload, payload_len)) {
+		return;
+	}
+
+	k_mutex_lock(&ep->send_lock, K_FOREVER);
+	ep->handshake_ack[level].pkt_num = pkt_num;
+	ep->handshake_ack[level].pending = true;
+	k_mutex_unlock(&ep->send_lock);
+}
+
+/* The frames of the packet are handled (RFC 9000 ch. 13.1). An
+ * acknowledgment that nothing has carried yet is sent on its own, unless
+ * the packet was not accepted or the keys of the level are gone, in which
+ * case the peer has no use for it.
+ */
+static void quic_handshake_ack_finish(struct quic_endpoint *ep, enum quic_secret_level level,
+				      bool handled)
+{
+	const struct quic_crypto_context *crypto = level == QUIC_SECRET_LEVEL_INITIAL ?
+						   &ep->crypto.initial : &ep->crypto.handshake;
+	uint64_t pkt_num;
+	bool pending;
+	int ret;
+
+	k_mutex_lock(&ep->send_lock, K_FOREVER);
+	pending = ep->handshake_ack[level].pending;
+	pkt_num = ep->handshake_ack[level].pkt_num;
+	ep->handshake_ack[level].pending = false;
+	k_mutex_unlock(&ep->send_lock);
+
+	if (!pending || !handled || crypto->discarded) {
+		return;
+	}
+
+	ret = quic_send_ack(ep, level, pkt_num);
+	if (ret < 0) {
+		NET_DBG("[EP:%p/%d] Failed to acknowledge packet %" PRIu64 " at level %d (%d)",
+			ep, quic_get_by_ep(ep), pkt_num, level, ret);
+	}
+}
+
 /*
  * Wrapper for Initial packets
  */
 static int handle_initial_packet(struct quic_endpoint *ep,
 				 const uint8_t *payload,
 				 size_t payload_len,
-				 size_t packet_len)
+				 size_t packet_len,
+				 uint64_t pkt_num)
 {
 	int ret;
+
+	quic_handshake_ack_arm(ep, QUIC_SECRET_LEVEL_INITIAL, payload, payload_len, pkt_num);
 
 	ret = handle_crypto_level_packet(ep, QUIC_SECRET_LEVEL_INITIAL,
 					 payload, payload_len, packet_len, NULL);
@@ -6722,6 +6936,8 @@ static int handle_initial_packet(struct quic_endpoint *ep,
 		QUIC_EP_STAT_INC(ep, drop_rx);
 	}
 
+	quic_handshake_ack_finish(ep, QUIC_SECRET_LEVEL_INITIAL, ret == 0);
+
 	return ret;
 }
 
@@ -6731,9 +6947,12 @@ static int handle_initial_packet(struct quic_endpoint *ep,
 static int handle_handshake_packet(struct quic_endpoint *ep,
 				   const uint8_t *payload,
 				   size_t payload_len,
-				   size_t packet_len)
+				   size_t packet_len,
+				   uint64_t pkt_num)
 {
 	int ret;
+
+	quic_handshake_ack_arm(ep, QUIC_SECRET_LEVEL_HANDSHAKE, payload, payload_len, pkt_num);
 
 	ret = handle_crypto_level_packet(ep, QUIC_SECRET_LEVEL_HANDSHAKE,
 					 payload, payload_len, packet_len, NULL);
@@ -6743,6 +6962,8 @@ static int handle_handshake_packet(struct quic_endpoint *ep,
 		QUIC_EP_STAT_INC(ep, invalid_handshake);
 		QUIC_EP_STAT_INC(ep, drop_rx);
 	}
+
+	quic_handshake_ack_finish(ep, QUIC_SECRET_LEVEL_HANDSHAKE, ret == 0);
 
 	return ret;
 }
@@ -8321,7 +8542,8 @@ static void process_pkt(struct quic_pkt *pkt)
 		ret = handle_initial_packet(pkt->ep,
 					    pkt->data,
 					    pkt->len,
-					    pkt->total_len);
+					    pkt->total_len,
+					    pkt->pkt_num);
 		if (ret < 0) {
 			NET_DBG("[EP:%p/%d] %s packet handling failure (%d)",
 				pkt->ep, quic_get_by_ep(pkt->ep), "Initial", ret);
@@ -8331,7 +8553,7 @@ static void process_pkt(struct quic_pkt *pkt)
 		} else if (ret == 1) {
 			NET_DBG("[EP:%p/%d] Connection closing after %s packet",
 				pkt->ep, quic_get_by_ep(pkt->ep), "Initial");
-			quic_endpoint_unref(pkt->ep);
+			quic_endpoint_drop_list_ref(pkt->ep);
 		}
 
 		if (ret == 0) {
@@ -8349,7 +8571,8 @@ static void process_pkt(struct quic_pkt *pkt)
 		ret = handle_handshake_packet(pkt->ep,
 					      pkt->data,
 					      pkt->len,
-					      pkt->total_len);
+					      pkt->total_len,
+					      pkt->pkt_num);
 		if (ret < 0) {
 			NET_DBG("[EP:%p/%d] %s packet handling failure (%d)",
 				pkt->ep, quic_get_by_ep(pkt->ep), "Handshake", ret);
@@ -8368,7 +8591,7 @@ static void process_pkt(struct quic_pkt *pkt)
 		} else if (ret == 1) {
 			NET_DBG("[EP:%p/%d] Connection closing after %s packet",
 				pkt->ep, quic_get_by_ep(pkt->ep), "Handshake");
-			quic_endpoint_unref(pkt->ep);
+			quic_endpoint_drop_list_ref(pkt->ep);
 		}
 
 		if (ret == 0) {
@@ -8396,7 +8619,7 @@ static void process_pkt(struct quic_pkt *pkt)
 		} else if (ret == 1) {
 			NET_DBG("[EP:%p/%d] Connection closing after %s packet",
 				pkt->ep, quic_get_by_ep(pkt->ep), "0-RTT");
-			quic_endpoint_unref(pkt->ep);
+			quic_endpoint_drop_list_ref(pkt->ep);
 		}
 		break;
 
@@ -8423,7 +8646,7 @@ static void process_pkt(struct quic_pkt *pkt)
 	}
 
 	if (ret < 0) {
-		quic_endpoint_unref(pkt->ep);
+		quic_endpoint_drop_list_ref(pkt->ep);
 	}
 }
 
@@ -8653,7 +8876,7 @@ static bool process_long_header_msg(struct quic_pkt *pkt)
 	return true;
 
 free_ep:
-	quic_endpoint_unref(ep);
+	quic_endpoint_drop_list_ref(ep);
 	return false;
 
 fail:
@@ -8735,15 +8958,21 @@ static void quic_service_thread(void *p1, void *p2, void *p3)
 
 		NET_DBG("Processing packet %p", pkt);
 
-		quic_endpoint_unref(pkt->ep);
-
-		if (!quic_endpoint_is_used(pkt->ep) || pkt->ep->sock < 0) {
+		/* The reference taken when the packet was queued is kept
+		 * until the packet is handled. Handling it can end the
+		 * connection and wake the application, which may close the
+		 * socket and open another one at once: without the reference
+		 * the endpoint could go away, or be handed out again for the
+		 * new connection, under the packet.
+		 */
+		if (pkt->ep->list_ref_dropped || pkt->ep->sock < 0) {
 			NET_DBG("Endpoint %p released while in queue",
 				pkt->ep);
 		} else {
 			process_one_msg(pkt);
 		}
 
+		quic_endpoint_unref(pkt->ep);
 		quic_pkt_unref(pkt);
 	}
 }
@@ -9012,6 +9241,7 @@ ZTESTABLE_STATIC int process_long_header(struct quic_endpoint *ep,
 	uint8_t my_cid[MAX_CONN_ID_LEN];
 	struct quic_endpoint *existing_ep;
 	struct quic_endpoint *looked_up;
+	struct quic_endpoint *created = NULL;
 	struct quic_pkt *pkt;
 	enum quic_packet_type ptype;
 	int dst_conn_id_len;
@@ -9149,6 +9379,32 @@ ZTESTABLE_STATIC int process_long_header(struct quic_endpoint *ep,
 			goto out;
 		}
 
+		/* A listener whose listening socket is closed starts no new
+		 * connections. Nothing could accept them, and each one would
+		 * hold the listener, and so its address, until it times out.
+		 * The listener lives on only for the connections it had when
+		 * the socket was closed. The close sets list_ref_dropped
+		 * under contexts_lock. This check spares the Retry and the
+		 * token for a connection that cannot be accepted, and
+		 * quic_endpoint_create() checks again with the lock held
+		 * through the creation.
+		 */
+		if (ep->is_server && ep->parent == NULL) {
+			bool closed;
+
+			k_mutex_lock(&contexts_lock, K_FOREVER);
+			closed = ep->list_ref_dropped;
+			k_mutex_unlock(&contexts_lock);
+
+			if (closed) {
+				NET_DBG("[EP:%p/%d] Listener is closed, dropping Initial packet",
+					ep, quic_get_by_ep(ep));
+				QUIC_EP_STAT_INC(ep, drop_rx);
+				ret = 1;
+				goto out;
+			}
+		}
+
 		if (ptype == QUIC_PACKET_TYPE_INITIAL && ep->is_server) {
 			if (info->token_len == 0U) {
 				if (IS_ENABLED(CONFIG_QUIC_SERVER_RETRY)) {
@@ -9196,10 +9452,18 @@ ZTESTABLE_STATIC int process_long_header(struct quic_endpoint *ep,
 
 		NET_HEXDUMP_DBG(my_cid, my_cid_len, "Recipient generated CID:");
 
-		new_ep = quic_endpoint_create(ep, addr, addrlen,
-					      src_conn_id, src_conn_id_len,
-					      my_cid, my_cid_len);
-		if (new_ep == NULL) {
+		ret = quic_endpoint_create(ep, addr, addrlen,
+					   src_conn_id, src_conn_id_len,
+					   my_cid, my_cid_len, &new_ep);
+		if (ret == -ESHUTDOWN) {
+			NET_DBG("[EP:%p/%d] Listener is closed, dropping Initial packet",
+				ep, quic_get_by_ep(ep));
+			QUIC_EP_STAT_INC(ep, drop_rx);
+			ret = 1;
+			goto out;
+		}
+
+		if (ret < 0) {
 			NET_DBG("[EP:%p/%d] Cannot create new endpoint",
 				ep, quic_get_by_ep(ep));
 			QUIC_EP_STAT_INC(ep, alloc_failed);
@@ -9207,6 +9471,8 @@ ZTESTABLE_STATIC int process_long_header(struct quic_endpoint *ep,
 			ret = -ENOMEM;
 			goto out;
 		}
+
+		created = new_ep;
 
 		/* Save the original DCID as it is used during handshake process */
 		if (new_ep->peer_orig_dcid_len == 0) {
@@ -9229,16 +9495,9 @@ ZTESTABLE_STATIC int process_long_header(struct quic_endpoint *ep,
 
 		existing_ep = new_ep;
 
-		new_ep->parent = ep;
-		new_ep->is_server = true;
 #if defined(CONFIG_QUIC_SERVER_ANTI_AMPLIFICATION_LIMIT)
 		new_ep->anti_amplification.validated = token_validated;
 #endif
-
-		/* Take a ref to parent endpoint to ensure it stays alive as long as this
-		 * child endpoint exists.
-		 */
-		quic_endpoint_ref(ep);
 
 		/* TODO: Recheck that the idle timeout checker is properly
 		 * running in all cases (where is it restarted after timeout?).
@@ -9312,12 +9571,15 @@ ZTESTABLE_STATIC int process_long_header(struct quic_endpoint *ep,
 
 	ret = 0;
 out:
-	/* Release the reference the lookup took, if it found an endpoint. A
-	 * newly created endpoint is tracked separately and is not released
-	 * here.
+	/* Release the reference the lookup took, if it found an endpoint, or
+	 * the one quic_endpoint_create() returned a new endpoint with
 	 */
 	if (looked_up != NULL) {
 		quic_endpoint_unref(looked_up);
+	}
+
+	if (created != NULL) {
+		quic_endpoint_unref(created);
 	}
 
 	return ret;

@@ -3526,7 +3526,9 @@ static struct tcp* tcp_conn_search(struct net_pkt* pkt, struct tcphdr* th) {
 
     SYS_SLIST_FOR_EACH_CONTAINER_SAFE(&tcp_conns, conn, tmp, next) {
         found = tcp_endpoint_cmp(&conn->src, &dst_ep) &&
-                tcp_endpoint_cmp(&conn->dst, &src_ep);
+                tcp_endpoint_cmp(&conn->dst, &src_ep) &&
+                (!net_context_is_bound_to_iface(conn->context) ||
+                 (net_context_get_iface(conn->context) == net_pkt_iface(pkt)));
         if (found) {
             break;
         }
@@ -3537,7 +3539,8 @@ static struct tcp* tcp_conn_search(struct net_pkt* pkt, struct tcphdr* th) {
     return (found ? conn : NULL);
 }
 
-static struct tcp* tcp_conn_new(struct net_pkt* pkt, struct tcphdr* th);
+static struct tcp* tcp_conn_new(struct net_pkt* pkt, struct tcphdr* th,
+                                struct net_context* listener);
 
 static enum net_verdict tcp_recv(struct net_conn* net_conn,
                                  struct net_pkt* pkt,
@@ -3590,7 +3593,7 @@ static enum net_verdict tcp_recv(struct net_conn* net_conn,
             goto out;
         }
 
-        conn = tcp_conn_new(pkt, th);
+        conn = tcp_conn_new(pkt, th, conn_old->context);
         if (!conn) {
             NET_ERR("Cannot allocate a new TCP connection");
             (void) tcp_conn_unref(conn_old);
@@ -3765,7 +3768,8 @@ static uint32_t tcp_init_isn(struct net_sockaddr* saddr, struct net_sockaddr* da
 /* Create a new tcp connection, as a part of it, create and register
  * net_context
  */
-static struct tcp* tcp_conn_new(struct net_pkt* pkt, struct tcphdr* th) {
+static struct tcp* tcp_conn_new(struct net_pkt* pkt, struct tcphdr* th,
+                                struct net_context* listener) {
     struct tcp* conn = NULL;
     struct net_context* context = NULL;
     net_sa_family_t af = net_pkt_family(pkt);
@@ -3830,6 +3834,13 @@ static struct tcp* tcp_conn_new(struct net_pkt* pkt, struct tcphdr* th) {
         net_context_put(context);
         conn = NULL;
         goto err;
+    }
+
+    /* Look up the local address on any interface before restricting the child
+     * connection to the listener's device for registration and traffic.
+     */
+    if (net_context_is_bound_to_iface(listener)) {
+        net_context_bind_iface(context, net_context_get_iface(listener));
     }
 
     /* The newly created context object for the new TCP client connection needs

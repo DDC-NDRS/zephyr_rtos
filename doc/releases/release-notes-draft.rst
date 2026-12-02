@@ -66,6 +66,13 @@ Libraries / Subsystems
   * PACS exposes the audio locations through :c:func:`bt_pacs_get_location` and
     reports changes to a registered :c:struct:`bt_pacs_cb`.
   * :c:func:`bt_l2cap_server_unregister` removes a registered L2CAP server.
+  * The host can request the lowest ACL frame space on connection establishment, for any
+    combination of the 1M, 2M and Coded PHYs
+    (:kconfig:option:`CONFIG_BT_AUTO_FRAME_SPACE_UPDATE_1M`,
+    :kconfig:option:`CONFIG_BT_AUTO_FRAME_SPACE_UPDATE_2M`,
+    :kconfig:option:`CONFIG_BT_AUTO_FRAME_SPACE_UPDATE_CODED`), selectable per role
+    (:kconfig:option:`CONFIG_BT_AUTO_FRAME_SPACE_UPDATE_CENTRAL`,
+    :kconfig:option:`CONFIG_BT_AUTO_FRAME_SPACE_UPDATE_PERIPHERAL`).
   * :c:member:`bt_gatt_cb.execute_write_ended` tells the application how an Execute
     Write Request ended: whether the client's prepared values were written, cancelled,
     or discarded after a write failed.
@@ -282,12 +289,24 @@ Libraries / Subsystems
     command was run without that argument and its remaining arguments, which usually failed
     with a wrong argument count.
 
+* zbus
+
+  * Channel operations, observer notifications, subscriber wake-ups and async listener
+    callbacks can be traced with :kconfig:option:`CONFIG_TRACING_ZBUS`, and the CTF backend
+    records them, see :ref:`zbus_tracing`.
+
 Devicetree
 **********
 
 * New ``var-uint64`` binding property type for variable-length unsigned integers of up to 64
   bits, encoded as one cell (32-bit) or two cells (64-bit, high word first) and read with a scalar
   ``DT_PROP`` macro.
+
+* Counter alarm channels can be referenced from devicetree with a ``counter-alarms`` specifier, for
+  counter nodes that set ``#counter-alarm-cells``. A consumer reads it into a
+  :c:struct:`counter_alarm_dt_spec` with :c:macro:`COUNTER_ALARM_DT_SPEC_GET` and passes it to
+  :c:func:`counter_set_channel_alarm_dt`, so that the channel assignment is made in the devicetree
+  instead of in the driver.
 
 * :dtcompatible:`gnss-nmea-generic` supports optional enable and reset GPIOs, with configurable
   reset pulse and wake-up delays.

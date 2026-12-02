@@ -81,6 +81,7 @@ tests:
     platform_allow:
       - sam_e54_xpro
       - pic32cm_jh01_cpro
+      - pic32cx_sg41_cult
     timeout: 600
     extra_args:
       - FILE_SUFFIX=tcc_24_16
@@ -116,6 +117,7 @@ tests:
       - sam_e54_xpro
       - pic32cx_sg61_cult
       - pic32cx_sg41_cult
+      - pic32cm_jh01_cpro
     timeout: 600
     extra_args:
       - FILE_SUFFIX=rtc

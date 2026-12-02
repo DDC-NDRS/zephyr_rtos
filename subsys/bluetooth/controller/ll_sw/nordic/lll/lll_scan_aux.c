@@ -671,8 +671,23 @@ static int is_abort_cb(void *next, void *curr, lll_prepare_cb_t *resume_cb)
 	 */
 	LL_ASSERT_DBG(next != curr);
 
+#if defined(CONFIG_BT_CENTRAL)
+	struct lll_scan_aux *lll_aux;
+	uint8_t is_lll_scan;
+
+	lll_aux = curr;
+	lll = ull_scan_aux_lll_parent_get(lll_aux, &is_lll_scan);
+	if ((is_lll_scan != 0U) && (lll->conn != NULL) && (lll->conn->central.initiated != 0U)) {
+		/* If a CONNECT_REQ PDU has been enqueued for transmission then initiator shall not
+		 * abort.
+		 */
+		return 0;
+	}
+
+#endif /* CONFIG_BT_CENTRAL */
+
 	lll = ull_scan_lll_is_valid_get(next);
-	if (lll) {
+	if (lll != NULL) {
 		/* Next event is scan context, let the current auxiliary scan
 		 * continue.
 		 */
@@ -690,6 +705,50 @@ static void abort_cb(struct lll_prepare_param *prepare_param, void *param)
 
 	/* NOTE: This is not a prepare being cancelled */
 	if (!prepare_param) {
+#if defined(CONFIG_BT_CENTRAL)
+		/* If a CONNECT_REQ PDU has been enqueued for transmission and the event is being
+		 * aborted, say by scan disable, then release reserved rx nodes that would be used
+		 * for connection complete and channel selection algorithm event.
+		 */
+		struct lll_scan_aux *lll_aux;
+		struct lll_scan *lll;
+		uint8_t is_lll_scan;
+
+		lll_aux = param;
+		lll = ull_scan_aux_lll_parent_get(lll_aux, &is_lll_scan);
+		if ((is_lll_scan != 0U) && (lll->conn != NULL) &&
+		    (lll->conn->central.initiated != 0U)) {
+			struct node_rx_ftr *ftr;
+			struct node_rx_pdu *rx;
+
+			/* Use the reserved/saved node rx for connection complete, release it */
+			rx = lll_aux->node_conn_rx;
+			LL_ASSERT_DBG(rx);
+			lll_aux->node_conn_rx = NULL;
+
+			ftr = &(rx->rx_ftr);
+
+			rx->hdr.type = NODE_RX_TYPE_RELEASE;
+			ull_rx_put(rx->hdr.link, rx);
+
+			/* Use the reserved/saved node rx for CSA event, release it */
+			rx = ftr->extra;
+			LL_ASSERT_DBG(rx);
+			rx->hdr.type = NODE_RX_TYPE_RELEASE;
+			ull_rx_put_sched(rx->hdr.link, rx);
+
+			/* `abort_cb` without `is_abort_cb` call happens for scan disable, and also
+			 * for `ll_radio_state_abort()`. Unless the connection creation is being
+			 * cancelled, try again with connection initiation, as is done when the
+			 * AUX_CONNECT_RSP is not received.
+			 */
+			if (lll->conn->central.cancelled == 0U) {
+				lll->conn->central.initiated = 0U;
+				lll->is_stop = 0U;
+			}
+		}
+#endif /* CONFIG_BT_CENTRAL */
+
 		/* Perform event abort here.
 		 * After event has been cleanly aborted, clean up resources
 		 * and dispatch event done.
@@ -991,9 +1050,11 @@ static int isr_rx_pdu(struct lll_scan *lll, struct lll_scan_aux *lll_aux,
 		   lll_scan_ext_tgta_check(lll, false, true, pdu,
 					   rl_idx, NULL, NULL)) {
 		struct lll_scan_aux *lll_aux_to_use;
+		uint32_t conn_win_offset_us;
 		struct node_rx_pdu *rx;
 		struct pdu_adv *pdu_tx;
 		uint32_t conn_space_us;
+		uint32_t pdu_rx_end_us;
 		struct ull_hdr *ull;
 		uint32_t pdu_end_us;
 		uint8_t init_tx_addr;
@@ -1073,10 +1134,17 @@ static int isr_rx_pdu(struct lll_scan *lll, struct lll_scan_aux *lll_aux,
 
 		pdu_tx = radio_pkt_scratch_get();
 
-		lll_scan_prepare_connect_req(lll, pdu_tx, phy_aux,
-					     phy_aux_flags_rx, pdu->tx_addr,
-					     pdu->adv_ext_ind.ext_hdr.data,
-					     init_tx_addr, init_addr,
+		/* The end of the received PDU on air, and the offset of the
+		 * free time space for the first connection event.
+		 */
+		pdu_rx_end_us = radio_tmr_end_get() -
+				radio_rx_chain_delay_get(phy_aux, phy_aux_flags_rx);
+		conn_win_offset_us = radio_tmr_start_latency_get() + lll->conn_win_offset_us +
+				     radio_rx_ready_delay_get(phy_aux, PHY_FLAGS_S8);
+
+		lll_scan_prepare_connect_req(lll, pdu_tx, phy_aux, pdu_rx_end_us,
+					     conn_win_offset_us, pdu->tx_addr,
+					     pdu->adv_ext_ind.ext_hdr.data, init_tx_addr, init_addr,
 					     &conn_space_us);
 
 		radio_pkt_tx_set(pdu_tx);
@@ -1667,10 +1735,12 @@ static void isr_rx_connect_rsp(void *param)
 isr_rx_connect_rsp_do_close:
 	ull_rx_put_sched(rx->hdr.link, rx);
 
-	/* Check if LLL scheduled auxiliary PDU reception by scan
-	 * context or auxiliary PDU reception by aux context
+	/* Flush the Auxiliary PDU list if LLL scheduled auxiliary PDU reception by scan context, or
+	 * subsequent auxiliary PDU reception by LLL aux context.
 	 */
-	if (lll->is_aux_sched) {
+	const uint8_t is_aux_sched = lll->is_aux_sched;
+
+	if (is_aux_sched != 0U) {
 		struct node_rx_pdu *node_rx;
 
 		lll->is_aux_sched = 0U;
@@ -1685,7 +1755,12 @@ isr_rx_connect_rsp_do_close:
 		node_rx->rx_ftr.lll_aux = lll->lll_aux;
 
 		ull_rx_put_sched(node_rx->hdr.link, node_rx);
+	}
 
+	/* Put back to resume state if not being stopped due to connection creation or scan
+	 * disable. Otherwise, the radio event is done.
+	 */
+	if ((is_aux_sched != 0U) && (lll->is_stop == 0U)) {
 		radio_isr_set(lll_scan_isr_resume, lll);
 	} else {
 		radio_isr_set(isr_done, lll_aux);

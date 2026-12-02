@@ -3015,6 +3015,7 @@ Documentation Infrastructure:
         - drivers/sensor/silabs/
         - drivers/sensor/st/
         - drivers/sensor/tdk/
+        - drivers/sensor/ti/
         - drivers/sensor/wsen/
   labels:
     - "area: Sensors"
@@ -3692,6 +3693,7 @@ Infineon Platforms:
     - ifx-rmcs
     - parthitce
     - stites-infineon
+    - amartsan
   files:
     - boards/cypress/
     - boards/infineon/
@@ -5558,7 +5560,7 @@ Precision Timing:
     - samples/subsys/precision_timing/
     - subsys/precision_timing/
     - tests/subsys/precision_timing/
-    - doc/kernel/precision_timing.rst
+    - doc/services/precision_timing/
   labels:
     - "area: Precision Timing"
   tests:

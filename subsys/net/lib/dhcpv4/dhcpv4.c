@@ -233,7 +233,7 @@ static bool dhcpv4_add_req_options(struct net_pkt *pkt, struct net_if *iface)
 	ARG_UNUSED(iface);
 #endif
 
-	return dhcpv4_add_option_length_value(pkt, DHCPV4_OPTIONS_REQ_LIST, count, data);
+	return dhcpv4_add_option_length_value(pkt, DHCPV4_OPTIONS_REQ_LIST, (uint8_t)count, data);
 }
 
 static bool dhcpv4_add_server_id(struct net_pkt *pkt,

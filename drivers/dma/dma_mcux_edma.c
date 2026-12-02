@@ -101,14 +101,7 @@ struct call_back {
 	dma_callback_t dma_callback;
 	struct dma_mcux_channel_transfer_edma_settings transfer_settings;
 	bool busy;
-	/* Rate limit of the "cyclic callback without a queued TCD" warning, zero at start */
-	bool empty_cb_logged;
-	uint32_t empty_cb_cnt;
-	uint32_t empty_cb_last_ms;
 };
-
-/* A stale cyclic interrupt can repeat for as long as a peer keeps failing, so the warning is paced */
-#define EDMA_EMPTY_CB_LOG_PERIOD_MS 5000U
 
 struct dma_mcux_edma_data {
 	DEVICE_MMIO_NAMED_RAM(edma_mmio);
@@ -193,6 +186,17 @@ struct dma_mcux_edma_data {
 				   EDMA_TCD_TYPE((void *)DEV_BASE(dev)))
 #define EDMA_HW_TCD_CSR(dev, ch)   EDMA_TCD_CSR(EDMA_TCD_BASE((void *)DEV_BASE(dev), ch), \
 				   EDMA_TCD_TYPE((void *)DEV_BASE(dev)))
+#endif
+
+/* Hardware request enable (ERQ) of a channel */
+#if defined(CONFIG_DMA_MCUX_EDMA)
+#define EDMA_HW_REQUEST_ENABLED(dev, ch) ((DEV_BASE(dev)->ERQ & BIT(ch)) != 0U)
+#elif defined(CONFIG_DMA_MCUX_EDMA_V3)
+#define EDMA_HW_REQUEST_ENABLED(dev, ch)                                                           \
+	((DEV_BASE(dev)->CH[ch].CH_CSR & DMA_CH_CSR_ERQ_MASK) != 0U)
+#elif defined(CONFIG_DMA_MCUX_EDMA_V4)
+#define EDMA_HW_REQUEST_ENABLED(dev, ch)                                                           \
+	((EDMA_CHANNEL_BASE((void *)DEV_BASE(dev), ch)->CH_CSR & DMA_CH_CSR_ERQ_MASK) != 0U)
 #endif
 
 #if defined(FSL_FEATURE_MEMORY_HAS_ADDRESS_OFFSET) && FSL_FEATURE_MEMORY_HAS_ADDRESS_OFFSET
@@ -304,7 +308,11 @@ static uint8_t dma_mcux_edma_completed_tcds(edma_handle_t *handle, struct call_b
 				  data->transfer_settings.active_tcd) %
 				 CONFIG_DMA_TCD_QUEUE_SIZE;
 		if (completed_tcds == 0U) {
-			completed_tcds = queued_tcds;
+			/* Stale interrupt, unless a full ring ran out: DREQ then cleared ERQ */
+			if (queued_tcds == CONFIG_DMA_TCD_QUEUE_SIZE &&
+			    !EDMA_HW_REQUEST_ENABLED(data->dev, handle->channel)) {
+				completed_tcds = queued_tcds;
+			}
 		} else {
 			completed_tcds = MIN(completed_tcds, queued_tcds);
 		}
@@ -325,17 +333,7 @@ static void nxp_edma_callback(edma_handle_t *handle, void *param, bool transferD
 		const uint8_t completed_tcds = dma_mcux_edma_completed_tcds(handle, data, channel);
 
 		if (completed_tcds == 0U) {
-			const uint32_t now_ms = k_uptime_get_32();
-
-			data->empty_cb_cnt++;
-			if (!data->empty_cb_logged ||
-			    ((now_ms - data->empty_cb_last_ms) >= EDMA_EMPTY_CB_LOG_PERIOD_MS)) {
-				LOG_WRN("cyclic callback without a queued TCD (channel %u, %u since the last message)",
-					channel, data->empty_cb_cnt);
-				data->empty_cb_cnt = 0U;
-				data->empty_cb_last_ms = now_ms;
-				data->empty_cb_logged = true;
-			}
+			LOG_DBG("cyclic interrupt without a completed TCD");
 			return;
 		}
 
