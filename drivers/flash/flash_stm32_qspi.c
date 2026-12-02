@@ -43,6 +43,11 @@
 #define STM32_QSPI_BASE_ADDRESS DT_REG_ADDR_BY_IDX(STM32_QSPI_NODE, 1)
 
 #define STM32_QSPI_RESET_GPIO   DT_INST_NODE_HAS_PROP(0, reset_gpios)
+
+/* Busy (WIP) limit:
+ * twice the maximum time the flash reports in SFDP, for the coarse SFDP encoding
+ */
+#define STM32_QSPI_WIP_MAX_MARGIN 2U
 #define STM32_QSPI_RESET_CMD    DT_INST_PROP(0, reset_cmd)
 
 #include <stm32_ll_dma.h>
@@ -210,6 +215,11 @@ struct flash_stm32_qspi_data {
     struct flash_pages_layout layout;
     #endif
     struct jesd216_erase_type erase_types[JESD216_NUM_ERASE_TYPES];
+
+    /* WIP limits in ms from the SFDP maximum times (0: not reported, no limit) */
+    uint32_t wip_max_ms_pp;
+    uint32_t wip_max_ms_ers[JESD216_NUM_ERASE_TYPES];
+    uint32_t wip_max_ms_ce;
 
     /* Number of bytes per page */
     uint16_t page_size;
@@ -747,19 +757,51 @@ static int qspi_write_status_register(struct device const* dev, uint8_t reg_num,
     return (ret);
 }
 
-static int qspi_wait_until_ready(struct device const* dev) {
+/*
+ * Wait until WIP clears, at most max_ms (0: no limit). One tick is added to the
+ * limit so that the tick granularity cannot end a wait that is still in time.
+ */
+static int qspi_wait_until_ready(struct device const* dev, uint32_t max_ms) {
     struct flash_reg reg;
+    int64_t const start = k_uptime_ticks();
+    int64_t const max_ticks = (int64_t)k_ms_to_ticks_ceil64(max_ms) + 1;
     int ret;
 
     do {
         ret = qspi_read_status_register(dev, 1, &reg);
+        if ((ret == 0) && (max_ms != 0U) &&
+            !flash_reg_is_clear_for_all(&reg, SPI_NOR_WIP_BIT) &&
+            ((k_uptime_ticks() - start) > max_ticks)) {
+            LOG_ERR("Flash busy for more than %u ms", max_ms);
+            ret = -ETIMEDOUT;
+        }
     } while ((ret == 0) && !flash_reg_is_clear_for_all(&reg, SPI_NOR_WIP_BIT));
 
     return (ret);
 }
 
+/*
+ * Limit for a status register write: the shortest erase limit, an erase takes
+ * longer than any status register write.
+ */
+static uint32_t qspi_wip_max_ms_wrsr(struct device const* dev) {
+    struct flash_stm32_qspi_data const* dev_data = dev->data;
+    uint32_t max_ms = 0U;
+
+    for (uint8_t ei = 0; ei < JESD216_NUM_ERASE_TYPES; ++ei) {
+        uint32_t const ers_ms = dev_data->wip_max_ms_ers[ei];
+
+        if ((ers_ms != 0U) && ((max_ms == 0U) || (ers_ms < max_ms))) {
+            max_ms = ers_ms;
+        }
+    }
+
+    return (max_ms);
+}
+
 static int flash_stm32_qspi_write(struct device const* dev, off_t addr,
                                   void const* data, size_t size) {
+    struct flash_stm32_qspi_data const* dev_data = dev->data;
     int ret = 0;
     size_t page_size = SPI_NOR_PAGE_SIZE << STM32_QSPI_DOUBLE_FLASH;
 
@@ -830,7 +872,7 @@ static int flash_stm32_qspi_write(struct device const* dev, off_t addr,
         data  = (uint8_t const*)data + to_write;
         addr += to_write;
 
-        ret = qspi_wait_until_ready(dev);
+        ret = qspi_wait_until_ready(dev, dev_data->wip_max_ms_pp);
         if (ret != 0) {
             break;
         }
@@ -883,6 +925,8 @@ static int flash_stm32_qspi_erase(struct device const* dev, off_t addr,
     #endif
 
     while ((size > 0) && (ret == 0)) {
+        uint32_t max_ms = 0U;
+
         cmd_erase.Address = addr;
         qspi_send_cmd(dev, &qspi_cmd_wren);
 
@@ -892,6 +936,7 @@ static int flash_stm32_qspi_erase(struct device const* dev, off_t addr,
             cmd_erase.AddressMode = QSPI_ADDRESS_NONE;
             qspi_send_cmd(dev, &cmd_erase);
             size -= dev_cfg->flash_size;
+            max_ms = dev_data->wip_max_ms_ce;
         }
         else {
             const struct jesd216_erase_type* erase_types =
@@ -909,6 +954,7 @@ static int flash_stm32_qspi_erase(struct device const* dev, off_t addr,
                     ((bet == NULL) || (etp->exp > bet->exp))) {
                     bet = etp;
                     cmd_erase.Instruction = bet->cmd;
+                    max_ms = dev_data->wip_max_ms_ers[ei];
                 }
             }
 
@@ -923,7 +969,10 @@ static int flash_stm32_qspi_erase(struct device const* dev, off_t addr,
                 ret = -EINVAL;
             }
         }
-        qspi_wait_until_ready(dev);
+
+        if (ret == 0) {
+            ret = qspi_wait_until_ready(dev, max_ms);
+        }
     }
     goto end;
 
@@ -1322,7 +1371,7 @@ static int qspi_program_quad_io(struct device const* dev) {
         return (ret);
     }
 
-    ret = qspi_wait_until_ready(dev);
+    ret = qspi_wait_until_ready(dev, qspi_wip_max_ms_wrsr(dev));
     if (ret < 0) {
         return (ret);
     }
@@ -1340,6 +1389,47 @@ static int qspi_program_quad_io(struct device const* dev) {
     }
 
     return (ret);
+}
+
+/*
+ * WIP limits from the maximum times in SFDP DW10 (erase types) and DW11 (page
+ * program, chip erase). A time the table does not report stays 0: no limit.
+ */
+static void spi_nor_process_bfp_wip_max(struct device const* dev,
+                                        const struct jesd216_param_header* php,
+                                        const struct jesd216_bfp* bfp) {
+    struct flash_stm32_qspi_data* data = dev->data;
+    struct jesd216_bfp_dw11 dw11;
+    int rc;
+
+    memset(data->wip_max_ms_ers, 0, sizeof(data->wip_max_ms_ers));
+    data->wip_max_ms_pp = 0U;
+    data->wip_max_ms_ce = 0U;
+
+    for (uint8_t ti = 1; ti <= ARRAY_SIZE(data->wip_max_ms_ers); ++ti) {
+        uint32_t typ_ms;
+
+        if (data->erase_types[ti - 1].exp != 0) {
+            rc = jesd216_bfp_erase_type_times(php, bfp, ti, &typ_ms);
+            if (rc > 0) {
+                data->wip_max_ms_ers[ti - 1] = STM32_QSPI_WIP_MAX_MARGIN * typ_ms * (uint32_t)rc;
+            }
+        }
+    }
+
+    rc = jesd216_bfp_decode_dw11(php, bfp, &dw11);
+    if (rc == 0) {
+        data->wip_max_ms_pp = STM32_QSPI_WIP_MAX_MARGIN *
+                              DIV_ROUND_UP((uint32_t)dw11.page_prog_us * dw11.typ_max_factor, USEC_PER_MSEC);
+        data->wip_max_ms_ce = STM32_QSPI_WIP_MAX_MARGIN * (uint32_t)dw11.chip_erase_ms * dw11.typ_max_factor;
+    }
+    else {
+        LOG_WRN("No SFDP program/erase times: busy waits are not limited");
+    }
+
+    LOG_INF("Busy limits: page %u ms, erase %u/%u/%u/%u ms, chip %u ms", data->wip_max_ms_pp,
+            data->wip_max_ms_ers[0], data->wip_max_ms_ers[1], data->wip_max_ms_ers[2],
+            data->wip_max_ms_ers[3], data->wip_max_ms_ce);
 }
 
 static int spi_nor_process_bfp(struct device const* dev,
@@ -1376,6 +1466,8 @@ static int spi_nor_process_bfp(struct device const* dev,
         }
         ++etp;
     }
+
+    spi_nor_process_bfp_wip_max(dev, php, bfp);
 
     data->page_size = (uint16_t)jesd216_bfp_page_size(php, bfp) << STM32_QSPI_DOUBLE_FLASH;
 
