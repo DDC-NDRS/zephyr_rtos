@@ -114,6 +114,8 @@ static int  phy_lan8710ai_check_autoneg_completion(struct device const* dev);
  * Low-level MDIO read/write helpers
  * ------------------------------------------------------------------- */
 static int phy_lan8710ai_read(struct device const* dev, uint16_t reg_addr, uint32_t* data) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     const struct phy_lan8710ai_config* cfg = dev->config;
     uint16_t val;
     int ret;
@@ -127,6 +129,8 @@ static int phy_lan8710ai_read(struct device const* dev, uint16_t reg_addr, uint3
 }
 
 static int phy_lan8710ai_write(struct device const* dev, uint16_t reg_addr, uint32_t data) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     const struct phy_lan8710ai_config* cfg = dev->config;
     int ret;
 
@@ -513,6 +517,9 @@ static void phy_lan8710ai_monitor_work_fn(struct k_work* work) {
     struct phy_lan8710ai_data* data =
         CONTAINER_OF(dwork, struct phy_lan8710ai_data, monitor_work);
     struct device const* dev = data->dev;
+
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     k_timeout_t delay;
     int rc;
 
@@ -565,6 +572,8 @@ static void phy_lan8710ai_monitor_work_fn(struct k_work* work) {
 static int phy_lan8710ai_cfg_link(struct device const* dev,
                                   enum phy_link_speed adv_speeds,
                                   enum phy_cfg_link_flag flags) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     const struct phy_lan8710ai_config* cfg = dev->config;
     struct phy_lan8710ai_data* data = dev->data;
     int ret;
@@ -599,6 +608,8 @@ static int phy_lan8710ai_cfg_link(struct device const* dev,
 
 static int phy_lan8710ai_get_link(struct device const* dev,
                                   struct phy_link_state* state) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct phy_lan8710ai_data* data = dev->data;
 
     (void)k_mutex_lock(&data->lock, K_FOREVER);
@@ -628,6 +639,8 @@ static void phy_lan8710ai_invoke_link_cb(struct device const* dev) {
 
 static int phy_lan8710ai_link_cb_set(struct device const* dev,
                                      phy_callback_t cb, void* user_data) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct phy_lan8710ai_data* data = dev->data;
 
     data->cb = cb;
@@ -862,6 +875,8 @@ static int (*const phy_lan8710ai_init_steps[])(struct device const*) = {
 };
 
 static int phy_lan8710ai_init(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     const struct phy_lan8710ai_config* cfg = dev->config;
     struct phy_lan8710ai_data* data = dev->data;
     size_t i;
