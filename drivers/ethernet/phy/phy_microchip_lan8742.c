@@ -493,6 +493,9 @@ static void phy_lan8742_monitor_work(struct k_work* work) {
         CONTAINER_OF(dwork, struct phy_lan8742_dev_data, monitor_work);
     struct device const* dev = ctx->dev;
     k_timeout_t delay;
+
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     int rc;
 
     if (k_mutex_lock(&ctx->lock, K_NO_WAIT) != 0) {
@@ -538,6 +541,7 @@ static void phy_lan8742_monitor_work(struct k_work* work) {
 }
 
 static int phy_lan8742_read(struct device const* dev, uint16_t reg_addr, uint32_t* data) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
     struct phy_lan8742_dev_data* const ctx = dev->data;
     uint16_t val;
     int ret;
@@ -555,6 +559,7 @@ static int phy_lan8742_read(struct device const* dev, uint16_t reg_addr, uint32_
 }
 
 static int phy_lan8742_write(struct device const* dev, uint16_t reg_addr, uint32_t data) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
     struct phy_lan8742_dev_data* const ctx = dev->data;
     int ret;
 
@@ -569,6 +574,7 @@ static int phy_lan8742_write(struct device const* dev, uint16_t reg_addr, uint32
 
 static int phy_lan8742_cfg_link(struct device const* dev, enum phy_link_speed adv_speeds,
                                 enum phy_cfg_link_flag flags) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
     struct phy_lan8742_dev_config const* const cfg = dev->config;
     struct phy_lan8742_dev_data* const ctx = dev->data;
     int ret;
@@ -611,6 +617,7 @@ static int phy_lan8742_cfg_link(struct device const* dev, enum phy_link_speed ad
 }
 
 static int phy_lan8742_get_link_state(struct device const* dev, struct phy_link_state* state) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
     struct phy_lan8742_dev_data* const ctx = dev->data;
 
     (void) k_mutex_lock(&ctx->lock, K_FOREVER);
@@ -641,6 +648,7 @@ static void phy_lan8742_invoke_link_cb(struct device const* dev) {
 }
 
 static int phy_lan8742_link_cb_set(struct device const* dev, phy_callback_t cb, void* user_data) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
     struct phy_lan8742_dev_data* const ctx = dev->data;
 
     ctx->cb = cb;
@@ -870,6 +878,7 @@ static int phy_lan8742_cfg_int(struct device const* dev) {
 #endif /* ANY_INT_GPIO */
 
 static int phy_lan8742_init(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
     struct phy_lan8742_dev_config const* const cfg = dev->config;
     struct phy_lan8742_dev_data* const ctx = dev->data;
     int link_ret;

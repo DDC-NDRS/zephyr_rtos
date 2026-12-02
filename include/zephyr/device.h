@@ -370,11 +370,11 @@ typedef int16_t device_handle_t;
 
 /* All terms of one compatible. */
 #define Z_DEVICE_DT_ASSUME_COMPAT_TERMS(compat, dev)                                               \
-	DT_FOREACH_STATUS_OKAY_VARGS(compat, Z_DEVICE_DT_ASSUME_TERM, dev)
+    DT_FOREACH_STATUS_OKAY_VARGS(compat, Z_DEVICE_DT_ASSUME_TERM, dev)
 
 /* Without any device object there is nothing to promise. */
 #define Z_DEVICE_DT_ASSUME(dev, terms)                                                             \
-	COND_CODE_1(IS_EMPTY(terms), ((void)(dev)), (CODE_ASSUME(terms false)))
+    COND_CODE_1(IS_EMPTY(terms), ((void)(dev)), (CODE_ASSUME(terms false)))
 
 /** @endcond */
 
@@ -413,9 +413,9 @@ typedef int16_t device_handle_t;
  * @param dev `const struct device *` the promise is made about
  * @param ... one or more lowercase-and-underscores devicetree compatibles
  */
-#define DEVICE_DT_ASSUME_ANY(dev, ...)                                                             \
-	Z_DEVICE_DT_ASSUME(                                                                        \
-		dev, FOR_EACH_FIXED_ARG(Z_DEVICE_DT_ASSUME_COMPAT_TERMS, (), dev, __VA_ARGS__))
+#define DEVICE_DT_ASSUME_ANY(dev, ...)      \
+    Z_DEVICE_DT_ASSUME(                     \
+        dev, FOR_EACH_FIXED_ARG(Z_DEVICE_DT_ASSUME_COMPAT_TERMS, (), dev, __VA_ARGS__))
 
 /**
  * @brief Promise the compiler that @p dev is an instance of `DT_DRV_COMPAT`.
@@ -425,7 +425,14 @@ typedef int16_t device_handle_t;
  *
  * @param dev `const struct device *` the promise is made about
  */
+#if !defined(_MSC_VER) /* #CUSTOM@NDRS */
 #define DEVICE_DT_INST_ASSUME_ANY(dev) DEVICE_DT_ASSUME_ANY(dev, DT_DRV_COMPAT)
+#else
+#define DEVICE_DT_INST_ASSUME_ANY(dev)      \
+    do {                                    \
+        /* pass */                          \
+    } while (0)
+#endif
 
 /**
  * @brief Get a @ref device reference from a devicetree compatible.
@@ -1000,15 +1007,15 @@ __syscall bool device_is_ready(const struct device* dev);
 
 static inline bool z_impl_device_is_ready(const struct device *dev)
 {
-	/*
-	 * if an invalid device pointer is passed as argument, this call
-	 * reports the `device` as not ready for usage.
-	 */
-	if (dev == NULL) {
-		return false;
-	}
+    /*
+     * if an invalid device pointer is passed as argument, this call
+     * reports the `device` as not ready for usage.
+     */
+    if (dev == NULL) {
+        return false;
+    }
 
-	return dev->state->initialized;
+    return dev->state->initialized;
 }
 
 /**
@@ -1477,6 +1484,37 @@ device_get_dt_nodelabels(const struct device* dev) {
         }
 
 /**
+ * @brief Issue an error if a device uses the API of a device class that the
+ * binding of its devicetree node does not declare.
+ *
+ * Such a device would be missing from DT_FOREACH_CLASS_STATUS_OKAY() for the
+ * class. The classes checked are the ones that the devicetree bindings
+ * declare with "class:". The check is enabled with
+ * CONFIG_DEVICE_DT_CLASS_CHECK. It needs C11 generic selection, so devices
+ * defined in C++ sources are not checked.
+ *
+ * @param node_id Devicetree node identifier.
+ * @param api Reference to device API.
+ */
+#if !defined(CONFIG_DEVICE_DT_CLASS_CHECK) || defined(__cplusplus) || !TOOLCHAIN_HAS_C_GENERIC
+#define Z_DEVICE_DT_CLASS_CHECK(node_id, api)
+#else
+/* Whether api points to the API structure of the device class _class. */
+#define Z_DEVICE_API_IS_CLASS(_class, api)                      \
+    _Generic((api), default : 0, const struct Z_DEVICE_API_TYPE(_class) * : 1)
+
+/* A device using the API of _class requires a node of that class. */
+#define Z_DEVICE_DT_CLASS_CHECK_ONE(_class, node_id, api)       \
+    BUILD_ASSERT(!Z_DEVICE_API_IS_CLASS(_class, api) || DT_NODE_HAS_CLASS(node_id, _class), \
+                 "Device for " DT_NODE_PATH(node_id) " uses the " STRINGIFY(_class)         \
+                 " API, but the binding of the node does not declare \"class: "             \
+                 STRINGIFY(_class) "\"");
+
+#define Z_DEVICE_DT_CLASS_CHECK(node_id, api)                   \
+    DT_FOREACH_CLASS_VARGS_HELPER(Z_DEVICE_DT_CLASS_CHECK_ONE, node_id, api)
+#endif
+
+/**
  * @brief Define a @ref device and all other required objects.
  *
  * This is the common macro used to define @ref device objects. It can be used
@@ -1502,6 +1540,9 @@ device_get_dt_nodelabels(const struct device* dev) {
                         data, config, level, prio, api, state, ...)             \
     MSC_DECLARE_SECTION("._device.static")                                      \
     Z_DEVICE_NAME_CHECK(name);                                                  \
+    IF_ENABLED(DT_NODE_EXISTS(node_id),                                         \
+               (Z_DEVICE_DT_CLASS_CHECK(node_id, api)))                         \
+                                                                                \
     IF_ENABLED(CONFIG_DEVICE_DEPS,                                              \
            (Z_DEVICE_DEPS_DEFINE(node_id, dev_id, __VA_ARGS__);))               \
                                                                                 \

@@ -625,7 +625,7 @@ static void set_baud_rate(const struct device *dev, uint32_t baud_rate, uint32_t
 		if (dev_cfg->dlf_auto) {
 			divisor = get_uart_baudrate_divisor_dlf(baud_rate, pclk,
 								&dev_data->dlf);
-			ns16550_outbyte(dev_cfg, DLF(dev), dev_data->dlf);
+			ns16550_outbyte(dev, REG_DLF, dev_data->dlf);
 		}
 #endif
 
@@ -647,11 +647,13 @@ static void set_baud_rate(const struct device *dev, uint32_t baud_rate, uint32_t
 	}
 }
 
-static int uart_ns16550_configure(const struct device *dev,
-				  const struct uart_config *cfg)
+static int ns16550_configure(const struct device *dev, const struct uart_config *cfg,
+			     bool keep_ier)
 {
 	struct uart_ns16550_dev_data * const dev_data = dev->data;
 	const struct uart_ns16550_dev_config * const dev_cfg = dev->config;
+	uint8_t ier = 0U;
+	bool ier_masked = false;
 	uint32_t pclk = 0U;
 	int ret;
 
@@ -712,6 +714,12 @@ static int uart_ns16550_configure(const struct device *dev,
 			goto out;
 		}
 	}
+
+	if (keep_ier) {
+		ier = ns16550_inbyte(dev, REG_IER);
+	}
+	ns16550_outbyte(dev, REG_IER, 0x00);
+	ier_masked = true;
 
 	set_baud_rate(dev, cfg->baudrate, pclk);
 
@@ -810,16 +818,23 @@ static int uart_ns16550_configure(const struct device *dev,
 	uint8_t c;
 	(void) ns16550_read_char(dev, &c);
 
-	/* disable interrupts  */
-	ns16550_outbyte(dev, REG_IER, 0x00);
 	ret = 0;
 
 out:
+	if (ier_masked) {
+		ns16550_outbyte(dev, REG_IER, ier);
+	}
 	k_spin_unlock(&dev_data->lock, key);
 	return ret;
 };
 
 #ifdef CONFIG_UART_USE_RUNTIME_CONFIGURE
+static int uart_ns16550_configure(const struct device *dev,
+				  const struct uart_config *cfg)
+{
+	return ns16550_configure(dev, cfg, true);
+}
+
 static int uart_ns16550_config_get(const struct device *dev,
 				   struct uart_config *cfg)
 {
@@ -887,7 +902,7 @@ static int uart_ns16550_pm_action(const struct device *dev, enum pm_device_actio
 	case PM_DEVICE_ACTION_SUSPEND:
 		break;
 	case PM_DEVICE_ACTION_TURN_ON:
-		return uart_ns16550_configure(dev, uart_cfg);
+		return ns16550_configure(dev, uart_cfg, false);
 	case PM_DEVICE_ACTION_TURN_OFF:
 		if (dev_cfg->clock_dev != NULL) {
 			ret = clock_control_off(dev_cfg->clock_dev, dev_cfg->clock_subsys);
@@ -1169,7 +1184,7 @@ static void uart_ns16550_irq_tx_enable(const struct device *dev)
 	ns16550_outbyte(dev, REG_IER, ns16550_inbyte(dev, REG_IER) | IER_TBE);
 
 #ifdef CONFIG_UART_NS16550_WA_TX_FIFO_EMPTY_INTERRUPT
-	if (ns16550_inbyte(dev_cfg, LSR(dev)) & LSR_THRE) {
+	if (ns16550_inbyte(dev, REG_LSR) & LSR_THRE) {
 	k_spin_unlock(&data->lock, key);
 		/*
 		 * The TX FIFO ready interrupt will be triggered if only if
@@ -1179,7 +1194,7 @@ static void uart_ns16550_irq_tx_enable(const struct device *dev)
 		 */
 		int irq_lock_key = arch_irq_lock();
 
-		if (data->cb && (ns16550_inbyte(dev_cfg, LSR(dev)) & LSR_THRE)) {
+		if (data->cb && (ns16550_inbyte(dev, REG_LSR) & LSR_THRE)) {
 			data->sw_tx_irq = 1; /**< set tx ready */
 			data->cb(dev, data->cb_data);
 }

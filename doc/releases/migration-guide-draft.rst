@@ -284,6 +284,15 @@ Device Drivers and Devicetree
 ..
 .. ...
 
+* Defining a device for a devicetree node, for example with :c:macro:`DEVICE_DT_DEFINE`, now
+  fails to build when the device uses the API of a device class that the node's binding does not
+  declare with ``class:``, since the device would be missing from
+  :c:macro:`DT_FOREACH_CLASS_STATUS_OKAY`. This applies to the classes that devicetree bindings
+  declare. Out-of-tree bindings must include the base binding of the class, such as
+  :zephyr_file:`dts/bindings/sensor/sensor-device.yaml`, or declare the class themselves (see
+  :ref:`dt-bindings-class`). The check can be disabled with
+  :kconfig:option:`CONFIG_DEVICE_DT_CLASS_CHECK`.
+
 .. zephyr-keep-sorted-start re(^\w) ignorecase
 
 ADC
@@ -651,6 +660,15 @@ SPI
   and enables the DMA subsystem itself. Configurations that relied on :kconfig:option:`CONFIG_DMA`
   alone for DMA-driven GSPI transfers must enable one of these options, as they otherwise fall
   back to polled transfers.
+
+* The Espressif SPI driver (:dtcompatible:`espressif,esp32-spi`) now sends and receives 16, 24 and
+  32-bit words with :c:macro:`SPI_TRANSFER_MSB` most significant byte first, as other SPI drivers
+  do. It used to keep them in memory byte order, so the 16-bit word ``0x1234`` went out as
+  ``0x34 0x12``. Applications that swapped the bytes of each sent or received word to compensate
+  must drop the swap, or use 8-bit words with a big-endian buffer. With DMA, such words are now
+  copied through bounce buffers and sent in chunks of
+  :kconfig:option:`CONFIG_SPI_ESP32_DMA_BUF_SIZE` bytes, while 8-bit words keep zero-copy DMA.
+  (:github:`127367`)
 
 Timers
 ======

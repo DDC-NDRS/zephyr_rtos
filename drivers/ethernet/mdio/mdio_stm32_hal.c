@@ -45,8 +45,10 @@ struct mdio_stm32_config {
 
 static int mdio_stm32_read(const struct device* dev, uint8_t prtad,
                            uint8_t regad, uint16_t* data) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct mdio_stm32_data* const ctx = dev->data;
-    const struct mdio_stm32_config* const cfg = dev->config;
+    struct mdio_stm32_config const* const cfg = dev->config;
     struct eth_stm32_hal_dev_data* eth_ctx = cfg->ethernet_dev->data;
     ETH_HandleTypeDef* heth = &eth_ctx->heth;
     HAL_StatusTypeDef ret;
@@ -75,8 +77,10 @@ static int mdio_stm32_read(const struct device* dev, uint8_t prtad,
 
 static int mdio_stm32_write(const struct device* dev, uint8_t prtad,
                             uint8_t regad, uint16_t data) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct mdio_stm32_data* const ctx = dev->data;
-    const struct mdio_stm32_config* const cfg = dev->config;
+    struct mdio_stm32_config const* const cfg = dev->config;
     struct eth_stm32_hal_dev_data* eth_ctx = cfg->ethernet_dev->data;
     ETH_HandleTypeDef* heth = &eth_ctx->heth;
     HAL_StatusTypeDef ret;
@@ -172,6 +176,7 @@ static int mdio_stm32_write_c45(const struct device* dev, uint8_t prtad, uint8_t
 }
 
 static int mdio_stm32_init(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
     struct mdio_stm32_data* const ctx = dev->data;
 
     #if MDIO_STM32_PINCTRL_ENABLED
