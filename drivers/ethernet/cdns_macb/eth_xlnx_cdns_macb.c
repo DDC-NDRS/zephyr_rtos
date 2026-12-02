@@ -44,6 +44,8 @@ struct eth_xlnx_cdns_macb_config {
 
 int cdns_macb_platform_init(const struct device *dev)
 {
+	DEVICE_DT_ASSUME_ANY(dev, xlnx_zynq_gem, xlnx_zynqmp_gem);
+
 	const struct eth_xlnx_cdns_macb_config *cfg = dev->config;
 	struct cdns_macb_priv *p = dev->data;
 

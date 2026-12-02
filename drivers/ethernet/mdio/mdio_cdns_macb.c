@@ -114,18 +114,24 @@ unlock:
 static int mdio_cdns_macb_read(const struct device *dev, uint8_t prtad, uint8_t regad,
 			       uint16_t *data)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	return mdio_cdns_macb_transfer(dev, prtad, regad, MDIO_OP_C22_READ, false, 0U, data);
 }
 
 static int mdio_cdns_macb_write(const struct device *dev, uint8_t prtad, uint8_t regad,
 				uint16_t data)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	return mdio_cdns_macb_transfer(dev, prtad, regad, MDIO_OP_C22_WRITE, false, data, NULL);
 }
 
 static int mdio_cdns_macb_read_c45(const struct device *dev, uint8_t prtad, uint8_t devad,
 				   uint16_t regad, uint16_t *data)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct mdio_cdns_macb_data *drv_data = dev->data;
 	int ret;
 
@@ -145,6 +151,8 @@ static int mdio_cdns_macb_read_c45(const struct device *dev, uint8_t prtad, uint
 static int mdio_cdns_macb_write_c45(const struct device *dev, uint8_t prtad, uint8_t devad,
 				    uint16_t regad, uint16_t data)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct mdio_cdns_macb_data *drv_data = dev->data;
 	int ret;
 
@@ -164,6 +172,8 @@ static int mdio_cdns_macb_write_c45(const struct device *dev, uint8_t prtad, uin
 
 static int mdio_cdns_macb_init(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct mdio_cdns_macb_config *cfg = dev->config;
 	struct mdio_cdns_macb_data *data = dev->data;
 
