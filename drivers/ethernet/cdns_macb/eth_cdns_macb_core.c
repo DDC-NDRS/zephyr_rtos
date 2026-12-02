@@ -24,6 +24,10 @@ LOG_MODULE_REGISTER(cdns_macb_core, CONFIG_ETHERNET_LOG_LEVEL);
 /* Size of the pre-allocated packet fragments, the DMA receive buffer size */
 #define RX_FRAG_SIZE CONFIG_NET_BUF_DATA_SIZE
 
+#define CDNS_MACB_ASSUME_ANY(dev)                                                                  \
+	DEVICE_DT_ASSUME_ANY(dev, infineon_cat1c_gem, infineon_pse84_gem, microchip_mpfs_gem,      \
+			     xlnx_zynq_gem, xlnx_zynqmp_gem)
+
 /*
  * Grace period to wait for TX descriptor availability. Worst case estimate is
  * 1514 * 8 bits at 10 Mbit/s for a queued packet to be sent and freed, so 1 ms
@@ -153,6 +157,8 @@ static inline void cdns_macb_queue_isr_clear(const struct device *dev, unsigned 
 #if defined(CONFIG_NET_STATISTICS_ETHERNET)
 static struct net_stats_eth *cdns_macb_get_stats(const struct device *dev, struct net_if *iface)
 {
+	CDNS_MACB_ASSUME_ANY(dev);
+
 	struct cdns_macb_priv *p = dev->data;
 
 	ARG_UNUSED(iface);
@@ -332,6 +338,8 @@ static void cdns_macb_rx_timestamp(const struct device *dev, const struct cdns_m
 
 static int cdns_macb_send(const struct device *dev, struct net_pkt *pkt)
 {
+	CDNS_MACB_ASSUME_ANY(dev);
+
 	struct cdns_macb_priv *p = dev->data;
 	struct cdns_macb_dma_desc *tx = ((const struct cdns_macb_config *)dev->config)->rings->tx;
 	unsigned int nfrags = 0U;
@@ -567,6 +575,9 @@ static void cdns_macb_tx_error_work(struct k_work *work)
 {
 	struct cdns_macb_priv *p = CONTAINER_OF(work, struct cdns_macb_priv, tx_error_work);
 	const struct device *dev = net_if_get_device(p->iface);
+
+	CDNS_MACB_ASSUME_ANY(dev);
+
 	const struct cdns_macb_config *cfg = dev->config;
 	struct cdns_macb_dma_desc *tx = cfg->rings->tx;
 	bool halt_timeout = false;
@@ -717,6 +728,9 @@ static void cdns_macb_rx_refill(const struct device *dev)
 static void cdns_macb_rx_refill_thread(void *arg1, void *unused1, void *unused2)
 {
 	const struct device *dev = arg1;
+
+	CDNS_MACB_ASSUME_ANY(dev);
+
 	struct cdns_macb_priv *p = dev->data;
 
 	ARG_UNUSED(unused1);
@@ -870,6 +884,8 @@ static void cdns_macb_rx_used_bit_read(const struct device *dev)
 
 void cdns_macb_isr(const struct device *dev)
 {
+	CDNS_MACB_ASSUME_ANY(dev);
+
 	struct cdns_macb_priv *p = dev->data;
 
 	for (unsigned int n = 0U; n < ISR_LOOP_MAX; n++) {
@@ -933,6 +949,8 @@ void cdns_macb_isr(const struct device *dev)
 
 static enum ethernet_hw_caps cdns_macb_caps(const struct device *dev, struct net_if *iface)
 {
+	CDNS_MACB_ASSUME_ANY(dev);
+
 	const struct cdns_macb_config *cfg = dev->config;
 	struct cdns_macb_priv *p = dev->data;
 	enum ethernet_hw_caps caps = ETHERNET_LINK_10BASE | ETHERNET_LINK_100BASE;
@@ -968,6 +986,8 @@ static int cdns_macb_set_config(const struct device *dev, struct net_if *iface,
 				enum ethernet_config_type type,
 				const struct ethernet_config *config)
 {
+	CDNS_MACB_ASSUME_ANY(dev);
+
 	struct cdns_macb_priv *p = dev->data;
 	int ret = 0;
 
@@ -1014,6 +1034,8 @@ static int cdns_macb_set_config(const struct device *dev, struct net_if *iface,
 static int cdns_macb_get_config(const struct device *dev, struct net_if *iface,
 				enum ethernet_config_type type, struct ethernet_config *config)
 {
+	CDNS_MACB_ASSUME_ANY(dev);
+
 	struct cdns_macb_priv *p = dev->data;
 	static enum ethernet_checksum_support const supported =
 		ETHERNET_CHECKSUM_SUPPORT_IPV4_HEADER | ETHERNET_CHECKSUM_SUPPORT_IPV4_TCP |
@@ -1091,6 +1113,9 @@ static void cdns_macb_phy_link_state_changed(const struct device *phy_dev,
 					     struct phy_link_state *state, void *user_data)
 {
 	const struct device *dev = user_data;
+
+	CDNS_MACB_ASSUME_ANY(dev);
+
 	struct cdns_macb_priv *p = dev->data;
 
 	ARG_UNUSED(phy_dev);
@@ -1119,6 +1144,8 @@ static void cdns_macb_phy_link_state_changed(const struct device *phy_dev,
 
 static const struct device *cdns_macb_get_phy(const struct device *dev, struct net_if *iface)
 {
+	CDNS_MACB_ASSUME_ANY(dev);
+
 	const struct cdns_macb_config *cfg = dev->config;
 
 	ARG_UNUSED(iface);
@@ -1129,6 +1156,8 @@ static const struct device *cdns_macb_get_phy(const struct device *dev, struct n
 #if defined(CONFIG_PTP_CLOCK_CDNS_MACB)
 static const struct device *cdns_macb_get_ptp_clock(const struct device *dev, struct net_if *iface)
 {
+	CDNS_MACB_ASSUME_ANY(dev);
+
 	const struct cdns_macb_config *cfg = dev->config;
 
 	ARG_UNUSED(iface);
@@ -1140,6 +1169,9 @@ static const struct device *cdns_macb_get_ptp_clock(const struct device *dev, st
 static void cdns_macb_iface_init(struct net_if *iface)
 {
 	const struct device *dev = net_if_get_device(iface);
+
+	CDNS_MACB_ASSUME_ANY(dev);
+
 	const struct cdns_macb_config *cfg = dev->config;
 	struct cdns_macb_priv *p = dev->data;
 
@@ -1353,6 +1385,8 @@ static void cdns_macb_init_rings(const struct device *dev)
 
 int cdns_macb_probe(const struct device *dev)
 {
+	CDNS_MACB_ASSUME_ANY(dev);
+
 	const struct cdns_macb_config *cfg = dev->config;
 	struct cdns_macb_priv *p = dev->data;
 	uint32_t mid, dcfg1, dcfg2, dcfg6;
