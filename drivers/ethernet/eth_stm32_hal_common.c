@@ -13,7 +13,6 @@
 #include <zephyr/net/net_if.h>
 #include <zephyr/net/net_pkt.h>
 #include <zephyr/net/lldp.h>
-#include <zephyr/net/mii.h>
 #include <zephyr/net/phy.h>
 #include <zephyr/sys/printk.h>
 #include <zephyr/sys/util.h>
@@ -37,47 +36,6 @@ LOG_MODULE_REGISTER(eth_stm32_hal, CONFIG_ETHERNET_LOG_LEVEL);
 
 #define ETH_STM32_HAL_MTU            NET_ETH_MTU
 #define ETH_STM32_HAL_FRAME_SIZE_MAX (ETH_STM32_HAL_MTU + 18)
-
-/*
- ****************************
- * PHY management functions *
- ****************************
- */
-static int eth_stm32_phy_reset_and_configure(const struct device *phy)
-{
-	int32_t tmout_us;
-	uint32_t reg;
-	int ret;
-
-	/* Reset the PHY */
-	ret = phy_write(phy, MII_BMCR, MII_BMCR_RESET);
-	if (ret == 0) {
-		/* 802.3u standard says reset takes up to 0.5s */
-		tmout_us = 500000;
-		while (true) {
-			k_busy_wait(1000);
-			ret = phy_read(phy, MII_BMCR, &reg);
-			if ((ret == 0) &&
-			    ((reg & MII_BMCR_RESET) == 0)) {
-				break;
-			}
-
-			tmout_us -= 1000;
-			if (tmout_us < 0) {
-				ret = -ETIMEDOUT;
-				break;
-			}
-		}
-	}
-
-	if (ret == 0) {
-		/* Configure the PHY */
-		ret = phy_configure_link(phy, (LINK_HALF_10BASE  | LINK_FULL_10BASE |
-					       LINK_HALF_100BASE | LINK_FULL_100BASE), 0);
-	}
-
-	return ret;
-}
 
 static void eth_stm32_rx_thread(void *arg1, void *unused1, void *unused2)
 {
@@ -277,10 +235,6 @@ static void eth_stm32_iface_init(struct net_if *iface)
 	net_if_carrier_off(iface);
 
 	if (device_is_ready(cfg->phy_dev)) {
-		ret = eth_stm32_phy_reset_and_configure(cfg->phy_dev);
-		if (ret != 0) {
-			LOG_ERR("PHY device failed to configure");
-		}
 		phy_link_callback_set(cfg->phy_dev, phy_link_state_changed, (void *)dev);
 	} else {
 		LOG_ERR("PHY device not ready");

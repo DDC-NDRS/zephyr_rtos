@@ -5,6 +5,20 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+/*
+ * Downstream vs. upstream differences (for merge/audit):
+ * - Renamed symbols/types from ifx_cat1_spi_* / spi_config to spi_ifx_* /
+ *   spi_ifx_configure (log module cat1_spi -> spi_ifx); config uses DT_CONST.
+ * - Replaced IFX_SCB_BASE_ADDR / ifx_get_hw_block_num() lookup with DT scb_index.
+ * - Added tx_fill_atomic DT property to wrap Cy_SCB_SPI_Interrupt() in irq_lock().
+ * - Fixes: return -EINVAL on unaligned DMA burst length; validate HW CS index
+ *   (<= CY_SCB_SPI_SLAVE_SELECT3) and program HW SSEL; clear ctx->config on
+ *   init/clock failure; check spi_context_cs_configure_all() in spi_ifx_init();
+ *   abort RX DMA errors via spi_ifx_finish() to release PM locks.
+ * - spi_init_hw() returns void (Cy_SCB_SPI_Init() is assumed not to fail).
+ * - Added #if (__GTEST == 1) host unit-test stub at EOF.
+ */
+
 #define DT_DRV_COMPAT infineon_spi
 
 #include <zephyr/logging/log.h>
@@ -346,11 +360,7 @@ static void spi_ifx_dma_callback(const struct device* dma_dev, void* arg,
         }
         else {
             /* Chunk data is invalid: abort the transfer instead of advancing */
-            dma_stop(data->dma_tx.dev_dma, data->dma_tx.dma_channel);
-            dma_stop(data->dma_rx.dev_dma, data->dma_rx.dma_channel);
-
-            spi_context_cs_control(ctx, false);
-            spi_context_complete(ctx, dev, status);
+            spi_ifx_finish(dev, status);
         }
     }
     else if (channel == data->dma_tx.dma_channel) {
@@ -835,7 +845,7 @@ static int spi_ifx_pm_action(const struct device* dev, enum pm_device_action act
              * bus-busy bit alone reads idle between FIFO-paced DMA bursts, so ask
              * the context too, and check the shifter has actually drained.
              */
-            if (ifx_cat1_spi_is_busy(dev) ||
+            if (spi_ifx_is_busy(dev) ||
                 !Cy_SCB_SPI_IsTxComplete(config->reg_addr)) {
                 return (-EBUSY);
             }
@@ -899,7 +909,7 @@ static int spi_ifx_pm_action(const struct device* dev, enum pm_device_action act
                 struct spi_config const* spi_cfg = data->ctx.config;
 
                 data->ctx.config = NULL;
-                ret = spi_config(dev, spi_cfg);
+                ret = spi_ifx_configure(dev, spi_cfg);
                 if (ret < 0) {
                     return (ret);
                 }
