@@ -222,6 +222,8 @@ static DEVICE_API(clock_control, eth_ifx_tx_clk_api) = {
 
 int cdns_macb_platform_init(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct eth_ifx_cdns_macb_config *cfg = dev->config;
 	struct cdns_macb_priv *p = dev->data;
 
