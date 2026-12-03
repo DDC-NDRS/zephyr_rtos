@@ -680,6 +680,15 @@ void modem_cellular_chat_callback_handler(struct modem_chat *chat,
 	MODEM_CHAT_MATCH("APP RDY", "", modem_cellular_chat_on_modem_ready),			   \
 	MODEM_CHAT_MATCH("Ready", "", modem_cellular_chat_on_modem_ready)
 
+/** @cond INTERNAL_HIDDEN */
+#if defined(_MSC_VER) /* #CUSTOM@NDRS */
+#define Z_MODEM_CELLULAR_VENDOR_CHECK(vendor_config)
+#else
+#define Z_MODEM_CELLULAR_VENDOR_CHECK(vendor_config)                                               \
+	BUILD_ASSERT(vendor_config != NULL, "vendor_config must be non-NULL");
+#endif
+/** @endcond */
+
 /**
  * @brief Define a cellular modem device instance.
  *
@@ -692,6 +701,7 @@ void modem_cellular_chat_callback_handler(struct modem_chat *chat,
  *        NULL and must remain valid for the lifetime of the device.
  */
 #define MODEM_CELLULAR_DEFINE_INSTANCE(inst, vendor_config)                                        \
+	Z_MODEM_CELLULAR_VENDOR_CHECK(vendor_config)                                               \
 	static const struct modem_cellular_config MODEM_CELLULAR_INST_NAME(config, inst) = {       \
 		.uart = DEVICE_DT_GET(DT_INST_BUS(inst)),                                          \
 		.vendor = vendor_config,                                                           \
