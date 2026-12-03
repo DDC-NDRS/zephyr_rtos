@@ -138,6 +138,12 @@ struct quic_buffer {
 BUILD_ASSERT(QUIC_SENT_PKT_HISTORY_RESERVE < CONFIG_QUIC_SENT_PKT_HISTORY_SIZE,
 	     "The reserve must leave room for stream data packets");
 
+/** One range of packet numbers acknowledged by an ACK frame */
+struct quic_ack_range {
+	uint64_t start;  /* lowest acked pkt_num in this range (inclusive) */
+	uint64_t end;    /* highest acked pkt_num in this range (inclusive) */
+};
+
 /**
  * Information about a sent packet for RTT measurement and loss detection.
  * This is stored in a ring buffer per packet number space.
@@ -966,8 +972,24 @@ struct quic_endpoint {
 
 	/** Idle timeout tracking */
 	struct {
-		/** Last time we received ANY packet from peer (in milliseconds) */
+		/** Protects last_rx_time, pto_floor_ms, negotiated_timeout_ms,
+		 * idle_timeout_disabled and ack_eliciting_sent. The sending
+		 * and receiving threads write them and the idle timeout check
+		 * reads them. Nothing else is locked while it is held.
+		 */
+		struct k_spinlock lock;
+
+		/** Start of the current idle period (in milliseconds): the
+		 * last time a packet from the peer was received and
+		 * authenticated, or the time the first ack-eliciting packet
+		 * after that was sent.
+		 */
 		int64_t last_rx_time;
+
+		/** Three PTO periods (milliseconds), the lower bound of the
+		 * idle timeout. Updated with the RTT estimate.
+		 */
+		uint64_t pto_floor_ms;
 
 		/** Negotiated idle timeout (milliseconds)
 		 *  = MIN(our max_idle_timeout, peer's max_idle_timeout)
@@ -979,11 +1001,16 @@ struct quic_endpoint {
 
 		/** Flag to disable idle timeout (when negotiated to 0) */
 		bool idle_timeout_disabled;
+
+		/** An ack-eliciting packet was sent since the last packet
+		 * from the peer was received and authenticated.
+		 */
+		bool ack_eliciting_sent;
 	} idle;
 
 	/** Handshake timeout tracking */
 	struct {
-		/** Time when endpoint was created / handshake started */
+		/** Time when the handshake started */
 		int64_t start_time;
 
 		/** Maximum time allowed for handshake completion (milliseconds) */
@@ -991,6 +1018,11 @@ struct quic_endpoint {
 
 		/** Flag indicating handshake is complete */
 		bool completed;
+
+		/** Flag indicating the handshake has started, and start_time
+		 * with it
+		 */
+		bool started;
 
 		/** Semaphore to wait for handshake completion */
 		struct k_sem sem;
@@ -1622,6 +1654,7 @@ bool quic_recovery_tx_slot_available(struct quic_endpoint *ep,
 void quic_crypto_context_destroy(struct quic_crypto_context *ctx);
 void quic_endpoint_discard_keys(struct quic_endpoint *ep,
 				enum quic_secret_level level);
+void quic_endpoint_restart_idle_timer(struct quic_endpoint *ep);
 int quic_send_packet(struct quic_endpoint *ep, enum quic_secret_level level,
 		     const uint8_t *payload, size_t payload_len);
 void quic_key_update_destroy(struct quic_key_update *ku);
@@ -1658,6 +1691,11 @@ void quic_recovery_on_packet_sent(struct quic_endpoint *ep,
 				  bool ack_eliciting,
 				  bool dplpmtud_probe,
 				  uint16_t dplpmtud_probe_size);
+void quic_recovery_on_ack_received(struct quic_endpoint *ep,
+				   enum quic_secret_level level,
+				   const struct quic_ack_range *ranges,
+				   int range_count,
+				   uint64_t ack_delay_us);
 void quic_dplpmtud_refresh_state(struct quic_endpoint *ep);
 void quic_dplpmtud_on_probe_acked(struct quic_endpoint *ep, uint16_t probe_size);
 void quic_dplpmtud_on_probe_lost(struct quic_endpoint *ep, uint16_t probe_size);
@@ -1777,11 +1815,16 @@ void quic_release_orphan_client_endpoints(const struct net_sockaddr *remote_addr
 struct quic_endpoint *quic_test_endpoint_alloc(void);
 void quic_test_endpoint_unref(struct quic_endpoint *ep);
 void quic_test_check_idle_timeouts(void);
+void quic_test_stop_idle_timeout_checker(void);
+bool quic_test_idle_timeout_checker_is_pending(void);
 void quic_test_receive_data(int sock, struct quic_endpoint *ep_hint);
 void quic_readvertise_flow_control(struct quic_endpoint *ep);
 
 bool stream_seq_was_opened(const struct quic_stream_seq_set *set, uint64_t seq);
 bool stream_seq_gaps_fit(const struct quic_stream_seq_set *set, uint64_t seq);
 void stream_seq_mark_opened(struct quic_stream_seq_set *set, uint64_t seq);
+void quic_endpoint_init_idle_timeout(struct quic_endpoint *ep);
+void quic_endpoint_negotiate_idle_timeout(struct quic_endpoint *ep);
+int64_t quic_endpoint_idle_timeout_ms(const struct quic_endpoint *ep);
 
 #endif /* CONFIG_NET_TEST */

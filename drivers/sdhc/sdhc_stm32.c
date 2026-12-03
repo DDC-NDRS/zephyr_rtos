@@ -464,11 +464,18 @@ static int sdhc_stm32_send_cmd(struct sdhc_stm32_data *dev_data, SDMMC_TypeDef *
 	return 0;
 }
 
+/*
+ * R1 card status bits that report an error. ERASE_RESET and CARD_ECC_DISABLED
+ * are status bits (the SD stack's SD_R1_ERR_FLAGS excludes them as well).
+ */
+#define SDHC_STM32_R1_ERRORBITS                                                                    \
+	(SDMMC_OCR_ERRORBITS & ~(SDMMC_OCR_ERASE_RESET | SDMMC_OCR_CARD_ECC_DISABLED))
+
 static uint32_t handle_r1_errors(uint32_t resp)
 {
 	uint32_t err = 0;
 
-	if ((resp & SDMMC_OCR_ERRORBITS) == 0U) {
+	if ((resp & SDHC_STM32_R1_ERRORBITS) == 0U) {
 		return 0;
 	}
 
@@ -491,8 +498,6 @@ static uint32_t handle_r1_errors(uint32_t resp)
 		{SDMMC_OCR_STREAM_WRITE_OVERRUN, SDMMC_ERROR_STREAM_WRITE_OVERRUN},
 		{SDMMC_OCR_CID_CSD_OVERWRITE, SDMMC_ERROR_CID_CSD_OVERWRITE},
 		{SDMMC_OCR_WP_ERASE_SKIP, SDMMC_ERROR_WP_ERASE_SKIP},
-		{SDMMC_OCR_CARD_ECC_DISABLED, SDMMC_ERROR_CARD_ECC_DISABLED},
-		{SDMMC_OCR_ERASE_RESET, SDMMC_ERROR_ERASE_RESET},
 		{SDMMC_OCR_AKE_SEQ_ERROR, SDMMC_ERROR_AKE_SEQ_ERR},
 	};
 
@@ -572,22 +577,20 @@ static int validate_response_err_flags(struct sdhc_stm32_data *dev_data, struct 
 {
 	uint32_t err = 0;
 	uint32_t resp = cmd->response[0];
+	uint32_t native_type = cmd->response_type & SDHC_NATIVE_RESPONSE_MASK;
 
-	switch (cmd->response_type) {
-
-	case SD_RSP_TYPE_R1:
+	/*
+	 * The SD stack ORs the SPI response type into most R1 and R1b commands,
+	 * so these are matched on the native type. SDIO R5 responses with the SPI
+	 * type (CMD52, CMD53) are not checked.
+	 */
+	if ((native_type == SD_RSP_TYPE_R1) || (native_type == SD_RSP_TYPE_R1b)) {
 		err = handle_r1_errors(resp);
-		break;
-
-	case SD_RSP_TYPE_R5:
+	} else if (cmd->response_type == SD_RSP_TYPE_R5) {
 		err = handle_r5_errors(resp);
-		break;
-
-	case SD_RSP_TYPE_R6:
+	} else if (cmd->response_type == SD_RSP_TYPE_R6) {
 		err = handle_r6_errors(resp);
-		break;
-
-	default:
+	} else {
 		return 0;
 	}
 
@@ -633,6 +636,16 @@ static int sdhc_stm32_set_response(struct sdhc_stm32_data *dev_data, SDMMC_TypeD
 /* Read and drop whatever the receive FIFO holds (only while the DPSM is active). */
 static void sdhc_stm32_drop_rx_fifo(SDMMC_TypeDef *instance)
 {
+	/* Only when receiving: when sending, RXFIFOE stays clear */
+	if ((instance->DCTRL & SDMMC_DCTRL_DTDIR) == 0U) {
+		return;
+	}
+
+	/* With IDMA enabled, the IDMA empties the FIFO */
+	if ((instance->IDMACTRL & SDMMC_IDMA_IDMAEN) != 0U) {
+		return;
+	}
+
 	while (__SDMMC_GET_FLAG(instance, SDMMC_FLAG_DPSMACT) &&
 	       !__SDMMC_GET_FLAG(instance, SDMMC_FLAG_RXFIFOE)) {
 		(void)SDMMC_ReadFIFO(instance);
@@ -712,7 +725,9 @@ static int sdhc_stm32_reset_data_path(struct sdhc_stm32_data *dev_data, SDMMC_Ty
 		if (stop_card || !__SDMMC_GET_FLAG(instance, SDMMC_DATA_ERROR_FLAGS)) {
 			sdhc_stm32_abort_transfer(dev_data, instance);
 		}
-		if (__SDMMC_GET_FLAG(instance, SDMMC_FLAG_DPSMACT)) {
+		/* FIFORST can only be written while IDMAEN = 0 */
+		if (__SDMMC_GET_FLAG(instance, SDMMC_FLAG_DPSMACT) &&
+		    ((instance->IDMACTRL & SDMMC_IDMA_IDMAEN) == 0U)) {
 			instance->DCTRL |= SDMMC_DCTRL_FIFORST;
 		}
 		if (!WAIT_FOR(!__SDMMC_GET_FLAG(instance, SDMMC_FLAG_DPSMACT), 1000,
@@ -894,6 +909,8 @@ static int sdhc_stm32_rw_blocks_poll(struct sdhc_stm32_data *dev_data, struct sd
 		res = sdhc_stm32_set_response(dev_data, instance, cmd);
 	}
 	if (res != 0) {
+		/* The command armed the data path; the card may be in a data state */
+		(void)sdhc_stm32_reset_data_path(dev_data, instance, number_of_blocks > 1U);
 		__SDMMC_CLEAR_FLAG(instance, SDMMC_STATIC_FLAGS);
 		return -EIO;
 	}
@@ -987,6 +1004,12 @@ static int sdhc_stm32_rw_blocks_dma(struct sdhc_command *cmd, SDMMC_TypeDef *ins
 		res = sdhc_stm32_set_response(dev_data, instance, cmd);
 	}
 	if (res != 0) {
+		/*
+		 * The command armed the data path; the card may be in a data state.
+		 * IDMAEN can only be cleared once the DPSM is idle.
+		 */
+		(void)sdhc_stm32_reset_data_path(dev_data, instance, number_of_blocks > 1U);
+		instance->IDMACTRL = SDMMC_DISABLE_IDMA;
 		/* Clear all the static flags */
 		__SDMMC_CLEAR_FLAG(instance, SDMMC_STATIC_FLAGS);
 		dev_data->is_multi_block = false;
@@ -1169,6 +1192,7 @@ static int sdhc_stm32_mmc_read_ext_csd(struct sdhc_stm32_data *dev_data, SDMMC_T
 		res = sdhc_stm32_set_response(dev_data, instance, cmd);
 	}
 	if (res != 0) {
+		(void)sdhc_stm32_reset_data_path(dev_data, instance, false);
 		__SDMMC_CLEAR_FLAG(instance, SDMMC_STATIC_FLAGS);
 		__SDMMC_CLEAR_FLAG(instance, SDMMC_STATIC_DATA_FLAGS);
 		return res;
@@ -1225,6 +1249,7 @@ static int sdhc_stm32_find_scr(struct sdhc_command *cmd, SDMMC_TypeDef *instance
 	}
 
 	if (ret != 0) {
+		(void)sdhc_stm32_reset_data_path(dev_data, instance, false);
 		return ret;
 	}
 
@@ -1816,6 +1841,27 @@ static int sdhc_stm32_set_io(const struct device *dev, struct sdhc_io *ios)
 	pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_IDLE, PM_ALL_SUBSTATES);
 	k_mutex_lock(&data->bus_mutex, K_FOREVER);
 
+	if ((ios->timing != 0) && (host_io->timing != ios->timing)) {
+		switch (ios->timing) {
+		case SDHC_TIMING_LEGACY:
+		case SDHC_TIMING_HS:
+			/*
+			 * Default and High Speed (up to 50 MHz) need no register
+			 * change: they use the internal receive clock
+			 * sdmmc_io_in_ck, no BUSSPEED and no delay block. Only
+			 * the clock differs, which the stack sets separately.
+			 */
+			host_io->timing = ios->timing;
+			LOG_DBG("Timing set to %s",
+				(ios->timing == SDHC_TIMING_HS) ? "High Speed" : "Legacy");
+			break;
+		default:
+			LOG_ERR("Unsupported timing %d", ios->timing);
+			res = -ENOTSUP;
+			goto end;
+		}
+	}
+
 	if ((ios->clock != 0) && (host_io->clock != ios->clock)) {
 		if ((ios->clock > props->f_max) || (ios->clock < props->f_min)) {
 			LOG_ERR("Invalid clock frequency, domain (%u, %u)", props->f_min,
@@ -1906,6 +1952,8 @@ static void sdhc_stm32_init_props(const struct device *dev)
 	props->host_caps.vol_330_support = true;
 	props->host_caps.vol_180_support = sdhc_config->support_1_8_v;
 	props->host_caps.bus_8_bit_support = (sdhc_config->bus_width == SDHC_BUS_WIDTH8BIT);
+	/* Boards opt in to High Speed with a max-bus-freq above Default Speed */
+	props->host_caps.high_spd_support = (sdhc_config->max_freq > SD_CLOCK_25MHZ);
 	props->bus_4_bit_support = (sdhc_config->bus_width == SDHC_BUS_WIDTH4BIT);
 }
 

@@ -192,15 +192,30 @@ static const void *llext_find_extension_sym(const char *sym_name, struct llext *
 int llext_read_symbol(struct llext_loader *ldr, struct llext *ext, const elf_rela_t *rel,
 		      elf_sym_t *sym)
 {
-	int ret;
+	int ret = 0;
 
-	ret = llext_seek(ldr, ldr->sects[LLEXT_MEM_SYMTAB].sh_offset
-		+ ELF_R_SYM(rel->r_info) * sizeof(elf_sym_t));
-	if (ret != 0) {
-		return ret;
+	if (ext->mem[LLEXT_MEM_SYMTAB]) {
+		unsigned int sym_cnt = ext->mem_size[LLEXT_MEM_SYMTAB] / sizeof(elf_sym_t);
+
+		if (ELF_R_SYM(rel->r_info) >= sym_cnt) {
+			LOG_ERR("Symbol index out of bounds: %zu >= %u",
+				(size_t)ELF_R_SYM(rel->r_info), sym_cnt);
+			return -EINVAL;
+		}
+
+		memcpy(sym,
+		       (void *)((uint8_t *)ext->mem[LLEXT_MEM_SYMTAB] +
+				ELF_R_SYM(rel->r_info) * sizeof(elf_sym_t)),
+		       sizeof(elf_sym_t));
+	} else {
+		ret = llext_seek(ldr, ldr->sects[LLEXT_MEM_SYMTAB].sh_offset +
+					      ELF_R_SYM(rel->r_info) * sizeof(elf_sym_t));
+		if (ret != 0) {
+			return ret;
+		}
+
+		ret = llext_read(ldr, sym, sizeof(elf_sym_t));
 	}
-
-	ret = llext_read(ldr, sym, sizeof(elf_sym_t));
 
 	return ret;
 }
@@ -339,11 +354,7 @@ static int llext_link_plt(struct llext_loader *ldr, struct llext *ext, elf_shdr_
 
 		elf_sym_t sym;
 
-		ret = llext_seek(ldr, sym_shdr->sh_offset + j * sizeof(elf_sym_t));
-		if (!ret) {
-			ret = llext_read(ldr, &sym, sizeof(sym));
-		}
-
+		ret = llext_read_symbol(ldr, ext, &rela, &sym);
 		if (ret != 0) {
 			LOG_WRN("PLT: failed to read symbol table #%u RELA #%u, trying to continue",
 				j, i);

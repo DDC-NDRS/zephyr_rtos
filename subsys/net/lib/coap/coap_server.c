@@ -155,6 +155,18 @@ static int coap_service_send_internal(const struct coap_service *service,
 				      struct coap_oscore_protect_params *oscore_params);
 
 #if defined(CONFIG_COAP_OSCORE)
+/* An Empty Acknowledgment or Reset belongs to the messaging layer, which OSCORE
+ * does not protect (RFC 8613, section 4.2). The Code field is compared as
+ * received: coap_header_get_code() reports a code it does not know as 0.00.
+ */
+static bool is_empty_ack_or_reset(const struct coap_packet *cpkt)
+{
+	uint8_t type = coap_header_get_type(cpkt);
+
+	return cpkt->data[1] == COAP_CODE_EMPTY &&
+	       (type == COAP_TYPE_ACK || type == COAP_TYPE_RESET);
+}
+
 static int init_error_response_packet(struct coap_packet *response,
 				      const struct coap_packet *request, uint8_t code, uint8_t *buf,
 				      size_t buf_len)
@@ -162,8 +174,13 @@ static int init_error_response_packet(struct coap_packet *response,
 	uint8_t token[COAP_TOKEN_MAX_LEN];
 	uint8_t tkl = coap_header_get_token(request, token);
 	uint16_t id = coap_header_get_id(request);
-	uint8_t type = (coap_header_get_type(request) == COAP_TYPE_CON) ? COAP_TYPE_ACK
-									: COAP_TYPE_NON_CON;
+	uint8_t request_type = coap_header_get_type(request);
+	uint8_t type = (request_type == COAP_TYPE_CON) ? COAP_TYPE_ACK : COAP_TYPE_NON_CON;
+
+	/* RFC 7252, section 4.2: an Acknowledgment or Reset is never answered. */
+	if (request_type == COAP_TYPE_ACK || request_type == COAP_TYPE_RESET) {
+		return -EINVAL;
+	}
 
 	return coap_packet_init(response, buf, buf_len, COAP_VERSION_1, type, tkl, token, code, id);
 }
@@ -652,7 +669,7 @@ static int coap_server_process(int sock_fd)
 				oscore_ctx; /* persists into observer via coap_observer_init */
 		}
 
-	} else if (service->oscore_required) {
+	} else if (service->oscore_required && !is_empty_ack_or_reset(&request)) {
 		LOG_WRN("Service requires OSCORE but request is not protected");
 		(void)send_error_response(service, &request, COAP_RESPONSE_CODE_UNAUTHORIZED,
 					  net_sad(&client_addr), client_addr_len, buf, sizeof(buf));

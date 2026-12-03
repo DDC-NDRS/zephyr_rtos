@@ -332,7 +332,7 @@ manifest:
       groups:
         - crypto
     - name: mcuboot
-      revision: f7315c1549c250c41a3af20ec6885b5e243099ba
+      revision: 630a704c705a8fbf80fc58bc1936ce120b64ae9c
       path: bootloader/mcuboot
       groups:
         - bootloader
@@ -405,7 +405,7 @@ manifest:
       groups:
         - tee
     - name: trusted-firmware-m
-      revision: e2c42f723c2effa45fa339c2231c3affd02b8f34
+      revision: 0ff1f1dff8a461609794c989c179bc24fe9560d3
       path: modules/tee/tf-m/trusted-firmware-m
       groups:
         - tee
@@ -413,7 +413,7 @@ manifest:
       revision: dc0ab6345450668de3f9597320a48c5a2d409bb6
       path: modules/lib/uoscore-uedhoc
     - name: zcbor
-      revision: 1189c5c9f5acad9ce750e41dbb571cca20eb5a9a
+      revision: 8f04c66d92dc662a843b43ee162ffa2d43208d46
       path: modules/lib/zcbor
     - name: zephyr-xenlib
       revision: 8b13d0b709314b7de6cb5877c286d52e71095cc8
