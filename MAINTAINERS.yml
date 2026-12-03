@@ -1442,8 +1442,6 @@ Devicetree:
 
 Devicetree Bindings:
   status: odd fixes
-  collaborators:
-    - JarmouniA
   files-regex:
     - ^dts/bindings/.*zephyr.*
   files:
@@ -2633,6 +2631,7 @@ Documentation Infrastructure:
     - zafersn
     - wkhadgar
     - JordanYates
+    - pedrohqr
   files:
     - drivers/modem/
     - tests/drivers/build_all/modem/
@@ -4446,6 +4445,7 @@ Modem:
   collaborators:
     - SeppoTakalo
     - wkhadgar
+    - pedrohqr
   files:
     - subsys/modem/
     - include/zephyr/modem/
@@ -5111,6 +5111,7 @@ Networking:
     - rlubos
   collaborators:
     - SeppoTakalo
+    - pedrohqr
   files:
     - samples/net/lwm2m_client/
     - tests/net/lib/lwm2m/
@@ -6162,7 +6163,6 @@ Samples:
     - kartben
   collaborators:
     - nashif
-    - JarmouniA
   files:
     - samples/sample_definition_and_criteria.rst
     - samples/

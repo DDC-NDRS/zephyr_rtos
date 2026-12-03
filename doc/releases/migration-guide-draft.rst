@@ -567,6 +567,14 @@ Modem
   :c:func:`cellular_get_registration_status` reports ``CELLULAR_REGISTRATION_NOT_REGISTERED``
   from a modem restart or power-up until the new session reports its status.
 
+* Cellular modem: the ``CONFIG_MODEM_CELLULAR_NEW_BAUDRATE``,
+  ``CONFIG_MODEM_CELLULAR_NEW_BAUDRATE_DELAY`` and ``CONFIG_MODEM_CELLULAR_RESET_POWER_ON_DELAY_MS``
+  options have been removed. The delays are now constants in the vendor configuration
+  (:c:struct:`modem_cellular_vendor_config_common`), and the target baudrate is specified per
+  instance with the ``target-baudrate`` devicetree property. Drivers can use
+  :c:macro:`MODEM_CELLULAR_COMMON_BAUDRATE_CHAT_SCRIPT` to define the standard baudrate script.
+  (:github:`122583`)
+
 OPAMP
 =====
 
@@ -673,6 +681,12 @@ SPI
   copied through bounce buffers and sent in chunks of
   :kconfig:option:`CONFIG_SPI_ESP32_DMA_BUF_SIZE` bytes, while 8-bit words keep zero-copy DMA.
   (:github:`127367`)
+
+STM32
+=====
+
+* The attribute macros ``__ccm_data_section``, ``__ccm_data_section`` and ``__ccm_data_section``
+  retained in Zephyr 4.4 for backwards compatibility have been removed. (:github:`101255`)
 
 Timers
 ======
