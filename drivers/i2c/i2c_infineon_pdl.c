@@ -106,6 +106,7 @@ struct i2c_infineon_config {
     void (*irq_config_func)(struct device const* dev);
     cy_cb_scb_i2c_handle_events_t i2c_handle_events_func;
     k_timeout_t transfer_timeout;
+    bool controller_rx_fifo;
     #ifdef CONFIG_I2C_INFINEON_BUS_RECOVERY
     struct gpio_dt_spec scl;
     struct gpio_dt_spec sda;
@@ -619,6 +620,8 @@ static int i2c_infineon_set_peri_divider(struct device const* dev, uint32_t freq
  * The caller must hold operation_sem.
  */
 static int i2c_infineon_configure_locked(struct device const* dev, uint32_t dev_config) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct i2c_infineon_data* data = dev->data;
     struct i2c_infineon_config const* config = dev->config;
     int ret;
@@ -689,8 +692,12 @@ static int i2c_infineon_configure_locked(struct device const* dev, uint32_t dev_
          * deadline: the acknowledge must be cleared before a buffer's
          * final byte, or the controller clocks bytes past the end.
          * i2c_infineon_isr_handler() reports that rather than letting it pass.
+         *
+         * A bus whose interrupt latency cannot meet that deadline sets
+         * infineon,rx-fifo-disable.  Bytes are then received one at a time and
+         * a late handler stretches SCL instead of losing data.
          */
-        data->scb_config.useRxFifo = true;
+        data->scb_config.useRxFifo = config->controller_rx_fifo;
     }
 
     #ifdef CONFIG_PM_DEVICE
@@ -795,6 +802,8 @@ static int i2c_infineon_configure(struct device const* dev, uint32_t dev_config)
 }
 
 static int i2c_infineon_get_config(struct device const* dev, uint32_t* dev_config) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct i2c_infineon_data* data = dev->data;
     uint32_t config;
 
@@ -909,6 +918,10 @@ static bool i2c_infineon_reads_adjacent(struct i2c_msg* msg, uint8_t num_msgs, u
  * permits.  Returning true for a buffer that cannot release the byte stalls
  * until the transfer times out.
  *
+ * Without the RX FIFO nothing acknowledges in hardware, so no buffer can
+ * release a held closing byte and read runs are not merged.
+ *
+ * @param[in] dev I2C device instance.
  * @param[in] msg Message array passed to the transfer.
  * @param[in] num_msgs Number of messages in @p msg.
  * @param[in] i Index of the message being submitted.
@@ -917,8 +930,16 @@ static bool i2c_infineon_reads_adjacent(struct i2c_msg* msg, uint8_t num_msgs, u
  *              repeated START.
  * @retval false The run ends at msg[i].
  */
-static bool i2c_infineon_read_run_continues(struct i2c_msg* msg, uint8_t num_msgs, uint32_t i) {
-    bool adjacent = i2c_infineon_reads_adjacent(msg, num_msgs, i);
+static bool i2c_infineon_read_run_continues(struct device const* dev, struct i2c_msg* msg,
+                                            uint8_t num_msgs, uint32_t i) {
+    struct i2c_infineon_config const* const config = dev->config;
+    bool adjacent;
+
+    if (config->controller_rx_fifo == false) {
+        return (false);
+    }
+
+    adjacent = i2c_infineon_reads_adjacent(msg, num_msgs, i);
 
     if (adjacent == false) {
         return (false);
@@ -1047,6 +1068,8 @@ static int i2c_infineon_controller_transfer_async(struct device const* dev, uint
  */
 static int i2c_infineon_transfer(struct device const* dev, struct i2c_msg* msg, uint8_t num_msgs,
                                  uint16_t addr) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct i2c_msg* tx_msg;
     struct i2c_msg* rx_msg;
     struct i2c_infineon_data* data = dev->data;
@@ -1094,7 +1117,7 @@ static int i2c_infineon_transfer(struct device const* dev, struct i2c_msg* msg, 
 
         if ((msg[i].flags & I2C_MSG_READ) != 0) {
             rx_msg = &msg[i];
-            hold_bus = i2c_infineon_read_run_continues(msg, num_msgs, i);
+            hold_bus = i2c_infineon_read_run_continues(dev, msg, num_msgs, i);
         }
         else {
             tx_msg = &msg[i];
@@ -1104,7 +1127,7 @@ static int i2c_infineon_transfer(struct device const* dev, struct i2c_msg* msg, 
             if (((i + 1) < num_msgs) && ((msg[i + 1].flags & I2C_MSG_READ) != 0)) {
                 rx_msg = &msg[i + 1];
                 i++;
-                hold_bus = i2c_infineon_read_run_continues(msg, num_msgs, i);
+                hold_bus = i2c_infineon_read_run_continues(dev, msg, num_msgs, i);
             }
             else {
                 hold_bus = i2c_infineon_write_run_continues(msg, num_msgs, i);
@@ -1236,6 +1259,8 @@ out :
 }
 
 static int i2c_infineon_init(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct i2c_infineon_data* data = dev->data;
     struct i2c_infineon_config const* config = dev->config;
     int ret;
@@ -1387,6 +1412,8 @@ static void i2c_infineon_free(struct device const* dev) {
 }
 
 static int i2c_infineon_target_register(struct device const* dev, struct i2c_target_config* cfg) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct i2c_infineon_data* data = (struct i2c_infineon_data*)dev->data;
     int ret;
 
@@ -1433,6 +1460,8 @@ static int i2c_infineon_target_register(struct device const* dev, struct i2c_tar
 }
 
 static int i2c_infineon_target_unregister(struct device const* dev, struct i2c_target_config* cfg) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct i2c_infineon_data* data = (struct i2c_infineon_data*)dev->data;
     struct i2c_infineon_config const* const config = dev->config;
     int ret;
@@ -1487,6 +1516,8 @@ static int i2c_infineon_target_unregister(struct device const* dev, struct i2c_t
  * @param[in] dev I2C device instance.
  */
 static void i2c_infineon_isr_handler(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct i2c_infineon_data* data = (struct i2c_infineon_data*)dev->data;
     struct i2c_infineon_config const* const config = dev->config;
 
@@ -1499,7 +1530,7 @@ static void i2c_infineon_isr_handler(struct device const* dev) {
      * The PDL drains the FIFO and caps the reported count before the
      * completion callback, so the check cannot wait until then.
      */
-    if (data->context.masterRdDir &&
+    if (data->scb_config.useRxFifo && data->context.masterRdDir &&
         ((data->context.masterStatus & CY_SCB_I2C_MASTER_BUSY) != 0U) &&
         (Cy_SCB_GetNumInRxFifo(config->base) > data->context.masterBufferSize)) {
         data->rx_overrun = true;
@@ -1549,6 +1580,8 @@ static int i2c_infineon_bitbang_get_sda(void* io_context) {
 }
 
 static int i2c_infineon_recover_bus(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct i2c_infineon_config const* config = dev->config;
     struct i2c_infineon_data* data = dev->data;
     struct i2c_bitbang bitbang_ctx;
@@ -1728,6 +1761,7 @@ static DEVICE_API(i2c, i2c_infineon_driver_api) = {
         .irq_config_func        = i2c_infineon_irq_config_func_##n,     \
         .i2c_handle_events_func = i2c_infineon_handle_events_func_##n,  \
         .transfer_timeout       = I2C_DT_INST_TRANSFER_TIMEOUT(n),      \
+        .controller_rx_fifo     = !DT_INST_PROP(n, infineon_rx_fifo_disable), \
         I2C_INFINEON_CLOCK_GET(n)                               \
         I2C_INFINEON_SCL_INIT(n)                                \
         I2C_INFINEON_SDA_INIT(n)                                \

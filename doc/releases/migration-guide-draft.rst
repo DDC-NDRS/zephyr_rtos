@@ -395,6 +395,11 @@ Comparator
 Display
 =======
 
+* Boards using :dtcompatible:`ilitek,ili9881c` or :dtcompatible:`ilitek,ili9806e`
+  now need to supply the required ``init-seq-name`` property. For existing users of
+  the ili9881c, this should be set to ``"rtkapplcdms02001be"``. For the ili9806e, it
+  should be set to ``"rtkmipilcdb00000be"``.
+
 * The ``enum display_pixel_format`` type has been removed and display pixel formats are now typed
   as ``pixel_format_t``.
 
@@ -481,6 +486,19 @@ I2S
   :kconfig:option:`CONFIG_I2S_NATIVE_SIM_RX_PATH` and
   :kconfig:option:`CONFIG_I2S_NATIVE_SIM_TX_PATH`, which also accept ALSA devices. Without the
   ALSA backend the old options still provide their default. (:github:`123474`)
+
+* I2S devicetree aliases used by boards, samples and tests now follow the
+  ``i2s-<direction><index>`` pattern (``i2s-tx0``, ``i2s-rx0``, ``i2s-rxtx0``).
+  ``i2s-codec-tx`` and ``i2s-tx`` became ``i2s-tx0``, ``i2s-codec-rx`` and ``i2s-rx`` became
+  ``i2s-rx0``, and ``i2s-node0``/``i2s-node1`` became ``i2s-rxtx0`` for a single full-duplex
+  device or ``i2s-rx0``/``i2s-tx0`` otherwise (separate devices, or one half-duplex device
+  pointed to by both). (:github:`118743`)
+
+* I2S node labels that name a device by its role follow the same pattern: ``i2s_rxtx``,
+  ``i2s_rx`` and ``i2s_tx`` became ``i2s_rxtx0``, ``i2s_rx0`` and ``i2s_tx0`` on
+  :zephyr:board:`native_sim` and :zephyr:board:`frdm_imxrt1152`, and in the I2S echo and
+  USB Audio Class 2 samples. Overlays that reference the old labels must be updated.
+  (:github:`118743`)
 
 Interrupt Controllers
 =====================
@@ -687,6 +705,12 @@ Serial
   identifier, the unified driver matches on :dtcompatible:`cdns,uart`. The ``bdiv`` property has been
   removed; the baud rate is now computed from ``clock-frequency`` and ``current-speed``.
   (:github:`114729`)
+
+* The ``CONFIG_UART_SIFIVE_PORT_0``, ``CONFIG_UART_SIFIVE_PORT_1`` and the related
+  ``CONFIG_UART_SIFIVE_PORT_*_RXCNT_IRQ`` and ``CONFIG_UART_SIFIVE_PORT_*_TXCNT_IRQ`` Kconfig
+  options have been removed. The :dtcompatible:`sifive,uart0` driver now instantiates a device for
+  every enabled devicetree node. The TX watermark interrupt fires when the TX FIFO is empty and
+  the RX watermark interrupt fires as soon as the RX FIFO holds a character. (:github:`122450`)
 
 SPI
 ===

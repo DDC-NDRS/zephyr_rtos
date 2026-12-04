@@ -116,6 +116,8 @@ static int i2c_check_bus(const struct device *dev)
 
 int i2c_dw_recovery_bus(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct i2c_dw_dev_config *const dw = dev->data;
 	int ret;
 
@@ -525,6 +527,8 @@ static void i2c_dw_target_read_clear_intr_bits(const struct device *dev,
 
 static void i2c_dw_isr(const struct device *port)
 {
+	DEVICE_DT_INST_ASSUME_ANY(port);
+
 	struct i2c_dw_dev_config *const dw = port->data;
 	union ic_interrupt_register intr_stat;
 	int ret = 0;
@@ -846,6 +850,8 @@ bool i2c_dw_is_busy(const struct device *dev)
 static int i2c_dw_transfer(const struct device *dev, struct i2c_msg *msgs, uint8_t num_msgs,
 			   uint16_t target_address)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct i2c_dw_rom_config *const rom = dev->config;
 	struct i2c_dw_dev_config *const dw = dev->data;
 	struct i2c_msg *cur_msg = msgs;
@@ -1113,6 +1119,8 @@ static int i2c_dw_configure(const struct device *dev, uint32_t config)
 
 static int i2c_dw_runtime_configure(const struct device *dev, uint32_t config)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	int ret;
 
 	ret = pm_device_runtime_get(dev);
@@ -1216,6 +1224,8 @@ static int i2c_dw_set_target_mode(const struct device *dev, struct i2c_target_co
 
 static int i2c_dw_target_register(const struct device *dev, struct i2c_target_config *cfg)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct i2c_dw_dev_config *const dw = dev->data;
 	mm_reg_t reg_base = DEVICE_MMIO_GET(dev);
 	int ret;
@@ -1238,6 +1248,8 @@ static int i2c_dw_target_register(const struct device *dev, struct i2c_target_co
 
 static int i2c_dw_target_unregister(const struct device *dev, struct i2c_target_config *cfg)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct i2c_dw_dev_config *const dw = dev->data;
 	int ret;
 
@@ -1495,6 +1507,8 @@ static DEVICE_API(i2c, funcs) = {
 
 static int i2c_dw_initialize(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	__maybe_unused const struct i2c_dw_rom_config *const rom = dev->config;
 	struct i2c_dw_dev_config *const dw = dev->data;
 

@@ -43,6 +43,7 @@
 DEFINE_FLAG_STATIC(flag_connected);
 DEFINE_FLAG_STATIC(flag_disconnected);
 DEFINE_FLAG_STATIC(flag_set_report);
+DEFINE_FLAG_STATIC(flag_set_boot_report);
 DEFINE_FLAG_STATIC(flag_protocol_mode_changed);
 DEFINE_FLAG_STATIC(flag_ctrl_point);
 DEFINE_FLAG_STATIC(flag_second_disconnected);
@@ -56,6 +57,12 @@ static uint8_t set_report_id;
 static uint8_t set_report_data[CONFIG_BT_HIDS_MAX_REPORT_LEN];
 static uint16_t set_report_len;
 static uint8_t feature_value[TEST_FEATURE_REPORT_LEN];
+
+/* Last SET_REPORT of the Boot Keyboard Output Report, the only writable Boot
+ * Report
+ */
+static uint8_t set_boot_report_data[TEST_BOOT_KB_OUT_LEN];
+static uint16_t set_boot_report_len;
 
 /* The long Feature Report is filled with a sequence number the server changes
  * between the client's reads, so the client can tell one value from the next.
@@ -180,8 +187,8 @@ static struct bt_conn_cb server_conn_cb = {
 	.security_changed = server_security_changed,
 };
 
-static uint8_t set_report(struct bt_conn *conn, enum bt_hids_report_type report_type,
-			  uint8_t report_id, const uint8_t *data, uint16_t len)
+static int set_report(struct bt_conn *conn, enum bt_hids_report_type report_type, uint8_t report_id,
+		      const uint8_t *data, uint16_t len)
 {
 	ARG_UNUSED(conn);
 
@@ -189,7 +196,7 @@ static uint8_t set_report(struct bt_conn *conn, enum bt_hids_report_type report_
 
 	if (report_type == BT_HIDS_REPORT_TYPE_FEATURE && len == sizeof(test_feature_rejected) &&
 	    memcmp(data, test_feature_rejected, len) == 0) {
-		return BT_ATT_ERR_VALUE_NOT_ALLOWED;
+		return BT_GATT_ERR(BT_ATT_ERR_VALUE_NOT_ALLOWED);
 	}
 
 	set_report_type = report_type;
@@ -203,7 +210,7 @@ static uint8_t set_report(struct bt_conn *conn, enum bt_hids_report_type report_
 
 	SET_FLAG(flag_set_report);
 
-	return 0U;
+	return 0;
 }
 
 static void protocol_mode_changed(struct bt_conn *conn, enum bt_hids_protocol_mode protocol)
@@ -232,8 +239,36 @@ static void verify_suspend_state(bool expected)
 	TEST_ASSERT(suspended == expected, "Suspend state is %d", suspended);
 }
 
+/* The Boot Keyboard Output Report is the only writable Boot Report, and the
+ * service refuses a write of any length but its own, so the application only
+ * ever sees the fixed length. It rejects one value, which the service then
+ * does not store.
+ */
+static int set_boot_report(struct bt_conn *conn, enum bt_hids_boot_report report,
+			   const void *data, uint16_t len)
+{
+	ARG_UNUSED(conn);
+
+	TEST_ASSERT(report == BT_HIDS_BOOT_REPORT_KEYBOARD_OUTPUT, "SET_REPORT of Boot Report %u",
+		    (unsigned int)report);
+	TEST_ASSERT(len == sizeof(set_boot_report_data), "SET_REPORT of %u octets, expected %zu",
+		    len, sizeof(set_boot_report_data));
+
+	if (memcmp(data, test_boot_kb_out_rejected, len) == 0) {
+		return BT_GATT_ERR(BT_ATT_ERR_VALUE_NOT_ALLOWED);
+	}
+
+	(void)memcpy(set_boot_report_data, data, len);
+	set_boot_report_len = len;
+
+	SET_FLAG(flag_set_boot_report);
+
+	return 0;
+}
+
 static const struct bt_hids_cb hids_cb = {
 	.set_report = set_report,
+	.set_boot_report = set_boot_report,
 	.protocol_mode_changed = protocol_mode_changed,
 	.ctrl_point = ctrl_point,
 };
@@ -281,9 +316,24 @@ static void send_input_report(void)
 {
 	int err;
 
-	err = bt_hids_send_report(server_conn, TEST_REPORT_ID_INPUT, test_input_data,
+	err = bt_hids_report_send(server_conn, TEST_REPORT_ID_INPUT, test_input_data,
 				  TEST_INPUT_REPORT_LEN, NULL, NULL);
 	TEST_ASSERT(err == 0, "Failed to notify the Input Report: %d", err);
+}
+
+static void send_boot_kb_in_report(void)
+{
+	int err;
+
+	/* The Host is subscribed, so only the service refuses this one */
+	err = bt_hids_boot_report_send(server_conn, BT_HIDS_BOOT_REPORT_KEYBOARD_INPUT,
+				       test_boot_kb_in_data, TEST_BOOT_KB_IN_LEN - 1U, NULL, NULL);
+	TEST_ASSERT(err == -EINVAL, "Notified a Boot Keyboard Input Report of %u octets: %d",
+		    TEST_BOOT_KB_IN_LEN - 1U, err);
+
+	err = bt_hids_boot_report_send(server_conn, BT_HIDS_BOOT_REPORT_KEYBOARD_INPUT,
+				       test_boot_kb_in_data, TEST_BOOT_KB_IN_LEN, NULL, NULL);
+	TEST_ASSERT(err == 0, "Failed to notify the Boot Keyboard Input Report: %d", err);
 }
 
 static void test_send_report_validation(void)
@@ -291,21 +341,21 @@ static void test_send_report_validation(void)
 	static uint8_t too_long[CONFIG_BT_HIDS_MAX_REPORT_LEN + 1];
 	int err;
 
-	err = bt_hids_send_report(server_conn, TEST_REPORT_ID_INPUT, NULL, TEST_INPUT_REPORT_LEN,
+	err = bt_hids_report_send(server_conn, TEST_REPORT_ID_INPUT, NULL, TEST_INPUT_REPORT_LEN,
 				  NULL, NULL);
 	TEST_ASSERT(err == -EINVAL, "Notified without a payload: %d", err);
 
-	err = bt_hids_send_report(server_conn, TEST_REPORT_ID_INPUT, test_input_data, 0U, NULL,
+	err = bt_hids_report_send(server_conn, TEST_REPORT_ID_INPUT, test_input_data, 0U, NULL,
 				  NULL);
 	TEST_ASSERT(err == -EINVAL, "Notified an empty Report: %d", err);
 
 	/* CONFIG_BT_HIDS_MAX_REPORT_LEN bounds the payload in both directions */
-	err = bt_hids_send_report(server_conn, TEST_REPORT_ID_INPUT, too_long, sizeof(too_long),
+	err = bt_hids_report_send(server_conn, TEST_REPORT_ID_INPUT, too_long, sizeof(too_long),
 				  NULL, NULL);
 	TEST_ASSERT(err == -EINVAL, "Notified a Report of %zu octets: %d", sizeof(too_long), err);
 
 	/* Only Input Reports are notified */
-	err = bt_hids_send_report(server_conn, TEST_REPORT_ID_OUTPUT, test_output_data,
+	err = bt_hids_report_send(server_conn, TEST_REPORT_ID_OUTPUT, test_output_data,
 				  TEST_OUTPUT_REPORT_LEN, NULL, NULL);
 	TEST_ASSERT(err == -ENOENT, "Notified an Output Report: %d", err);
 }
@@ -344,6 +394,42 @@ static void test_report_get_too_small(void)
 	for (size_t i = 0; i < sizeof(value); i++) {
 		TEST_ASSERT(value[i] == 0xAA, "Destination changed at %zu", i);
 	}
+}
+
+/* Every Boot Report has a fixed length of its own, so a payload of another Boot
+ * Report's length is refused. That is what tells the three Boot Report contexts
+ * apart on this side: a read tells them apart on the Host side.
+ */
+static void test_boot_report_validation(void)
+{
+	uint8_t value[TEST_BOOT_KB_IN_LEN];
+	uint16_t len;
+	int err;
+
+	len = sizeof(value);
+	err = bt_hids_boot_report_get(BT_HIDS_BOOT_REPORT_KEYBOARD_INPUT, value, &len);
+	TEST_ASSERT(err == 0, "Failed to read the Boot Keyboard Input Report: %d", err);
+	TEST_ASSERT(len == TEST_BOOT_KB_IN_LEN,
+		    "Boot Keyboard Input Report of %u octets, expected %u", len,
+		    TEST_BOOT_KB_IN_LEN);
+	TEST_ASSERT(memcmp(value, test_boot_kb_in_stored, TEST_BOOT_KB_IN_LEN) == 0,
+		    "Boot Keyboard Input Report value mismatch");
+
+	err = bt_hids_boot_report_set(BT_HIDS_BOOT_REPORT_MOUSE_INPUT, test_boot_kb_in_data,
+				      TEST_BOOT_KB_IN_LEN);
+	TEST_ASSERT(err == -EINVAL, "Set a Boot Mouse Input Report of %u octets: %d",
+		    TEST_BOOT_KB_IN_LEN, err);
+
+	len = TEST_BOOT_MOUSE_IN_LEN - 1;
+	err = bt_hids_boot_report_get(BT_HIDS_BOOT_REPORT_MOUSE_INPUT, value, &len);
+	TEST_ASSERT(err == -ENOMEM, "Read a Boot Mouse Input Report into %u octets: %d", len, err);
+
+	len = sizeof(value);
+	err = bt_hids_boot_report_get(BT_HIDS_BOOT_REPORT_MOUSE_INPUT, value, &len);
+	TEST_ASSERT(err == 0, "Failed to read the Boot Mouse Input Report: %d", err);
+	TEST_ASSERT(len == TEST_BOOT_MOUSE_IN_LEN,
+		    "Boot Mouse Input Report of %u octets, expected %u", len,
+		    TEST_BOOT_MOUSE_IN_LEN);
 }
 
 static void verify_set_report(enum bt_hids_report_type report_type, uint8_t report_id,
@@ -515,6 +601,10 @@ static void test_hids_server(void)
 			  sizeof(feature_value));
 	test_report_get_too_small();
 
+	err = bt_hids_boot_report_set(BT_HIDS_BOOT_REPORT_KEYBOARD_INPUT, test_boot_kb_in_stored,
+				      TEST_BOOT_KB_IN_LEN);
+	TEST_ASSERT(err == 0, "Failed to set the Boot Keyboard Input Report: %d", err);
+
 	err = bt_hids_register(&hids_param);
 	TEST_ASSERT(err == -EALREADY, "Registered the HID Service twice: %d", err);
 
@@ -526,6 +616,7 @@ static void test_hids_server(void)
 	verify_per_connection_defaults();
 	test_conn_state_validation();
 	test_send_report_validation();
+	test_boot_report_validation();
 
 	/* Tell the client the Input Report notification follows */
 	bk_sync_send();
@@ -596,6 +687,24 @@ static void test_hids_server(void)
 		    last_protocol_mode);
 	UNSET_FLAG(flag_protocol_mode_changed);
 	/* Tell the client the Protocol Mode was checked */
+	bk_sync_send();
+
+	/* The client has subscribed to the Boot Keyboard Input Report */
+	bk_sync_wait();
+	send_boot_kb_in_report();
+	bk_sync_send();
+
+	/* A write of the wrong length to the Boot Keyboard Output Report is
+	 * refused by the service, so only the one of the fixed length arrives
+	 */
+	bk_sync_wait();
+	WAIT_FOR_FLAG(flag_set_boot_report);
+	TEST_ASSERT(set_boot_report_len == TEST_BOOT_KB_OUT_LEN, "SET_REPORT of %u octets",
+		    set_boot_report_len);
+	TEST_ASSERT(memcmp(set_boot_report_data, test_boot_kb_out_data,
+			   TEST_BOOT_KB_OUT_LEN) == 0,
+		    "Boot Keyboard Output Report payload mismatch");
+	UNSET_FLAG(flag_set_boot_report);
 	bk_sync_send();
 
 	/* GET_REPORT of the Input Report. The service answers a read from the
@@ -673,10 +782,14 @@ static void test_hids_server(void)
 	k_sleep(K_MSEC(500));
 	TEST_ASSERT(!IS_FLAG_SET(flag_disconnected), "Unregistering disconnected the Host");
 
-	err = bt_hids_send_report(server_conn, TEST_REPORT_ID_INPUT, test_input_data,
+	err = bt_hids_report_send(server_conn, TEST_REPORT_ID_INPUT, test_input_data,
 				  TEST_INPUT_REPORT_LEN, NULL, NULL);
 	TEST_ASSERT(err == -ESRCH, "Notified after unregistering: %d", err);
 	verify_conn_state_error(-ESRCH);
+
+	err = bt_hids_boot_report_send(server_conn, BT_HIDS_BOOT_REPORT_KEYBOARD_INPUT,
+				       test_boot_kb_in_data, TEST_BOOT_KB_IN_LEN, NULL, NULL);
+	TEST_ASSERT(err == -ESRCH, "Notified a Boot Report after unregistering: %d", err);
 
 	err = bt_hids_unregister();
 	TEST_ASSERT(err == -EALREADY, "Unregistered the HID Service twice: %d", err);

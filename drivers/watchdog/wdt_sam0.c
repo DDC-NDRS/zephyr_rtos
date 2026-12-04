@@ -87,6 +87,8 @@ static uint32_t wdt_sam0_timeout_to_wdt_period(uint32_t timeout_ms)
 
 static void wdt_sam0_isr(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct wdt_sam0_dev_data *data = dev->data;
 
 	WDT_REGS->INTFLAG.reg = WDT_INTFLAG_EW;
@@ -98,6 +100,8 @@ static void wdt_sam0_isr(const struct device *dev)
 
 static int wdt_sam0_setup(const struct device *dev, uint8_t options)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct wdt_sam0_dev_data *data = dev->data;
 
 	if (wdt_sam0_is_enabled()) {
@@ -142,6 +146,8 @@ static int wdt_sam0_disable(const struct device *dev)
 static int wdt_sam0_install_timeout(const struct device *dev,
 				    const struct wdt_timeout_cfg *cfg)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct wdt_sam0_dev_data *data = dev->data;
 	uint32_t window, per;
 
@@ -227,6 +233,8 @@ timeout_invalid:
 
 static int wdt_sam0_feed(const struct device *dev, int channel_id)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct wdt_sam0_dev_data *data = dev->data;
 
 	if (!data->timeout_valid) {
@@ -252,6 +260,8 @@ static DEVICE_API(wdt, wdt_sam0_api) = {
 
 static int wdt_sam0_init(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 #ifdef CONFIG_WDT_DISABLE_AT_BOOT
 	/* Ignore any errors */
 	wdt_sam0_disable(dev);

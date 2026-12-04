@@ -413,9 +413,16 @@ typedef int16_t device_handle_t;
  * @param dev `const struct device *` the promise is made about
  * @param ... one or more lowercase-and-underscores devicetree compatibles
  */
+#if !defined(_MSC_VER) /* #CUSTOM@NDRS */
 #define DEVICE_DT_ASSUME_ANY(dev, ...)      \
     Z_DEVICE_DT_ASSUME(                     \
         dev, FOR_EACH_FIXED_ARG(Z_DEVICE_DT_ASSUME_COMPAT_TERMS, (), dev, __VA_ARGS__))
+#else
+#define DEVICE_DT_ASSUME_ANY(dev, ...)      \
+    do {                                    \
+        /* pass */                          \
+    } while (0)
+#endif
 
 /**
  * @brief Promise the compiler that @p dev is an instance of `DT_DRV_COMPAT`.

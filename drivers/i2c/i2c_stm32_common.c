@@ -72,6 +72,8 @@ bool i2c_stm32_xfer_will_use_dma(struct i2c_stm32_config const* cfg, void* buf, 
 void i2c_stm32_combined_isr(void* arg) {
     struct device const* dev = (struct device const*)arg;
 
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     if (i2c_stm32_error(dev)) {
         return;
     }
@@ -82,11 +84,15 @@ void i2c_stm32_combined_isr(void* arg) {
 void i2c_stm32_event_isr(void* arg) {
     struct device const* dev = (struct device const*)arg;
 
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     i2c_stm32_event(dev);
 }
 
 void i2c_stm32_error_isr(void* arg) {
     struct device const* dev = (struct device const*)arg;
+
+    DEVICE_DT_INST_ASSUME_ANY(dev);
 
     (void) i2c_stm32_error(dev);
 }
@@ -141,6 +147,8 @@ int i2c_stm32_suspend(struct device const* dev) {
 }
 
 int i2c_stm32_pm_action(struct device const* dev, enum pm_device_action action) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     int err;
 
     switch (action) {
