@@ -814,7 +814,7 @@ static int wdt_nxp_fs26_init(const struct device* dev) {
 
     /* Configure GPIO used for INTB signal */
     if (!gpio_is_ready_dt(&config->int_gpio)) {
-        LOG_ERR("GPIO port %s not ready", config->int_gpio.port->name);
+        LOG_ERR("INTB GPIO not ready");
         return -ENODEV;
     }
 
