@@ -392,6 +392,26 @@ Comparator
   :zephyr_file:`tests/drivers/comparator/gpio_loopback` test provides an example of the comparator
   API. (:github:`124232`).
 
+DALI
+====
+
+* :dtcompatible:`zephyr,dali-pwm` takes its two counter alarms from a ``counter-alarms`` property
+  with the names ``rx`` and ``tx`` in ``counter-alarm-names``. The ``counter``, ``chan-id-rx`` and
+  ``chan-id-tx`` properties are deprecated. Replace them, and set ``#counter-alarm-cells`` on the
+  counter node:
+
+  .. code-block:: devicetree
+
+     &timer2 {
+         #counter-alarm-cells = <1>;
+     };
+
+     &dali {
+         /* was: counter = <&timer2>; chan-id-rx = <0>; chan-id-tx = <1>; */
+         counter-alarms = <&timer2 0>, <&timer2 1>;
+         counter-alarm-names = "rx", "tx";
+     };
+
 Display
 =======
 
@@ -469,6 +489,28 @@ Flash
 * The Espressif flash encryption compatibility option ``CONFIG_ESP_FLASH_ENCRYPTION`` is now
   :kconfig:option:`CONFIG_ESP32_FLASH_ENCRYPTION`, defined by the ESP32 flash driver. The old name
   is kept as a deprecated option and will be removed in a future release.
+
+* On STM32U3 SoCs, the ``write-block-size`` of the internal flash
+  (:dtcompatible:`st,stm32-nv-flash`) has been corrected from 16 to 8 bytes, matching the
+  actual double-word programming granularity of the flash. This changes the on-flash layout of:
+
+  * the :ref:`MCUboot <mcuboot>` image trailer, whose alignment and boot magic depend on the write
+    block size.
+  * :ref:`NVS <nvs_api>`, whose physical ATE size is taken from the write block size,
+  * :ref:`FCB <fcb_api>`, which aligns all its elements to the write block size,
+
+  :ref:`ZMS <zms_api>` keeps its on-flash layout because its ATE size is 16 bytes regardless
+  of whether ``write-block-size`` is 8 or 16. However, writes into a sector that was partially
+  filled by an earlier version may fail.
+
+  Firmware that must keep reading data written by an earlier Zephyr version, or run with a
+  bootloader built by one, must restore the previous value in its board DTS:
+
+  .. code-block:: devicetree
+
+     &flash0 {
+             write-block-size = <16>;
+     };
 
 GPIO
 ====
@@ -1119,6 +1161,14 @@ WiFi
 
 Other subsystems
 ****************
+
+Modbus
+======
+
+* ``CONFIG_MODBUS_WORKQUEUE`` and ``CONFIG_MODBUS_STACK_SIZE`` have been replaced by
+  :kconfig:option:`CONFIG_MODBUS_DEDICATED_WORKQUEUE` and
+  :kconfig:option:`CONFIG_MODBUS_DEDICATED_WORKQUEUE_STACK_SIZE`, provided by the common dedicated
+  workqueue template. Update application configuration files to use the new options.
 
 Shell
 =====

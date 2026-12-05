@@ -268,8 +268,35 @@ static bool should_destroy_keypair(struct wg_keypair *keypair)
 	return false;
 }
 
-static bool should_send_keepalive(struct wg_peer *peer)
+/* keypair->expires is REJECT_AFTER_TIME after the keypair was created, so
+ * the keypair is REKEY_AFTER_TIME old once at most
+ * REJECT_AFTER_TIME - REKEY_AFTER_TIME of it remains.
+ */
+static bool should_rekey_keypair(struct wg_keypair *keypair)
 {
+	uint32_t remaining_sec;
+
+	if (keypair->sending_counter >= REKEY_AFTER_MESSAGES) {
+		return true;
+	}
+
+	if (!keypair->is_initiator) {
+		return false;
+	}
+
+	remaining_sec = k_ticks_to_sec_floor32(sys_timepoint_timeout(keypair->expires).ticks);
+
+	return remaining_sec <= (REJECT_AFTER_TIME - REKEY_AFTER_TIME);
+}
+
+ZTESTABLE_STATIC bool should_send_keepalive(struct wg_peer *peer)
+{
+	if (peer->passive_keepalive &&
+	    sys_timepoint_expired(peer->passive_keepalive_at) &&
+	    peer->session.keypair.current.is_valid) {
+		return true;
+	}
+
 	if (peer->keepalive_interval > 0) {
 		if (peer->session.keypair.current.is_valid ||
 		    peer->session.keypair.prev.is_valid) {
@@ -288,24 +315,11 @@ static bool can_send_init(struct wg_peer *peer)
 		sys_timepoint_expired(peer->rekey_expires));
 }
 
-static bool should_send_init(struct wg_peer *peer)
+ZTESTABLE_STATIC bool should_send_init(struct wg_peer *peer)
 {
 	if (can_send_init(peer)) {
 		if (peer->send_handshake) {
 			return true;
-		}
-
-		if (peer->session.keypair.current.is_valid &&
-		    !peer->session.keypair.current.is_initiator) {
-			k_timepoint_t expires;
-
-			expires = sys_timepoint_calc(
-				K_SECONDS(REJECT_AFTER_TIME - peer->keepalive_interval));
-
-			if (sys_timepoint_cmp(peer->session.keypair.current.expires,
-					      expires) > 0) {
-				return true;
-			}
 		}
 
 		if (!peer->session.keypair.current.is_valid) {
@@ -1283,9 +1297,10 @@ static int interface_send(struct net_if *iface, struct net_pkt *pkt)
 	}
 
 	/* If the peer is not yet active, then we need to start the
-	 * handshake with the peer.
+	 * handshake with the peer. A responder has a session before it has
+	 * sent anything, so send on the session when there is one.
 	 */
-	if (peer->last_tx == 0) {
+	if (peer->last_tx == 0 && !peer->session.keypair.current.is_valid) {
 		peer->send_handshake = true;
 		memcpy(&peer->endpoint, &peer->cfg_endpoint, sizeof(peer->endpoint));
 		if (defer_handshake()) {
@@ -1443,6 +1458,7 @@ static int interface_send(struct net_if *iface, struct net_pkt *pkt)
 	vpn_stats_update_valid_tx(ctx);
 
 	peer->last_tx = keypair->last_tx = sys_clock_tick_get_32();
+	peer->passive_keepalive = false;
 
 	if (peer->keepalive_interval > 0) {
 		peer->keepalive_expires =
@@ -1450,9 +1466,7 @@ static int interface_send(struct net_if *iface, struct net_pkt *pkt)
 	}
 
 	/* Rekey if needed */
-	if (keypair->sending_counter >= REKEY_AFTER_MESSAGES) {
-		peer->send_handshake = true;
-	} else if (keypair->is_initiator && sys_timepoint_expired(keypair->expires)) {
+	if (should_rekey_keypair(keypair)) {
 		peer->send_handshake = true;
 	}
 

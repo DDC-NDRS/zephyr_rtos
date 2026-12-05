@@ -305,6 +305,20 @@
 			status = "disabled";
 		};
 
+		spi2: spi@40003800 {
+			compatible = "st,stm32h7-spi", "st,stm32-spi-fifo", "st,stm32-spi";
+			/* NOTE: this instance supports I2S mode */
+			reg = <0x40003800 DT_SIZE_K(1)>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			interrupts = <63 0>;
+			clocks = <&rcc STM32_CLOCK(APB1, 14)>;
+			fifo-size = <16>;
+			fifo-max-transfer-size = <65535>;
+			st,spi-data-width = "full-4-to-32-bit";
+			status = "disabled";
+		};
+
 		usart2: serial@40004400 {
 			compatible = "st,stm32-usart", "st,stm32-uart";
 			reg = <0x40004400 DT_SIZE_K(1)>;
@@ -362,6 +376,20 @@
 				st,input-filter-level = <NO_FILTER>;
 				status = "disabled";
 			};
+		};
+
+		spi1: spi@40013000 {
+			compatible = "st,stm32h7-spi", "st,stm32-spi-fifo", "st,stm32-spi";
+			/* NOTE: this instance supports I2S mode */
+			reg = <0x40013000 DT_SIZE_K(1)>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			interrupts = <62 0>;
+			clocks = <&rcc STM32_CLOCK(APB2, 12)>;
+			fifo-size = <16>;
+			fifo-max-transfer-size = <65535>;
+			st,spi-data-width = "full-4-to-32-bit";
+			status = "disabled";
 		};
 
 		timers8: timers@40013400 {
@@ -480,7 +508,7 @@
 
 		gpdma1: dma@40020000 {
 			compatible = "st,stm32u5-dma";
-			reg = <0x40020000 DT_SIZE_K(1)>;
+			reg = <0x40020000 DT_SIZE_K(4)>;
 			#dma-cells = <3>;
 			clocks = <&rcc STM32_CLOCK(AHB1, 0)>;
 			dma-requests = <157>;
@@ -489,7 +517,7 @@
 
 		gpdma2: dma@40021000 {
 			compatible = "st,stm32u5-dma";
-			reg = <0x40021000 DT_SIZE_K(1)>;
+			reg = <0x40021000 DT_SIZE_K(4)>;
 			#dma-cells = <3>;
 			clocks = <&rcc STM32_CLOCK(AHB1, 1)>;
 			dma-requests = <157>;
