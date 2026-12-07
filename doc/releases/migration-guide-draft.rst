@@ -183,6 +183,25 @@ Boards
   ``-b rak3112/esp32s3/appcpu`` working with a warning, but out-of-tree code
   testing ``CONFIG_BOARD_RAK3112`` must switch to ``CONFIG_BOARD_RAK3212``.
 
+* The RAKwireless ``rak11720`` board is renamed to :zephyr:board:`rak11722`. It
+  was named after the WisDuo stamp module it carries rather than the board it
+  describes, which is the RAK11722 WisBlock Core Module. The other carrier for
+  the same module is the new :zephyr:board:`rak11721` Breakout Board.
+  :file:`boards/deprecated.cmake` keeps ``-b rak11720`` working with a warning,
+  but out-of-tree code testing ``CONFIG_BOARD_RAK11720`` must switch to
+  ``CONFIG_BOARD_RAK11722``.
+
+* :zephyr:board:`rak11722` no longer defines ``led0``, ``led1`` or
+  ``mcuboot-led0``. LED1 and LED2 are WisBlock connector pins reaching LEDs on
+  the base board rather than on the module. Applications that relied on the
+  aliases, such as :zephyr:code-sample:`blinky`, need an overlay naming the
+  LEDs of the base board in use.
+
+* On :zephyr:board:`rak11722` the WisBlock I2C1 and SPI buses are no longer
+  enabled by default. They are connector signals with no device on the module,
+  so the shield that uses one enables it. An application that reached ``i2c2``
+  or ``spi0`` without a shield needs an overlay setting their ``status``.
+
 * The Espressif SoC family is renamed from ``espressif_esp32`` to ``espressif``. The
   :kconfig:option:`CONFIG_SOC_FAMILY` string is now ``"espressif"`` and the family option is
   :kconfig:option:`CONFIG_SOC_FAMILY_ESPRESSIF`. ``CONFIG_SOC_FAMILY_ESPRESSIF_ESP32`` is still set
@@ -723,6 +742,15 @@ PTP Clock
   addend register from its nominal value. All in-tree drivers have been converted.
   (:github:`120828`)
 
+* The STM32 HAL PTP clock rate-adjustment bounds now have Kconfig ranges.
+  :kconfig:option:`CONFIG_ETH_STM32_HAL_PTP_CLOCK_ADJ_MIN_PCT` must be between 1 and 99, and
+  :kconfig:option:`CONFIG_ETH_STM32_HAL_PTP_CLOCK_ADJ_MAX_PCT` must be between 100 and 100000,
+  inclusive. The lower bound must be below the nominal rate of 100% so the clock can be slowed down.
+  Update out-of-tree configurations that assign values outside these ranges, or remove the
+  assignments to use the unchanged defaults of 90 and 110, respectively. These constraints
+  apply whenever :kconfig:option:`CONFIG_PTP_CLOCK_STM32_HAL` is enabled, even if
+  :kconfig:option:`CONFIG_PTP_CLOCK_STM32_HAL_OUTPUT` is disabled. (:github:`121471`)
+
 Sensor
 ======
 
@@ -1049,6 +1077,11 @@ Networking
   :c:func:`zsock_poll` call takes a second entry for each listing, which can leave no entry for a
   later descriptor, and the call then fails with ``ENOMEM``.
 
+* When the underlying socket of a TLS or DTLS socket fails, :c:func:`zsock_send` and
+  :c:func:`zsock_recv` now fail with its ``errno``, for example ``ECONNRESET``, ``ENETRESET`` or
+  ``ENETDOWN``, instead of ``ECONNABORTED`` or ``EIO``. Applications that check for
+  ``ECONNABORTED`` or ``EIO`` to detect a broken connection must also handle these errors.
+
 * Network interface driver APIs are now device API classes. Out-of-tree network drivers must define
   their API instances with :c:macro:`DEVICE_API` and use the renamed structs:
 
@@ -1110,6 +1143,18 @@ Networking
 * :c:macro:`NET_REQUEST_WIFI_CONNECT_STORED` now returns the error from the last connect request
   if it fails for all stored networks, instead of ``0`` (or ``-ENOEXEC`` for static credentials).
   Update applications that call this request to handle this error.
+
+* The packet filter rules of ``npf_local_in_recv_rules``
+  (:kconfig:option:`CONFIG_NET_PKT_FILTER_LOCAL_IN_HOOK`) are now applied to received ICMPv4 and
+  ICMPv6 packets too, where they were applied to UDP and TCP packets only. A non-empty rule list
+  drops the packets that none of its rules accepts, so a list that accepts selected UDP or TCP
+  packets only now drops ICMP. This stops IPv6 from working, as neighbor discovery and MLD are
+  ICMPv6 messages. For IPv4, the device no longer answers pings, gets no answer to its own
+  pings and, with :kconfig:option:`CONFIG_NET_IPV4_PMTU_PTB`, no longer learns the path MTU
+  from Destination Unreachable messages. Add rules that accept ICMP to such a list, for example
+  with :c:macro:`NPF_ICMPV4_MATCH` and :c:macro:`NPF_ICMPV6_MATCH`, see
+  :ref:`net_pkt_filter_interface`. A :c:macro:`NPF_LOCAL_IN_MATCH` handler is now called for
+  ICMP packets as well.
 
 Ethernet
 ========

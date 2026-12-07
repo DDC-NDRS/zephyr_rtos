@@ -20,6 +20,8 @@ LOG_MODULE_DECLARE(net_coap, CONFIG_COAP_LOG_LEVEL);
 #include <zephyr/sys/fdtable.h>
 #include <zephyr/zvfs/eventfd.h>
 
+#include "coap_internal.h"
+
 #if defined(CONFIG_COAP_OSCORE)
 #include <psa/crypto.h>
 #include <zephyr/net/coap_oscore.h>
@@ -185,11 +187,19 @@ static int init_error_response_packet(struct coap_packet *response,
 	return coap_packet_init(response, buf, buf_len, COAP_VERSION_1, type, tkl, token, code, id);
 }
 
+/* Send an error response. It is protected with ctx, or sent as a plain CoAP
+ * message if ctx is NULL.
+ */
 static int send_error_response(const struct coap_service *service,
 			       const struct coap_packet *request, uint8_t code,
 			       const struct net_sockaddr *client_addr,
-			       net_socklen_t client_addr_len, uint8_t *buf, size_t buf_len)
+			       net_socklen_t client_addr_len, uint8_t *buf, size_t buf_len,
+			       struct coap_oscore_context *ctx)
 {
+	struct coap_oscore_protect_params oscore_params = {
+		.mode = (ctx != NULL) ? OSCORE_PROTECT_FORCE : OSCORE_PROTECT_SKIP,
+		.ctx = ctx,
+	};
 	struct coap_packet response;
 	int ret;
 
@@ -198,10 +208,6 @@ static int send_error_response(const struct coap_service *service,
 		return ret;
 	}
 
-	struct coap_oscore_protect_params oscore_params = {
-		.mode = OSCORE_PROTECT_SKIP,
-		.ctx = NULL,
-	};
 	return coap_service_send_internal(service, &response, client_addr, client_addr_len, NULL,
 					  &oscore_params);
 }
@@ -304,6 +310,31 @@ static int coap_service_remove_observer(const struct coap_service *service,
 	}
 
 	return 0;
+}
+
+/* RFC 7252, section 4.2: a Reset is Empty, and an Acknowledgment is Empty or
+ * carries a response. Anything else is silently ignored.
+ */
+static bool ack_or_reset_is_valid(const struct coap_packet *cpkt, uint8_t type)
+{
+	uint8_t code = coap_header_get_raw_code(cpkt);
+	uint8_t code_class = code >> 5;
+
+	if (code == COAP_CODE_EMPTY) {
+		return true;
+	}
+
+	return type == COAP_TYPE_ACK && (code_class == 2U || code_class == 4U || code_class == 5U);
+}
+
+/* Class 0 with a non-zero detail is a request, also when the method is unknown,
+ * which is answered with an error response rather than a Reset.
+ */
+static bool code_is_request(const struct coap_packet *cpkt)
+{
+	uint8_t code = coap_header_get_raw_code(cpkt);
+
+	return code != COAP_CODE_EMPTY && (code >> 5) == 0U;
 }
 
 static int coap_server_process(int sock_fd)
@@ -593,7 +624,8 @@ static int coap_server_process(int sock_fd)
 		 */
 		LOG_WRN("OSCORE request on non-OSCORE service %s, rejecting", service->name);
 		(void)send_error_response(service, &request, COAP_RESPONSE_CODE_BAD_OPTION,
-					  net_sad(&client_addr), client_addr_len, buf, sizeof(buf));
+					  net_sad(&client_addr), client_addr_len, buf, sizeof(buf),
+					  NULL);
 		ret = -ENOTSUP;
 		goto unlock;
 	}
@@ -621,7 +653,7 @@ static int coap_server_process(int sock_fd)
 				 */
 				(void)send_error_response(service, &request, error_code,
 							  net_sad(&client_addr), client_addr_len,
-							  buf, sizeof(buf));
+							  buf, sizeof(buf), NULL);
 			}
 			goto unlock;
 		}
@@ -636,6 +668,25 @@ static int coap_server_process(int sock_fd)
 		}
 
 		LOG_DBG("OSCORE request verified and decrypted");
+
+		/* The options of the inner message are only visible now. */
+		ret = coap_check_unsupported_critical_options(&request, &unsupported_opt);
+		if (ret == -ENOTSUP) {
+			LOG_WRN("Unsupported critical option %u in OSCORE request",
+				unsupported_opt);
+
+			if (coap_header_get_type(&request) == COAP_TYPE_CON) {
+				/* RFC 8613 Section 8.2: an error from processing a
+				 * verified request is sent as a protected response.
+				 */
+				(void)send_error_response(service, &request,
+							  COAP_RESPONSE_CODE_BAD_OPTION,
+							  net_sad(&client_addr), client_addr_len,
+							  buf, sizeof(buf), oscore_ctx);
+			}
+
+			goto unlock;
+		}
 
 		/* RFC 8613 Section 8.3: Track OSCORE exchanges to protect responses */
 		uint8_t token[COAP_TOKEN_MAX_LEN];
@@ -655,7 +706,7 @@ static int coap_server_process(int sock_fd)
 						service, &request,
 						COAP_RESPONSE_CODE_SERVICE_UNAVAILABLE,
 						net_sad(&client_addr), client_addr_len, buf,
-						sizeof(buf));
+						sizeof(buf), oscore_ctx);
 					ret = -ENOMEM;
 					goto unlock;
 				}
@@ -672,7 +723,8 @@ static int coap_server_process(int sock_fd)
 	} else if (service->oscore_required && !is_empty_ack_or_reset(&request)) {
 		LOG_WRN("Service requires OSCORE but request is not protected");
 		(void)send_error_response(service, &request, COAP_RESPONSE_CODE_UNAUTHORIZED,
-					  net_sad(&client_addr), client_addr_len, buf, sizeof(buf));
+					  net_sad(&client_addr), client_addr_len, buf, sizeof(buf),
+					  NULL);
 		ret = -EACCES;
 		goto unlock;
 	}
@@ -681,6 +733,13 @@ static int coap_server_process(int sock_fd)
 	type = coap_header_get_type(&request);
 
 	if (type == COAP_TYPE_ACK || type == COAP_TYPE_RESET) {
+		if (!ack_or_reset_is_valid(&request, type)) {
+			LOG_WRN("Ignoring type %d with code 0x%02x", type,
+				coap_header_get_raw_code(&request));
+			ret = -EINVAL;
+			goto unlock;
+		}
+
 		/* RFC 7252, section 4.4: matched by message ID and endpoint. */
 		pending = coap_pending_received_from(&request, net_sad(&client_addr),
 						     service->data->pending, MAX_PENDINGS);
@@ -702,6 +761,31 @@ static int coap_server_process(int sock_fd)
 
 		coap_server_free(pending->data);
 		coap_pending_clear(pending);
+		goto unlock;
+	}
+
+	/* RFC 7252, sections 4.2 and 4.3: a server only handles requests. A
+	 * Confirmable message that is Empty (a CoAP ping), carries a response or
+	 * has a code of a reserved class is rejected with a Reset, a
+	 * Non-confirmable one is ignored.
+	 */
+	if (!code_is_request(&request)) {
+		if (type == COAP_TYPE_CON) {
+			uint8_t rst_buf[COAP_FIXED_HEADER_SIZE];
+			struct coap_packet rst;
+
+			ret = coap_rst_init(&rst, &request, rst_buf, sizeof(rst_buf));
+			if (ret < 0) {
+				LOG_ERR("Failed to init RST (%d)", ret);
+				goto unlock;
+			}
+
+			ret = coap_service_send(service, &rst, net_sad(&client_addr),
+						client_addr_len, NULL);
+		} else {
+			ret = -EINVAL;
+		}
+
 		goto unlock;
 	}
 

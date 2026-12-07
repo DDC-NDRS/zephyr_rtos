@@ -497,58 +497,57 @@ void z_reschedule_irqlock(uint32_t key) {
 }
 
 #ifdef CONFIG_USE_SWITCH
-static ALWAYS_INLINE int swap_switch(unsigned int key, bool release_global_lock)
-{
-	struct k_thread *old_thread = _current;
-	struct k_thread *new_thread;
+static ALWAYS_INLINE int swap_switch(unsigned int key, bool release_global_lock) {
+    struct k_thread* old_thread = _current;
+    struct k_thread* new_thread;
 
-	old_thread->swap_retval = -EAGAIN;
+    old_thread->swap_retval = -EAGAIN;
 
-#ifdef CONFIG_SMP
-	new_thread = z_swap_next_thread();
-#else
-	new_thread = _kernel.ready_q.cache;
-#endif
+    #ifdef CONFIG_SMP
+    new_thread = z_swap_next_thread();
+    #else
+    new_thread = _kernel.ready_q.cache;
+    #endif
 
-	if (new_thread != old_thread) {
-		z_sched_usage_switch(new_thread);
-		z_smp_swap_prepare(new_thread, release_global_lock);
-		z_thread_mark_switched_out();
-		z_sched_switch_spin(new_thread);
-		z_current_thread_set(new_thread);
+    if (new_thread != old_thread) {
+        z_sched_usage_switch(new_thread);
+        z_smp_swap_prepare(new_thread, release_global_lock);
+        z_thread_mark_switched_out();
+        z_sched_switch_spin(new_thread);
+        z_current_thread_set(new_thread);
 
-		z_smp_slice_start(new_thread);
-		z_sched_spinlock_transfer_owner(new_thread);
+        z_smp_slice_start(new_thread);
+        z_sched_spinlock_transfer_owner(new_thread);
 
-		arch_cohere_stacks(old_thread, NULL, new_thread);
-		z_smp_switch_requeue(old_thread);
+        arch_cohere_stacks(old_thread, NULL, new_thread);
+        z_smp_switch_requeue(old_thread);
 
-		void *newsh = new_thread->switch_handle;
+        void *newsh = new_thread->switch_handle;
 
-		z_smp_switch_handle_clear(new_thread);
-		z_sched_spinlock_release();
-		arch_switch(newsh, &old_thread->switch_handle);
-	} else {
-		z_sched_spinlock_release();
-	}
+        z_smp_switch_handle_clear(new_thread);
+        z_sched_spinlock_release();
+        arch_switch(newsh, &old_thread->switch_handle);
+    }
+    else {
+        z_sched_spinlock_release();
+    }
 
-	if (release_global_lock) {
-		irq_unlock(key);
-	} else {
-		arch_irq_unlock(key);
-	}
+    if (release_global_lock) {
+        irq_unlock(key);
+    }
+    else {
+        arch_irq_unlock(key);
+    }
 
-	return _current->swap_retval;
+    return (_current->swap_retval);
 }
 
-int z_swap_switch(unsigned int key)
-{
-	return swap_switch(key, false);
+int z_swap_switch(unsigned int key) {
+    return swap_switch(key, false);
 }
 
-int z_swap_switch_irqlock(unsigned int key)
-{
-	return swap_switch(key, true);
+int z_swap_switch_irqlock(unsigned int key) {
+    return swap_switch(key, true);
 }
 #endif /* CONFIG_USE_SWITCH */
 
@@ -558,7 +557,21 @@ void* z_get_next_switch_handle(void* interrupted) {
 
     struct k_thread* next = _kernel.ready_q.cache;
 
-    z_sched_usage_switch(next);
+    /*
+     * Interrupt exits come here whether or not they switch threads. Only
+     * a switch ends the current thread's execution window, as it does on
+     * the z_swap() path. Otherwise the window continues, and accounting
+     * that the arch halted on interrupt entry resumes.
+     */
+    if (next != _current) {
+        z_sched_usage_switch(next);
+    }
+    else {
+        if (IS_ENABLED(CONFIG_SCHED_THREAD_USAGE)) {
+            z_sched_usage_resume();
+        }
+    }
+
     _current->switch_handle = interrupted;
     z_sched_set_current(next);
     return (next->switch_handle);

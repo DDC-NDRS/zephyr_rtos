@@ -50,6 +50,9 @@ Libraries / Subsystems
     :kconfig:option:`CONFIG_EXTRA_EXCEPTION_INFO` is enabled. The gdbstub
     coredump decoder was updated accordingly.
 
+  * RV64 RAM images can carry a :ref:`RISC-V boot Image header <riscv-boot-image>`
+    for loaders such as Xen.
+
   * xtensa: Thread-local storage can now be used on cores without a THREADPTR
     register, such as sample_controller32, by enabling
     :kconfig:option:`CONFIG_XTENSA_EMULATED_TLS`. Userspace is not supported in
@@ -81,6 +84,10 @@ Libraries / Subsystems
   * The ``bt_mcp_media_control_server_`` API controls the local media player and
     replaces the removed ``media_proxy_`` API, see the :ref:`migration guide
     <migration_4.6>`.
+  * With :kconfig:option:`CONFIG_BT_CLASSIC` the Host also runs on BR/EDR-only and
+    on LE-only Controllers, so one build serves whichever transports the
+    Controller supports. The APIs of a transport the Controller does not
+    support return ``-ENOTSUP``.
 
 * Display
 
@@ -117,10 +124,11 @@ Libraries / Subsystems
 
 * LoRaWAN
 
-  * The native backend now supports the KR920, AS923 and US915 regions
-    (:kconfig:option:`CONFIG_LORAWAN_REGION_KR920`,
+  * The native backend now supports the KR920, AS923, US915 and RU864
+    regions (:kconfig:option:`CONFIG_LORAWAN_REGION_KR920`,
     :kconfig:option:`CONFIG_LORAWAN_REGION_AS923`,
-    :kconfig:option:`CONFIG_LORAWAN_REGION_US915`).
+    :kconfig:option:`CONFIG_LORAWAN_REGION_US915`,
+    :kconfig:option:`CONFIG_LORAWAN_REGION_RU864`).
   * The LoRaWAN services restore the device class that was in use before a
     multicast class C session started, instead of always reverting to class A.
     The current class can be read with :c:func:`lorawan_get_class`.
@@ -201,6 +209,12 @@ Libraries / Subsystems
     its public address with the Binding transaction, the blocking socket client
     or the ``net stun`` shell commands.
 
+  * QUIC: an application can reset the sending part of a stream with an application error
+    code, and read the code the peer reset a stream with, through the
+    :c:enumerator:`ZSOCK_QUIC_SO_STREAM_RESET` and
+    :c:enumerator:`ZSOCK_QUIC_SO_STREAM_PEER_RESET_CODE` socket options. An application
+    protocol such as HTTP/3 ends a request or a response this way.
+
   * OCPP: the charge point can authenticate to the central system with HTTP Basic
     authentication (:kconfig:option:`CONFIG_OCPP_BASIC_AUTH`), with the credentials set in the
     new :c:struct:`ocpp_basic_auth` member of :c:struct:`ocpp_cs_info`. This is the charge
@@ -237,6 +251,14 @@ Libraries / Subsystems
     the flags of their header with :c:macro:`NPF_TCP_FLAGS_MATCH`, see
     :ref:`net_pkt_filter_interface`. A rule list can thus, for example, drop the TCP connection
     requests to all but some ports.
+
+  * The ``local_in`` packet filter rules are now applied to received ICMPv4 and ICMPv6 packets
+    as well, and can match them with :c:macro:`NPF_ICMPV4_MATCH`, :c:macro:`NPF_ICMPV6_MATCH`,
+    :c:macro:`NPF_ICMPV4_TYPE_MATCH` and :c:macro:`NPF_ICMPV6_TYPE_MATCH`, for example to drop
+    echo requests or router advertisements on an interface, see
+    :ref:`net_pkt_filter_interface` and the :ref:`migration guide <migration_4.6>`. The ICMP
+    message types are now defined in the public :zephyr_file:`include/zephyr/net/icmp.h`
+    header.
 
   * TCP can scale its window (RFC 7323) when :kconfig:option:`CONFIG_NET_TCP_WINDOW_SCALE` is
     enabled, so a connection can use send and receive windows above 64 KB. The window size
