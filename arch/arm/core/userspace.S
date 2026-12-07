@@ -428,9 +428,7 @@ valid_syscall:
 
 dispatch_syscall:
     ldr ip, =_k_syscall_table
-    lsl r6, #2
-    add ip, r6
-    ldr ip, [ip]	/* load table address */
+    ldr ip, [ip, r6, lsl #2]	/* load handler address */
 
     /* execute function from dispatch table */
     blx ip

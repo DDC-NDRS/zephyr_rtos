@@ -38,9 +38,10 @@ extern "C" {
 /* Syscall invocation macros. arm-specific machine constraints used to ensure
  * args land in the proper registers.
  *
- * Note: r6 carries the syscall call_id into the SVC. The SVC handler
- * (z_arm_do_syscall) clobbers r6 while indexing the syscall dispatch table and
- * the exception return does not restore it. r6 must therefore be declared as a
+ * Note: r6 carries the syscall call_id into the SVC. The SVC handler may
+ * change r6 (it replaces an invalid call_id, and on ARMv6-M and ARMv8-M
+ * Baseline it scales r6 to index the syscall dispatch table) and the
+ * exception return does not restore it. r6 must therefore be declared as a
  * read-write ("+r") operand, otherwise the compiler may assume it survives the
  * SVC and hoist the (loop-invariant) call_id load out of a retry loop, causing
  * subsequent iterations to issue the SVC with a corrupted call_id.
