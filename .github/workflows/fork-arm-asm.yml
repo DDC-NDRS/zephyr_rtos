@@ -1,0 +1,157 @@
+# SPDX-License-Identifier: Apache-2.0
+
+# Fork-only check for the Arm assembly series. Not for upstream.
+#
+# Runs on a push to a ci/** branch, on a GitHub-hosted runner:
+#   1. twister on the Arm QEMU targets for the tests that reach the
+#      system call and context switch paths;
+#   2. tests/benchmarks/latency_measure on the changed tree and on the
+#      base revision, compared in the job summary.
+
+name: Fork CI (Arm asm)
+
+on:
+  push:
+    branches:
+      - 'ci/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The revision the series is compared against: the commit below the
+  # six assembly commits and this CI commit. Adjust when the series changes.
+  BASE_REV: HEAD~7
+  BENCHMARK: tests/benchmarks/latency_measure
+  BENCH_PLATFORMS: -p mps2/an521/cpu0 -p mps3/corstone300/an547
+
+jobs:
+  twister:
+    name: Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: zephyr
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: 3.12
+
+      - name: Setup Zephyr project
+        uses: zephyrproject-rtos/action-zephyr-setup@cc223fe61661d8573c1cd3f95f72f90cce729ae9 # v1.0.16
+        with:
+          app-path: zephyr
+          toolchains: arm-zephyr-eabi
+          ccache-cache-key: fork-arm-asm-tests
+
+      - name: Twister
+        working-directory: zephyr
+        shell: bash
+        run: |
+          west twister \
+              -p qemu_cortex_m3 -p mps2/an385 -p mps2/an521/cpu0 \
+              -p mps3/corstone300/an547 -p qemu_cortex_r5 \
+              -T tests/kernel/mem_protect \
+              -T tests/kernel/fpu_sharing \
+              -T tests/kernel/threads \
+              -T tests/arch/arm \
+              --runtime-artifact-cleanup --force-color --inline-logs -v
+
+      - name: Upload results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: twister-tests
+          path: |
+            zephyr/twister-out/twister.json
+            zephyr/twister-out/twister.log
+          if-no-files-found: ignore
+
+  latency:
+    name: Latency before/after
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: zephyr
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: 3.12
+
+      - name: Setup Zephyr project
+        uses: zephyrproject-rtos/action-zephyr-setup@cc223fe61661d8573c1cd3f95f72f90cce729ae9 # v1.0.16
+        with:
+          app-path: zephyr
+          toolchains: arm-zephyr-eabi
+          ccache-cache-key: fork-arm-asm-latency
+
+      - name: Record the revisions to compare
+        working-directory: zephyr
+        shell: bash
+        run: |
+          echo "NEW_SHA=$(git rev-parse HEAD)" >> "${GITHUB_ENV}"
+          echo "BASE_SHA=$(git rev-parse "${BASE_REV}")" >> "${GITHUB_ENV}"
+          git log --oneline "${BASE_REV}..HEAD"
+
+      - name: Measure the change
+        working-directory: zephyr
+        continue-on-error: true
+        shell: bash
+        run: |
+          west twister -T "${BENCHMARK}" ${BENCH_PLATFORMS} \
+              --timeout-multiplier 3 --inline-logs \
+              --outdir "${GITHUB_WORKSPACE}/new-run"
+
+      # Measure the base with the same copy of the benchmark and of the
+      # comparison script, so that only the code under test differs.
+      - name: Measure the base
+        working-directory: zephyr
+        continue-on-error: true
+        shell: bash
+        run: |
+          git checkout -f "${BASE_SHA}"
+          git checkout "${NEW_SHA}" -- "${BENCHMARK}" .github/fork
+          west twister -T "${BENCHMARK}" ${BENCH_PLATFORMS} \
+              --timeout-multiplier 3 --inline-logs \
+              --outdir "${GITHUB_WORKSPACE}/base-run"
+
+      - name: Compare
+        if: ${{ !cancelled() }}
+        working-directory: zephyr
+        shell: bash
+        run: |
+          git checkout -f "${NEW_SHA}"
+          python3 .github/fork/latency_compare.py \
+              "${GITHUB_WORKSPACE}/base-run" "${GITHUB_WORKSPACE}/new-run" \
+              | tee "${GITHUB_WORKSPACE}/latency.md"
+          cat "${GITHUB_WORKSPACE}/latency.md" >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload latency data
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: latency
+          path: |
+            latency.md
+            base-run/**/handler.log
+            new-run/**/handler.log
+            base-run/twister.json
+            new-run/twister.json
+          if-no-files-found: ignore
