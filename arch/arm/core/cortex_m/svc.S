@@ -274,9 +274,12 @@ SECTION_FUNC(TEXT, z_arm_svc)
     add r1, r3
     mov ip, r1
 #elif defined(CONFIG_ARMV7_M_ARMV8_M_MAINLINE)
-    ldr ip, =_kernel
-    ldr ip, [ip, #_kernel_offset_to_current]
-    ldr ip, [ip, #_thread_offset_to_priv_stack_start] /* bottom of priv stack */
+    /* Keep the current thread in r3 until the end of the handler: r3 is
+     * not used below, and the exception return reloads it from the sf.
+     */
+    ldr r3, =_kernel
+    ldr r3, [r3, #_kernel_offset_to_current]
+    ldr ip, [r3, #_thread_offset_to_priv_stack_start] /* bottom of priv stack */
     add ip, #CONFIG_PRIVILEGED_STACK_SIZE
 #ifdef CONFIG_FPU_SHARING
     /* Assess whether svc calling thread had been using the FP registers. */
@@ -296,6 +299,7 @@ SECTION_FUNC(TEXT, z_arm_svc)
      * r0 has PSP i.e. top of user stack
      * ip has top of privilege stack
      * r8 has hardware-saved stack frame size (only in case of mainline)
+     * r3 has the current thread (only in case of mainline)
      */
     push {r2, r4-r7}
 #if defined(CONFIG_ARMV6_M_ARMV8_M_BASELINE)
@@ -430,9 +434,9 @@ SECTION_FUNC(TEXT, z_arm_svc)
     /* Bad syscalls treated as valid syscalls with ID K_SYSCALL_BAD. */
 
 .L_valid_syscall_id:
+#if defined(CONFIG_ARMV6_M_ARMV8_M_BASELINE)
     ldr r0, =_kernel
     ldr r0, [r0, #_kernel_offset_to_current]
-#if defined(CONFIG_ARMV6_M_ARMV8_M_BASELINE)
     mov ip, r2
     ldr r1, =_thread_offset_to_mode
     ldr r3, [r0, r1]
@@ -446,10 +450,11 @@ SECTION_FUNC(TEXT, z_arm_svc)
     movs r3, #1
     bics r2, r3
 #elif defined(CONFIG_ARMV7_M_ARMV8_M_MAINLINE)
-    ldr r1, [r0, #_thread_offset_to_mode]
+    /* the current thread is still in r3 */
+    ldr r1, [r3, #_thread_offset_to_mode]
     bic r1, #1
     /* Store (privileged) mode in thread's mode state variable */
-    str r1, [r0, #_thread_offset_to_mode]
+    str r1, [r3, #_thread_offset_to_mode]
     dsb
     /* set mode to privileged, r2 still contains value from CONTROL */
     bic r2, #1
@@ -463,10 +468,11 @@ SECTION_FUNC(TEXT, z_arm_svc)
     isb
 
 #if defined(CONFIG_BUILTIN_STACK_GUARD)
-    /* Set stack pointer limit (needed in privileged mode) */
-    ldr ip, =_kernel
-    ldr ip, [ip, #_kernel_offset_to_current]
-    ldr ip, [ip, #_thread_offset_to_priv_stack_start]    /* priv stack ptr */
+    /* Set stack pointer limit (needed in privileged mode).
+     * As before, this only assembles for Mainline, where the current
+     * thread is still in r3.
+     */
+    ldr ip, [r3, #_thread_offset_to_priv_stack_start]    /* priv stack ptr */
     msr PSPLIM, ip
 #endif
 
