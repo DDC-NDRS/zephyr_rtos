@@ -770,7 +770,7 @@ static bool port_in_use_sockaddr(uint16_t proto, uint16_t port,
     };
     const struct net_sockaddr_in6 any6 = {
         .sin6_family = NET_AF_INET6,
-        .sin6_addr = in6addr_any,
+        .sin6_addr = net_in6addr_any,
     };
     const struct net_sockaddr *anyp =
         (addr->sa_family == NET_AF_INET)
