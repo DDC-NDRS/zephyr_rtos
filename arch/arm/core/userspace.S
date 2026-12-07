@@ -435,6 +435,13 @@ dispatch_syscall:
 
     /* restore LR */
     ldr lr, [sp,#16]
+
+    /* Keep the current thread in r1 for the exit path. The handler has
+     * returned its value in r0; r1-r3 are free, because they are zeroed
+     * before the return to user mode.
+     */
+    ldr r1, =_kernel
+    ldr r1, [r1, #_kernel_offset_to_current]
 #endif
 
     LOCK(ip)
@@ -467,10 +474,8 @@ dispatch_syscall:
     isb
 #endif
 
-    /* Set PSPLIM to guard the thread's user stack. */
-    ldr r3, =_kernel
-    ldr r3, [r3, #_kernel_offset_to_current]
-    ldr r3, [r3, #_thread_offset_to_stack_info_start]    /* stack_info.start */
+    /* Set PSPLIM to guard the thread's user stack (current thread in r1). */
+    ldr r3, [r1, #_thread_offset_to_stack_info_start]    /* stack_info.start */
     msr PSPLIM, r3
 #endif
 
@@ -495,8 +500,8 @@ dispatch_syscall:
     isb
 #endif
 
-    push {r0, r1}
 #if defined(CONFIG_ARMV6_M_ARMV8_M_BASELINE)
+    push {r0, r1}
     push {r2, r3}
     ldr r0, =_kernel
     ldr r0, [r0, #_kernel_offset_to_current]
@@ -515,12 +520,13 @@ dispatch_syscall:
     pop {r2, r3}
 #elif defined(CONFIG_ARMV7_M_ARMV8_M_MAINLINE) \
     || defined(CONFIG_CPU_AARCH32_CORTEX_R)
-    ldr r0, =_kernel
-    ldr r0, [r0, #_kernel_offset_to_current]
-    ldr r1, [r0, #_thread_offset_to_mode]
-    orrs r1, r1, #1
+    /* The current thread is still in r1. Only r2 is used as scratch, so
+     * the return value in r0 does not have to be saved on the stack.
+     */
+    ldr r2, [r1, #_thread_offset_to_mode]
+    orrs r2, r2, #1
     /* Store (unprivileged) mode in thread's mode state variable */
-    str r1, [r0, #_thread_offset_to_mode]
+    str r2, [r1, #_thread_offset_to_mode]
     dsb
 
 #if defined(CONFIG_ARMV7_M_ARMV8_M_MAINLINE)
@@ -529,12 +535,12 @@ dispatch_syscall:
     orrs ip, ip, #1
 
     /* drop lock immediately before setting CONTROL, see comments in arm-m-switch.c */
-    UNLOCK(r0)
+    UNLOCK(r2)
 z_syscall_exit_race1:
     msr CONTROL, ip
 z_syscall_exit_race2:
 #else
-    UNLOCK(r0)
+    UNLOCK(r2)
 #endif
 #endif
 
@@ -543,9 +549,10 @@ z_syscall_exit_race2:
      * instructions with the previous privilege.
      */
     isb
-    pop {r0, r1}
 
 #if defined(CONFIG_ARMV6_M_ARMV8_M_BASELINE)
+    pop {r0, r1}
+
   /* Zero out volatile (caller-saved) registers so as to not leak state from
    * kernel mode. The C calling convention for the syscall handler will
    * restore the others to original values.
@@ -584,8 +591,7 @@ z_syscall_exit_race2:
      * return back to original function that called SVC, add 1 to force thumb
      * mode
      */
-    mov ip, r8
-    orrs ip, ip, #1
+    orr ip, r8, #1
 #elif defined(CONFIG_CPU_AARCH32_CORTEX_R)
     /*
      * Restore user stack pointer.  Interrupts stay masked until the switch
