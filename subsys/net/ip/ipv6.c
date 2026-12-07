@@ -377,8 +377,8 @@ static inline int ipv6_handle_ext_hdr_options(struct net_pkt* pkt,
      */
     offset = net_pkt_get_current_offset(pkt) - 2;
 
-    /* Add instead of subtracting (pkt_len - offset): offset can exceed pkt_len,
-     * and the unsigned subtraction would wrap and skip this check.
+    /* offset can exceed pkt_len in a corrupted packet. Compare the sum, which
+     * cannot overflow: exthdr_len is at most 2048 and offset at most 65535.
      */
     if ((exthdr_len + offset) > pkt_len) {
         NET_DBG("Corrupted packet, extension header %d too long "

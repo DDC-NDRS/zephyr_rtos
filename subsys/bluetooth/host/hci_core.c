@@ -227,6 +227,40 @@ static struct cmd_data cmd_data[BT_BUF_CMD_TX_COUNT];
 #define cmd(buf) (&cmd_data[net_buf_id(buf)])
 #define acl(buf) ((struct bt_conn_rx *)net_buf_user_data(buf))
 
+#if !defined(_MSC_VER) /* #CUSTOM@NDRS */
+/* The *_SZ constants used below stand in for sizeof() of the fixed part of each struct */
+BUILD_ASSERT(BT_HCI_CP_CONFIGURE_DATA_PATH_SZ == sizeof(struct bt_hci_cp_configure_data_path));
+BUILD_ASSERT(BT_HCI_CP_HOST_NUM_COMPLETED_PACKETS_SZ ==
+	     sizeof(struct bt_hci_cp_host_num_completed_packets));
+BUILD_ASSERT(BT_HCI_CP_LE_EXT_CREATE_CONN_SZ == sizeof(struct bt_hci_cp_le_ext_create_conn));
+BUILD_ASSERT(BT_HCI_CP_LE_EXT_CREATE_CONN_V2_SZ == sizeof(struct bt_hci_cp_le_ext_create_conn_v2));
+BUILD_ASSERT(BT_HCI_EVT_LE_ADVERTISING_REPORT_SZ ==
+	     sizeof(struct bt_hci_evt_le_advertising_report));
+BUILD_ASSERT(BT_HCI_EVT_LE_BIG_COMPLETE_SZ == sizeof(struct bt_hci_evt_le_big_complete));
+BUILD_ASSERT(BT_HCI_EVT_LE_BIG_SYNC_ESTABLISHED_SZ ==
+	     sizeof(struct bt_hci_evt_le_big_sync_established));
+BUILD_ASSERT(BT_HCI_EVT_LE_CONNECTIONLESS_IQ_REPORT_SZ ==
+	     sizeof(struct bt_hci_evt_le_connectionless_iq_report));
+BUILD_ASSERT(BT_HCI_EVT_LE_CONNECTION_IQ_REPORT_SZ ==
+	     sizeof(struct bt_hci_evt_le_connection_iq_report));
+BUILD_ASSERT(BT_HCI_EVT_LE_CS_SUBEVENT_RESULT_CONTINUE_SZ ==
+	     sizeof(struct bt_hci_evt_le_cs_subevent_result_continue));
+BUILD_ASSERT(BT_HCI_EVT_LE_CS_SUBEVENT_RESULT_SZ ==
+	     sizeof(struct bt_hci_evt_le_cs_subevent_result));
+BUILD_ASSERT(BT_HCI_EVT_LE_DIRECT_ADV_REPORT_SZ == sizeof(struct bt_hci_evt_le_direct_adv_report));
+BUILD_ASSERT(BT_HCI_EVT_LE_EXT_ADVERTISING_REPORT_SZ ==
+	     sizeof(struct bt_hci_evt_le_ext_advertising_report));
+BUILD_ASSERT(BT_HCI_EVT_LE_META_EVENT_SZ == sizeof(struct bt_hci_evt_le_meta_event));
+BUILD_ASSERT(BT_HCI_EVT_LE_PER_ADVERTISING_REPORT_SZ ==
+	     sizeof(struct bt_hci_evt_le_per_advertising_report));
+BUILD_ASSERT(BT_HCI_EVT_LE_PER_ADVERTISING_REPORT_V2_SZ ==
+	     sizeof(struct bt_hci_evt_le_per_advertising_report_v2));
+BUILD_ASSERT(BT_HCI_EVT_LE_PER_ADV_RESPONSE_REPORT_SZ ==
+	     sizeof(struct bt_hci_evt_le_per_adv_response_report));
+BUILD_ASSERT(BT_HCI_EVT_NUM_COMPLETED_PACKETS_SZ ==
+	     sizeof(struct bt_hci_evt_num_completed_packets));
+#endif
+
 #if !defined(CONFIG_BT_USER_CONN_PARAM_REJECTED) && defined(_MSC_VER) /* #CUSTOM@NDRS */
 void bt_conn_notify_le_param_rejected(struct bt_conn *conn, uint8_t hci_err)
 {
