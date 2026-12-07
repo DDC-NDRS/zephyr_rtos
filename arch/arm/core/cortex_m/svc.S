@@ -316,7 +316,6 @@ SECTION_FUNC(TEXT, z_arm_svc)
     /* Calculate original pre-svc user sp which is psp + sf size (+4B if pad bit was set) */
     adds r2, #_EXC_HW_SAVED_BASIC_SF_SIZE
     mov  r3, ip
-    str r2,[r3, #0]
 
     /* Store the pre-SVC user SP at the offset expected by z_arm_do_syscall,
      * as detailed in the table above.
@@ -359,7 +358,6 @@ SECTION_FUNC(TEXT, z_arm_svc)
     /* Calculate original pre-svc user sp with pad */
     add  r2, #4
 .L_no_padding:
-    str r2,[ip, #0]
     /* Store the pre-SVC user SP at the offset expected by z_arm_do_syscall,
      * as detailed in the table above.
      */
