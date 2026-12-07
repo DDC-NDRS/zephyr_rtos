@@ -297,8 +297,7 @@ SECTION_FUNC(TEXT, z_arm_svc)
      * ip has top of privilege stack
      * r8 has hardware-saved stack frame size (only in case of mainline)
      */
-    push {r4-r7}
-    push {r2}
+    push {r2, r4-r7}
 #if defined(CONFIG_ARMV6_M_ARMV8_M_BASELINE)
     mov  r2, r0 /* safe to use r2 since it is saved on MSP */
 
@@ -404,8 +403,7 @@ SECTION_FUNC(TEXT, z_arm_svc)
 #endif
 
 #endif
-    pop {r2} /* restore CONTROL value */
-    pop {r4-r7}
+    pop {r2, r4-r7} /* r2: restore CONTROL value */
 
     /* Point PSP to privilege stack,
      * note that r0 still has the old PSP
