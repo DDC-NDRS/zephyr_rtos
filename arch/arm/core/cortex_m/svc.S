@@ -348,10 +348,10 @@ SECTION_FUNC(TEXT, z_arm_svc)
     mov r8, r1
 
 #elif defined(CONFIG_ARMV7_M_ARMV8_M_MAINLINE)
-    mov  r2, r0 /* safe to use r2 since it is saved on MSP */
-
-    /* Calculate original pre-svc user sp without pad which is psp + sf size */
-    add r2, r8
+    /* Calculate original pre-svc user sp without pad which is psp + sf size.
+     * It is safe to use r2 since it is saved on MSP.
+     */
+    add r2, r0, r8
 
     /* Also, check for padding in the sf */
     ldr  r1, [r0, #_EXC_HW_SAVED_BASIC_SF_XPSR_OFFSET] /* grab xPSR from sf which has the pad bit */
@@ -367,26 +367,23 @@ SECTION_FUNC(TEXT, z_arm_svc)
     str r2,[ip, r8]
     str r1,[ip, #_EXC_HW_SAVED_BASIC_SF_XPSR_OFFSET] /* priv sf get user sf xPSR with bit9 reset */
 
-    /* r0-r3, r12, LR from user stack sf are copied to sf of priv stack */
-    mov r1, r0
-    mov r2, ip
-    ldmia r1!, {r4-r7}
-    stmia r2!, {r4-r7}
-    ldmia r1!, {r4-r5}
-    stmia r2!, {r4-r5}
+    /* r0-r3, r12, LR from user stack sf are copied to sf of priv stack.
+     * r1 and r2 were stored above, so they can carry two of the six words.
+     */
+    ldmia r0, {r1, r2, r4-r7}
+    stmia ip, {r1, r2, r4-r7}
 
     /* Store the svc return address at the offset expected by z_arm_do_syscall,
-     * as detailed in the table above.
+     * as detailed in the table above (r7 has the LR from the user stack sf).
      */
     add r8, #4
-    str r5, [ip, r8]
+    str r7, [ip, r8]
 
     ldr r1, =z_arm_do_syscall
     str r1, [ip, #_EXC_HW_SAVED_BASIC_SF_RETADDR_OFFSET] /* Execution return to z_arm_do_syscall */
-    ldr r1, [r0, #_EXC_HW_SAVED_BASIC_SF_RETADDR_OFFSET] /* grab address of PC from stack frame */
     /* Store the svc return address (i.e. next instr to svc) in r8 as expected by z_arm_do_syscall.
      */
-    mov r8, r1
+    ldr r8, [r0, #_EXC_HW_SAVED_BASIC_SF_RETADDR_OFFSET] /* grab address of PC from stack frame */
 
     /* basic stack frame is copied at this point to privilege stack,
      * now time to copy the fp context
