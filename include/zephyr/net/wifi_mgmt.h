@@ -1193,13 +1193,13 @@ struct wifi_iface_status {
     /** MFP options, see enum wifi_mfp_options */
     enum wifi_mfp_options mfp;
 
-    /** RSSI */
+    /** RSSI (in dBm) */
     int rssi;
 
-    /** DTIM period */
+    /** DTIM period (in beacon intervals) */
     unsigned char dtim_period;
 
-    /** Beacon interval */
+    /** Beacon interval (in TUs, 1 TU = 1024 us) */
     unsigned short beacon_interval;
 
     /** is TWT capable? */

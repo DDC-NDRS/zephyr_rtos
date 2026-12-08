@@ -88,6 +88,9 @@ Libraries / Subsystems
     on LE-only Controllers, so one build serves whichever transports the
     Controller supports. The APIs of a transport the Controller does not
     support return ``-ENOTSUP``.
+  * GATT over BR/EDR (:kconfig:option:`CONFIG_BT_ATT_BR`): the GATT client and
+    server work on BR/EDR connections, over an ATT bearer on the ATT PSM. See
+    :ref:`bt_gatt_over_br`.
 
 * Display
 
@@ -109,6 +112,13 @@ Libraries / Subsystems
   * The requested tCAS (clock after START) is configurable through
     :c:member:`i3c_config_controller.tcas_ps` and the ``tcas-ps`` controller
     Devicetree property.
+
+* Interrupts
+
+  * :kconfig:option:`CONFIG_MAX_IRQ_PER_2ND_LEVEL_AGGREGATOR` and
+    :kconfig:option:`CONFIG_MAX_IRQ_PER_3RD_LEVEL_AGGREGATOR` size the 2nd and 3rd level
+    aggregator windows in the software ISR table independently. Both default to
+    :kconfig:option:`CONFIG_MAX_IRQ_PER_AGGREGATOR`.
 
 * Libc
 
@@ -214,6 +224,12 @@ Libraries / Subsystems
     :c:enumerator:`ZSOCK_QUIC_SO_STREAM_RESET` and
     :c:enumerator:`ZSOCK_QUIC_SO_STREAM_PEER_RESET_CODE` socket options. An application
     protocol such as HTTP/3 ends a request or a response this way.
+
+  * New :ref:`multiprotocol HTTP client <http_client_multiprotocol_interface>`
+    (:kconfig:option:`CONFIG_HTTP_CLIENT_MULTIPROTOCOL`), a client API meant to
+    cover HTTP/1.1, HTTP/2 and HTTP/3 over pluggable transports, with any number
+    of requests per connection in a synchronous or an asynchronous mode. HTTP/2
+    over TCP and TLS is supported in this release.
 
   * OCPP: the charge point can authenticate to the central system with HTTP Basic
     authentication (:kconfig:option:`CONFIG_OCPP_BASIC_AUTH`), with the credentials set in the
