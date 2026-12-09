@@ -53,6 +53,10 @@ Libraries / Subsystems
   * RV64 RAM images can carry a :ref:`RISC-V boot Image header <riscv-boot-image>`
     for loaders such as Xen.
 
+  * RISC-V supervisor-mode software can query the active SBI provider for
+    its version and supported extensions, including when using Zephyr's
+    built-in machine-mode runtime.
+
   * xtensa: Thread-local storage can now be used on cores without a THREADPTR
     register, such as sample_controller32, by enabling
     :kconfig:option:`CONFIG_XTENSA_EMULATED_TLS`. Userspace is not supported in
@@ -136,11 +140,12 @@ Libraries / Subsystems
 
 * LoRaWAN
 
-  * The native backend now supports the KR920, AS923, US915 and RU864
+  * The native backend now supports the KR920, AS923, US915, RU864 and AU915
     regions (:kconfig:option:`CONFIG_LORAWAN_REGION_KR920`,
     :kconfig:option:`CONFIG_LORAWAN_REGION_AS923`,
     :kconfig:option:`CONFIG_LORAWAN_REGION_US915`,
-    :kconfig:option:`CONFIG_LORAWAN_REGION_RU864`).
+    :kconfig:option:`CONFIG_LORAWAN_REGION_RU864`,
+    :kconfig:option:`CONFIG_LORAWAN_REGION_AU915`).
   * The LoRaWAN services restore the device class that was in use before a
     multicast class C session started, instead of always reverting to class A.
     The current class can be read with :c:func:`lorawan_get_class`.
@@ -191,6 +196,9 @@ Libraries / Subsystems
   * :c:func:`net_url_parse` splits a URL into its components without copying, with helpers
     to copy a component or the HTTP request target into a buffer and to compare the scheme.
     See :ref:`net_url_interface`.
+  * :c:func:`net_sockaddr_copy` copies an IPv4 or IPv6 socket address into a
+    :c:struct:`net_sockaddr_storage`, reading only as many bytes of the source as its
+    family defines.
   * Threads can block until the network is ready with :c:func:`conn_mgr_wait_ready`,
     instead of tracking connection manager events, see :ref:`conn_mgr_monitoring_waiting`.
     With a ``last_seen`` value, it also paces retries after a failed connection attempt.
@@ -263,20 +271,24 @@ Libraries / Subsystems
       :c:enumerator:`ETHERNET_HW_STP_PORT_STATE` capability and takes the port state and FDB
       flushes from the protocol.
 
-  * The ``local_in`` packet filter rules can match UDP and TCP packets by source or destination
-    port with :c:macro:`NPF_UDP_SRC_PORT_MATCH`, :c:macro:`NPF_UDP_DST_PORT_MATCH`,
-    :c:macro:`NPF_TCP_SRC_PORT_MATCH` and :c:macro:`NPF_TCP_DST_PORT_MATCH`, and TCP segments by
-    the flags of their header with :c:macro:`NPF_TCP_FLAGS_MATCH`, see
-    :ref:`net_pkt_filter_interface`. A rule list can thus, for example, drop the TCP connection
-    requests to all but some ports.
+  * Packet filter
 
-  * The ``local_in`` packet filter rules are now applied to received ICMPv4 and ICMPv6 packets
-    as well, and can match them with :c:macro:`NPF_ICMPV4_MATCH`, :c:macro:`NPF_ICMPV6_MATCH`,
-    :c:macro:`NPF_ICMPV4_TYPE_MATCH` and :c:macro:`NPF_ICMPV6_TYPE_MATCH`, for example to drop
-    echo requests or router advertisements on an interface, see
-    :ref:`net_pkt_filter_interface` and the :ref:`migration guide <migration_4.6>`. The ICMP
-    message types are now defined in the public :zephyr_file:`include/zephyr/net/icmp.h`
-    header.
+    * The ``local_in`` rules can match UDP and TCP packets by source or destination port with
+      :c:macro:`NPF_UDP_SRC_PORT_MATCH`, :c:macro:`NPF_UDP_DST_PORT_MATCH`,
+      :c:macro:`NPF_TCP_SRC_PORT_MATCH` and :c:macro:`NPF_TCP_DST_PORT_MATCH`, and TCP segments
+      by the flags of their header with :c:macro:`NPF_TCP_FLAGS_MATCH`. A rule list can thus,
+      for example, drop the TCP connection requests to all but some ports.
+    * The ``local_in`` rules are now applied to received ICMPv4, ICMPv6 and IGMP packets as
+      well, see the :ref:`migration guide <migration_4.6>`. They can match them with
+      :c:macro:`NPF_ICMPV4_MATCH`, :c:macro:`NPF_ICMPV6_MATCH`,
+      :c:macro:`NPF_ICMPV4_TYPE_MATCH`, :c:macro:`NPF_ICMPV6_TYPE_MATCH` and
+      :c:macro:`NPF_IGMP_MATCH`, for example to drop echo requests or router advertisements on
+      an interface.
+
+    See :ref:`net_pkt_filter_interface`.
+
+  * The ICMP message types are now defined in the public
+    :zephyr_file:`include/zephyr/net/icmp.h` header.
 
   * TCP can scale its window (RFC 7323) when :kconfig:option:`CONFIG_NET_TCP_WINDOW_SCALE` is
     enabled, so a connection can use send and receive windows above 64 KB. The window size

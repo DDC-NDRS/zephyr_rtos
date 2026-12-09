@@ -36,7 +36,7 @@
 #define AIROC_WIFI_SDIO_DAT2_HOLD
 #endif
 
-#if DT_PROP(DT_DRV_INST(0), spi_data_irq_shared)
+#if DT_PROP_OR(DT_DRV_INST(0), spi_data_irq_shared, 0)
 #define SPI_DATA_IRQ_SHARED
 #include <zephyr/drivers/pinctrl.h>
 

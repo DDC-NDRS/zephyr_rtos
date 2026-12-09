@@ -435,10 +435,9 @@ static whd_result_t airoc_wifi_host_buffer_get(whd_buffer_t* buffer, whd_buffer_
         net_buf_unref(buf);
         return (WHD_BUFFER_ALLOC_FAIL);
     }
-    *buffer = buf;
 
-    /* Set buffer size */
-    (void) airoc_wifi_buffer_set_size(*buffer, size);
+    buf->len = size;
+    *buffer  = buf;
 
     return (WHD_SUCCESS);
 }
@@ -458,13 +457,17 @@ static uint8_t* airoc_wifi_buffer_get_current_piece_data_pointer(whd_buffer_t bu
 static uint16_t airoc_wifi_buffer_get_current_piece_size(whd_buffer_t buffer) {
     struct net_buf* buf = (struct net_buf*)buffer;
 
-    return (uint16_t)buf->size;
+    return (uint16_t)buf->len;
 }
 
 static whd_result_t airoc_wifi_buffer_set_size(whd_buffer_t buffer, unsigned short size) {
     struct net_buf* buf = (struct net_buf*)buffer;
 
-    buf->size = size;
+    if (size > (buf->len + net_buf_tailroom(buf))) {
+        return (WHD_BUFFER_SIZE_SET_ERROR);
+    }
+
+    buf->len = size;
 
     return (WHD_SUCCESS);
 }
@@ -474,12 +477,21 @@ static whd_result_t airoc_wifi_buffer_add_remove_at_front(whd_buffer_t* buffer,
     struct net_buf* buf = (struct net_buf*)*buffer;
 
     if (add_remove_amount > 0) {
-        buf->len = buf->size;
+        if ((uint32_t)add_remove_amount > buf->len) {
+            return (WHD_BUFFER_POINTER_MOVE_ERROR);
+        }
         (void) net_buf_pull(buf, add_remove_amount);
     }
+    else if (add_remove_amount < 0) {
+        uint32_t amount = (uint32_t)-(int64_t)add_remove_amount;
+
+        if (amount > net_buf_headroom(buf)) {
+            return (WHD_BUFFER_POINTER_MOVE_ERROR);
+        }
+        (void) net_buf_push(buf, amount);
+    }
     else {
-        (void) net_buf_push(buf, -add_remove_amount);
-        buf->len = buf->size;
+        /* pass */
     }
 
     return (WHD_SUCCESS);
@@ -490,6 +502,10 @@ static int airoc_mgmt_send(struct device const* dev, struct net_pkt* pkt) {
     whd_result_t result;
     size_t pkt_len = net_pkt_get_len(pkt);
     struct net_buf* buf = NULL;
+
+    if (pkt_len > sizeof(data->frame_buf)) {
+        return (-EMSGSIZE);
+    }
 
     /* Read the packet payload */
     if (net_pkt_read(pkt, data->frame_buf, pkt_len) < 0) {
@@ -504,20 +520,16 @@ static int airoc_mgmt_send(struct device const* dev, struct net_pkt* pkt) {
         return (-EIO);
     }
 
-    /* Reserve the buffer Headroom for WHD Data header */
-    net_buf_reserve(buf, sizeof(data_header_t));
+    /* WHD prepends its private header when sending the Ethernet frame. */
+    (void) net_buf_pull(buf, sizeof(data_header_t));
 
     /* Copy the buffer to network Buffer pointer */
     (void) memcpy(buf->data, data->frame_buf, pkt_len);
 
-    /* Call WHD API to send out the Packet */
+    /* WHD owns the buffer, including when its transmit queue is full. */
     result = whd_network_send_ethernet_data(airoc_if, (void*)buf);
     if (result != WHD_SUCCESS) {
         LOG_ERR("whd_network_send_ethernet_data failed");
-        /* WHD does not consume the buffer on a synchronous failure, so
-         * release it here to avoid leaking it from the TX pool.
-         */
-        airoc_wifi_buffer_release((whd_buffer_t)buf, WHD_NETWORK_TX);
         #if defined(CONFIG_NET_STATISTICS_WIFI)
         data->stats.errors.tx++;
         #endif
@@ -1380,17 +1392,6 @@ static int airoc_init(struct device const* dev) {
     int ret;
     whd_result_t result;
 
-    tid = k_thread_create(&airoc_wifi_event_thread,
-                          airoc_wifi_event_stack, CONFIG_AIROC_WIFI_EVENT_TASK_STACK_SIZE,
-                          (k_thread_entry_t)airoc_event_task, NULL, NULL, NULL,
-                          CONFIG_AIROC_WIFI_EVENT_TASK_PRIO, K_INHERIT_PERMS, K_NO_WAIT);
-    if (tid == NULL) {
-        LOG_ERR("ERROR spawning tx thread");
-        return (-EAGAIN);
-    }
-    k_thread_name_set(tid, "airoc_event");                      // AIROC_WIFI_STA_SEQ00
-                                                                // (device init, before main(): event thread)
-
     // AIROC_WIFI_STA_SEQ01 (bring the module up: power, SDIO, WHD)
     ret = airoc_wifi_init_primary(dev, &airoc_sta_if, &airoc_wifi_netif_if_default, &airoc_wifi_buffer_if_default);
     if (ret != 0) {
@@ -1403,19 +1404,20 @@ static int airoc_init(struct device const* dev) {
                                               &sta_event_handler_index);
     if (result != WHD_SUCCESS) {
         LOG_ERR("whd_management_set_event_handler failed ret = %d \r\n", result);
-        return (-EAGAIN);
+        ret = -EAGAIN;
+        goto fail;
     }
 
     ret = k_sem_init(&data->sema_common, 1, 1);
     if (ret != 0) {
         LOG_ERR("k_sem_init(sema_common) failure");
-        return (ret);
+        goto fail;
     }
 
     ret = k_sem_init(&data->sema_scan, 0, 1);
     if (ret != 0) {
         LOG_ERR("k_sem_init(sema_scan) failure");
-        return (ret);
+        goto fail;
     }
 
     #ifdef CONFIG_WIFI_NM_WPA_SUPPLICANT
@@ -1436,11 +1438,31 @@ static int airoc_init(struct device const* dev) {
         }
 
         LOG_ERR("assoc_info allocation memory failure");
-        return (-ENOMEM);
+        ret = -ENOMEM;
+        goto fail;
     }
     #endif
 
+    /* Start the event thread only once WHD, semaphores and buffers are ready */
+    tid = k_thread_create(&airoc_wifi_event_thread,
+                          airoc_wifi_event_stack, CONFIG_AIROC_WIFI_EVENT_TASK_STACK_SIZE,
+                          (k_thread_entry_t)airoc_event_task, NULL, NULL, NULL,
+                          CONFIG_AIROC_WIFI_EVENT_TASK_PRIO, K_INHERIT_PERMS, K_NO_WAIT);
+    if (tid == NULL) {
+        LOG_ERR("ERROR spawning tx thread");
+        ret = -EAGAIN;
+        goto fail;
+    }
+    k_thread_name_set(tid, "airoc_event");                      // AIROC_WIFI_STA_SEQ00
+                                                                // (device init, before main(): event thread)
+
     return (0);
+
+fail :
+    airoc_sta_if = NULL;
+    airoc_if     = NULL;
+
+    return (ret);
 }
 
 #ifdef CONFIG_WIFI_NM_WPA_SUPPLICANT
@@ -1638,7 +1660,7 @@ int airoc_wifi_wpa_supp_get_scan_results2(void* if_priv) {
         whd_mem_malloc(sizeof(struct wpa_scan_res) + data->scan_result.ie_len);
 
     if (r == NULL) {
-        LOG_ERR("%s: allocation failed, size=%u", __func__, sizeof(struct wpa_scan_res));
+        LOG_ERR("%s: allocation failed, size=%zu", __func__, sizeof(struct wpa_scan_res));
         return (-ENOMEM);
     }
     memset(r, 0, sizeof(struct wpa_scan_res) + data->scan_result.ie_len);
@@ -1693,7 +1715,7 @@ int airoc_wifi_wpa_supp_set_key(void* if_priv, unsigned char const* ifname, enum
 
         wsec_key.len = sys_cpu_to_le32(key_len);
         if (wsec_key.len > sizeof(wsec_key.data)) {
-            LOG_ERR("Invalid key length %d", key_len);
+            LOG_ERR("Invalid key length %zu", key_len);
             return (-EAGAIN);
         }
         memcpy(wsec_key.data, key, wsec_key.len);
@@ -2196,7 +2218,7 @@ static int whd_connect(struct airoc_wifi_data* data, struct wpa_driver_associate
 
     ssid_params = (wlc_ssid_t*)whd_mem_malloc(sizeof(wlc_ssid_t));
     if (ssid_params == NULL) {
-        LOG_ERR("%s: allocation failed, size=%u", __func__, sizeof(wlc_ssid_t));
+        LOG_ERR("%s: allocation failed, size=%zu", __func__, sizeof(wlc_ssid_t));
         return WHD_MALLOC_FAILURE;
     }
 
@@ -2711,13 +2733,13 @@ static DEVICE_API(wifi_native, airoc_api) = {
 #ifndef CONFIG_WIFI_NM_WPA_SUPPLICANT
 NET_DEVICE_DT_INST_DEFINE(0, airoc_init, NULL, &airoc_wifi_data, &airoc_wifi_config,
                           CONFIG_WIFI_INIT_PRIORITY, &airoc_api, ETHERNET_L2,
-                          NET_L2_GET_CTX_TYPE(ETHERNET_L2), WHD_LINK_MTU);
+                          NET_L2_GET_CTX_TYPE(ETHERNET_L2), NET_ETH_MTU);
 
 CONNECTIVITY_WIFI_MGMT_BIND(Z_DEVICE_DT_DEV_ID(DT_DRV_INST(0)));
 #else
 NET_DEVICE_INIT_INSTANCE(airoc_wifi_sta, "wlan0", 0, airoc_init, NULL, &airoc_wifi_data,
                          &airoc_wifi_config, CONFIG_WIFI_INIT_PRIORITY, &airoc_api, ETHERNET_L2,
-                         NET_L2_GET_CTX_TYPE(ETHERNET_L2), WHD_LINK_MTU)
+                         NET_L2_GET_CTX_TYPE(ETHERNET_L2), NET_ETH_MTU)
 
 CONNECTIVITY_WIFI_MGMT_BIND(airoc_wifi_sta);
 #endif
