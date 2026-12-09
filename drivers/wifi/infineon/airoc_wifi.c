@@ -1512,7 +1512,7 @@ int airoc_wifi_wpa_supp_get_capa(void* if_priv, struct wpa_driver_capa* capa) {
     capa->flags2 |= WPA_DRIVER_FLAGS2_AP_SME;
     #endif
 
-    return (WHD_SUCCESS);
+    return (0);
 }
 
 int airoc_wifi_wpa_supp_get_conn_info(void* if_priv, struct wpa_conn_info* info) {
@@ -2166,7 +2166,8 @@ static int whd_connect(struct airoc_wifi_data* data, struct wpa_driver_associate
     }
 
     if (data->is_sta_connected) {
-        return (-EIO);
+        /* Same AP: nothing to do */
+        return (0);
     }
 
     memcpy(data->ssid.value, params->ssid, params->ssid_len);
@@ -2219,7 +2220,7 @@ static int whd_connect(struct airoc_wifi_data* data, struct wpa_driver_associate
     ssid_params = (wlc_ssid_t*)whd_mem_malloc(sizeof(wlc_ssid_t));
     if (ssid_params == NULL) {
         LOG_ERR("%s: allocation failed, size=%zu", __func__, sizeof(wlc_ssid_t));
-        return WHD_MALLOC_FAILURE;
+        return (-ENOMEM);
     }
 
     whd_mem_memset(ssid_params, 0, sizeof(wlc_ssid_t));
@@ -2229,11 +2230,12 @@ static int whd_connect(struct airoc_wifi_data* data, struct wpa_driver_associate
 
     result = whd_wifi_set_ioctl_buffer(airoc_sta_if, WLC_SET_SSID, ssid_params,
                                        sizeof(wlc_ssid_t));
+    whd_mem_free(ssid_params);
+
     if (result != WHD_SUCCESS) {
         LOG_ERR("Failed to trigger join ret: %d", result);
+        return (-EIO);
     }
-
-    whd_mem_free(ssid_params);
 
     return (0);
 }
@@ -2276,13 +2278,19 @@ int airoc_wifi_wpa_supp_associate(void* priv, struct wpa_driver_associate_params
 
         memcpy(if_ctx->ssid, params->ssid, params->ssid_len);
         if_ctx->ssid_len = params->ssid_len;
-        result = whd_connect(data, params);
+        ret = whd_connect(data, params);
+        if (ret != 0) {
+            whd_mem_memset(data->bssid, 0, ETH_ALEN);
+            LOG_ERR("whd_connect() failed, ret: %d", ret);
+        }
+
+        return (ret);
     }
 
 exit :
     if (result != WHD_SUCCESS) {
         whd_mem_memset(data->bssid, 0, ETH_ALEN);
-        LOG_ERR("whd_connect() failed, ret: %d", result);
+        LOG_ERR("associate failed, ret: %d", result);
         ret = -EIO;
     }
     else {
