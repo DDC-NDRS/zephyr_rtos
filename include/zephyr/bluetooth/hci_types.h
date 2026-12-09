@@ -11,8 +11,10 @@
 
 /*
  * #CUSTOM@NDRS AUDIT-OK(msvc-tdd, file): _MSC_VER blocks (BT_ZERO_LEN_ARRAY, #pragma pack,
- * ESHUTDOWN) exist so this header compiles for host TDD. Use the *_SZ constants, not sizeof(),
- * for the fixed part of a struct that ends in a variable-length array.
+ * ESHUTDOWN) exist so this header compiles for host TDD. On GCC/Clang BT_ZERO_LEN_ARRAY is
+ * empty, so upstream's [0] arrays become flexible array members [] (same size and offsets).
+ * Use the *_SZ constants, not sizeof(), for the fixed part of a struct that ends in a
+ * variable-length array.
  */
 
 #include <stdbool.h>
