@@ -81,6 +81,8 @@ Libraries / Subsystems
   * :c:member:`bt_gatt_cb.execute_write_ended` tells the application how an Execute
     Write Request ended: whether the client's prepared values were written, cancelled,
     or discarded after a write failed.
+  * Added experimental support for Decision-Based Advertising Filtering
+    (:kconfig:option:`CONFIG_BT_DECISION_BASED_ADV_FILTERING`), see :c:group:`bt_le_decision`.
   * The ``bt_mcp_media_control_server_`` API controls the local media player and
     replaces the removed ``media_proxy_`` API, see the :ref:`migration guide
     <migration_4.6>`.
@@ -286,6 +288,12 @@ Libraries / Subsystems
     window. The RTO is kept between :kconfig:option:`CONFIG_NET_TCP_MIN_RTO` and
     :kconfig:option:`CONFIG_NET_TCP_MAX_RTO`. The retransmissions, and so the time until an
     unanswered connection fails with ``-ETIMEDOUT``, grow with the RTO of the connection.
+  * TCP can send the payload of a segment from views into its send queue instead of copying it a
+    second time, when :kconfig:option:`CONFIG_NET_TCP_TX_SEGMENT_VIEWS` is enabled. The option
+    is disabled by default. Only interfaces whose driver allows it with
+    :c:func:`net_if_set_tx_sg_frags` use views, at present NXP ENET and loopback. With the option
+    enabled, network drivers and L2 code must not write into the payload of a packet they send,
+    nor pad a frame by adding to the tailroom of its fragments.
   * TCP uses the SACK blocks of the peer when it retransmits (:rfc:`6675`): after a loss it
     resends only the data the peer reports missing, and repairs several losses in one window
     without waiting for the retransmission timer. :kconfig:option:`CONFIG_NET_TCP_SACK` now

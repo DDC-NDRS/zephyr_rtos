@@ -350,14 +350,30 @@ static inline int uart_stm32_set_baudrate(struct device const* dev, uint32_t bau
         #endif /* USART_PRESC_PRESCALER */
 
         /* BRR holds USARTDIV in 16 bits */
-        if ((usartdiv < 16) || (usartdiv > UINT16_MAX)) {
+        bool valid = IN_RANGE(usartdiv, 16, UINT16_MAX);
+
+        #ifdef USART_CR1_OVER8
+        uint32_t oversampling = LL_USART_OVERSAMPLING_16;
+
+        /*
+         * Oversampling by 8 doubles the maximum baud rate to fCK / 8, at the cost of a
+         * lower tolerance to clock deviations. Only use it if oversampling by 16 can not
+         * reach the baud rate. usartdiv is rounded on some series, so the limit of
+         * oversampling by 8 is checked against the exact ratio.
+         */
+        if ((usartdiv < 16) && ((uint64_t)clock_rate >= ((uint64_t)baud_rate * 8U))) {
+            oversampling = LL_USART_OVERSAMPLING_8;
+            valid = true;
+        }
+        #endif
+
+        if (!valid) {
             LOG_ERR("Unable to set %s to %d", dev->name, baud_rate);
             return (-EINVAL);
         }
 
         #ifdef USART_CR1_OVER8
-        LL_USART_SetOverSampling(usart,
-                                 LL_USART_OVERSAMPLING_16);
+        LL_USART_SetOverSampling(usart, oversampling);
         #endif
 
         LL_USART_SetBaudRate(usart,
@@ -366,7 +382,7 @@ static inline int uart_stm32_set_baudrate(struct device const* dev, uint32_t bau
                              LL_USART_PRESCALER_DIV1,
                              #endif
                              #ifdef USART_CR1_OVER8
-                             LL_USART_OVERSAMPLING_16,
+                             oversampling,
                              #endif
                              baud_rate);
         /* Check BRR is greater than or equal to 16d */
@@ -2131,15 +2147,25 @@ static int uart_stm32_async_tx_abort(struct device const* dev) {
     }
 
     (void) k_work_cancel_delayable(&dma_tx->timeout_work);
+
+    /*
+     * Halt the DMA before reading the remaining length. Otherwise, data moved to the
+     * USART between reading the length and stopping the DMA is sent but not reported.
+     */
+    #if DT_HAS_COMPAT_STATUS_OKAY(st_stm32u5_dma)
+    dma_suspend(dma_tx->dma_dev, dma_tx->dma_channel);
+    #else
+    dma_stop(dma_tx->dma_dev, dma_tx->dma_channel);
+    #endif
+
     if (!dma_get_status(dma_tx->dma_dev,
                         dma_tx->dma_channel, &stat)) {
         dma_tx->counter = tx_buffer_length - stat.pending_length;
     }
 
     #if DT_HAS_COMPAT_STATUS_OKAY(st_stm32u5_dma)
-    dma_suspend(dma_tx->dma_dev, dma_tx->dma_channel);
-    #endif
     dma_stop(dma_tx->dma_dev, dma_tx->dma_channel);
+    #endif
     async_evt_tx_abort(data);
 
     return (0);

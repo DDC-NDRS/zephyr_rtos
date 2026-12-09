@@ -255,7 +255,7 @@ static bool dhcpv4_add_hostname(struct net_pkt *pkt,
 				 const char *hostname, const size_t size)
 {
 	return dhcpv4_add_option_length_value(pkt, DHCPV4_OPTIONS_HOST_NAME,
-					      size, hostname);
+					      (uint8_t)size, hostname);
 }
 #endif
 

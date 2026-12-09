@@ -118,6 +118,27 @@ extern void net_pkt_init(void);
 static inline void net_pkt_init(void) { }
 #endif
 
+/**
+ * @brief Get views of a part of the data of a packet.
+ *
+ * Each view is a buffer without data of its own that points into one buffer
+ * of @p src and holds a reference on it, so the data stays allocated until
+ * the view is freed, even after @p src drops the buffer. The data must not be
+ * written through a view, and the views have no headroom or tailroom.
+ * Neither @p src nor its cursor change.
+ *
+ * @param src Packet whose data the views point into.
+ * @param pos Offset of the first byte in the data of @p src.
+ * @param len Number of bytes, more than zero.
+ * @param max_frags Largest number of views to return.
+ *
+ * @return Frag chain of views covering @p len bytes from @p pos, or NULL
+ *         when the range needs more than @p max_frags views, a buffer of
+ *         @p src holds too many references already, @p src is too short or
+ *         no view is free. Nothing stays allocated when NULL is returned.
+ */
+struct net_buf* net_pkt_get_view(struct net_pkt* src, size_t pos, size_t len, size_t max_frags);
+
 /* Length of the largest segment of a UDP block, IP header included */
 static inline size_t net_gso_max_segment_len(struct net_pkt *pkt)
 {
@@ -410,6 +431,11 @@ struct sock_obj {
     struct sock_obj_type_raw_stats stats;
 };
 #endif /* CONFIG_NET_SOCKETS_OBJ_CORE */
+
+#if defined(CONFIG_NET_NATIVE_IPV6)
+/* Make the lifetime of an IPv6 address infinite and stop its lifetime timer. */
+void net_if_ipv6_addr_infinite_lifetime(struct net_if_addr* ifaddr);
+#endif
 
 #if defined(CONFIG_NET_IPV6_PE)
 /* This is needed by ipv6_pe.c when privacy extension support is enabled */
