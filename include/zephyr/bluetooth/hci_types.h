@@ -2088,6 +2088,8 @@ struct bt_hci_cp_le_ext_create_conn_v2 {
 /** Length of a Resolvable Tag in octets. A 3-octet hash followed by a 3-octet random value */
 #define BT_HCI_LE_DECISION_RESOLVABLE_TAG_LEN   6
 
+/** Size of the fixed part of struct bt_hci_cp_le_set_decision_data */
+#define BT_HCI_CP_LE_SET_DECISION_DATA_SZ       3
 /** LE Set Decision Data command parameters */
 struct bt_hci_cp_le_set_decision_data {
 	/** Advertising handle */
@@ -2097,7 +2099,7 @@ struct bt_hci_cp_le_set_decision_data {
 	/** Length of @ref data in octets */
 	uint8_t len;
 	/** Decision data */
-	uint8_t data[];
+	uint8_t data[BT_ZERO_LEN_ARRAY];
 } __packed;
 
 /** LE Set Decision Instructions command opcode */
@@ -2172,7 +2174,7 @@ struct bt_hci_le_decision_params_path_loss {
 /** Test_Parameters of an AdvA test */
 struct bt_hci_le_decision_params_adva {
 	/** Check to apply, see BT_HCI_LE_DECISION_ADVA_CHECK_* */
-	uint8_t      check;
+	uint8_t check;
 	/** Address 1 and Address 2, each of type public or random */
 	bt_addr_le_t addr[2];
 } __packed;
@@ -2195,12 +2197,14 @@ struct bt_hci_le_decision_test {
 	uint8_t params[BT_HCI_LE_DECISION_TEST_PARAMS_LEN];
 } __packed;
 
+/** Size of the fixed part of struct bt_hci_cp_le_set_decision_instructions */
+#define BT_HCI_CP_LE_SET_DECISION_INSTRUCTIONS_SZ 1
 /** LE Set Decision Instructions command parameters */
 struct bt_hci_cp_le_set_decision_instructions {
 	/** Number of tests */
-	uint8_t                        num_tests;
+	uint8_t num_tests;
 	/** Tests */
-	struct bt_hci_le_decision_test tests[];
+	struct bt_hci_le_decision_test tests[BT_ZERO_LEN_ARRAY];
 } __packed;
 
 #define BT_HCI_OP_LE_SET_PER_ADV_SUBEVENT_DATA  BT_OP(BT_OGF_LE, 0x0082) /* 0x2082 */

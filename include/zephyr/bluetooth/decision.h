@@ -58,8 +58,8 @@ extern "C" {
  *
  * Controllers only have to support 8 tests, so more than 8 can fail on some Controllers.
  */
-#define BT_LE_DECISION_TESTS_MAX                                                                   \
-	((UINT8_MAX - sizeof(struct bt_hci_cp_le_set_decision_instructions)) /                    \
+#define BT_LE_DECISION_TESTS_MAX                                       \
+	((UINT8_MAX - BT_HCI_CP_LE_SET_DECISION_INSTRUCTIONS_SZ) /     \
 	 sizeof(struct bt_hci_le_decision_test))
 
 /**

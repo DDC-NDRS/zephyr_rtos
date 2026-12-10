@@ -2950,177 +2950,177 @@ int dpp_params_to_cmd(struct wifi_dpp_params *params, char *cmd, size_t max_len)
 		strncpy(pos, "DPP_CONFIGURATOR_ADD", end - pos);
 		STR_CUR_TO_END(pos);
 
-		if (params->configurator_add.curve) {
+		if (params->u.configurator_add.curve) {
 			snprintf(pos, end - pos, " curve=%s",
-				 dpp_params_to_args_curve(params->configurator_add.curve));
+				 dpp_params_to_args_curve(params->u.configurator_add.curve));
 			STR_CUR_TO_END(pos);
 		}
 
-		if (params->configurator_add.net_access_key_curve) {
+		if (params->u.configurator_add.net_access_key_curve) {
 			snprintf(pos, end - pos, " net_access_key_curve=%s",
 				 dpp_params_to_args_curve(
-				 params->configurator_add.net_access_key_curve));
+				 params->u.configurator_add.net_access_key_curve));
 		}
 		break;
 	case WIFI_DPP_AUTH_INIT:
 		strncpy(pos, "DPP_AUTH_INIT", end - pos);
 		STR_CUR_TO_END(pos);
 
-		if (params->auth_init.peer) {
-			snprintf(pos, end - pos, " peer=%d", params->auth_init.peer);
+		if (params->u.auth_init.peer) {
+			snprintf(pos, end - pos, " peer=%d", params->u.auth_init.peer);
 			STR_CUR_TO_END(pos);
 		}
 
-		if (params->auth_init.conf) {
+		if (params->u.auth_init.conf) {
 			snprintf(pos, end - pos, " conf=%s",
 				 dpp_params_to_args_conf(
-				 params->auth_init.conf));
+				 params->u.auth_init.conf));
 			STR_CUR_TO_END(pos);
 		}
 
-		if (params->auth_init.ssid[0]) {
+		if (params->u.auth_init.ssid[0]) {
 			strncpy(pos, " ssid=", end - pos);
 			STR_CUR_TO_END(pos);
-			dpp_ssid_bin2str(pos, params->auth_init.ssid,
+			dpp_ssid_bin2str(pos, params->u.auth_init.ssid,
 					 WIFI_SSID_MAX_LEN * 2);
 			STR_CUR_TO_END(pos);
 		}
 
-		if (params->auth_init.configurator) {
+		if (params->u.auth_init.configurator) {
 			snprintf(pos, end - pos, " configurator=%d",
-				 params->auth_init.configurator);
+				 params->u.auth_init.configurator);
 			STR_CUR_TO_END(pos);
 		}
 
-		if (params->auth_init.role) {
+		if (params->u.auth_init.role) {
 			snprintf(pos, end - pos, " role=%s",
 				 dpp_params_to_args_role(
-				 params->auth_init.role));
+				 params->u.auth_init.role));
 		}
 		break;
 	case WIFI_DPP_QR_CODE:
 		strncpy(pos, "DPP_QR_CODE", end - pos);
 		STR_CUR_TO_END(pos);
 
-		if (params->dpp_qr_code[0]) {
-			snprintf(pos, end - pos, " %s", params->dpp_qr_code);
+		if (params->u.dpp_qr_code[0]) {
+			snprintf(pos, end - pos, " %s", params->u.dpp_qr_code);
 		}
 		break;
 	case WIFI_DPP_CHIRP:
 		strncpy(pos, "DPP_CHIRP", end - pos);
 		STR_CUR_TO_END(pos);
 
-		if (params->chirp.id) {
-			snprintf(pos, end - pos, " own=%d", params->chirp.id);
+		if (params->u.chirp.id) {
+			snprintf(pos, end - pos, " own=%d", params->u.chirp.id);
 			STR_CUR_TO_END(pos);
 		}
 
-		if (params->chirp.freq) {
-			snprintf(pos, end - pos, " listen=%d", params->chirp.freq);
+		if (params->u.chirp.freq) {
+			snprintf(pos, end - pos, " listen=%d", params->u.chirp.freq);
 		}
 		break;
 	case WIFI_DPP_LISTEN:
 		strncpy(pos, "DPP_LISTEN", end - pos);
 		STR_CUR_TO_END(pos);
 
-		if (params->listen.freq) {
-			snprintf(pos, end - pos, " %d", params->listen.freq);
+		if (params->u.listen.freq) {
+			snprintf(pos, end - pos, " %d", params->u.listen.freq);
 			STR_CUR_TO_END(pos);
 		}
 
-		if (params->listen.role) {
+		if (params->u.listen.role) {
 			snprintf(pos, end - pos, " role=%s",
 				 dpp_params_to_args_role(
-				 params->listen.role));
+				 params->u.listen.role));
 		}
 		break;
 	case WIFI_DPP_BOOTSTRAP_GEN:
 		strncpy(pos, "DPP_BOOTSTRAP_GEN", end - pos);
 		STR_CUR_TO_END(pos);
 
-		if (params->bootstrap_gen.type) {
+		if (params->u.bootstrap_gen.type) {
 			strncpy(pos, " type=qrcode", end - pos);
 			STR_CUR_TO_END(pos);
 		}
 
-		if (params->bootstrap_gen.op_class &&
-		    params->bootstrap_gen.chan) {
+		if (params->u.bootstrap_gen.op_class &&
+		    params->u.bootstrap_gen.chan) {
 			snprintf(pos, end - pos, " chan=%d/%d",
-				 params->bootstrap_gen.op_class,
-				 params->bootstrap_gen.chan);
+				 params->u.bootstrap_gen.op_class,
+				 params->u.bootstrap_gen.chan);
 			STR_CUR_TO_END(pos);
 		}
 
 		/* mac is mandatory, even if it is zero mac address */
 		snprintf(pos, end - pos, " mac=%02x:%02x:%02x:%02x:%02x:%02x",
-			 params->bootstrap_gen.mac[0], params->bootstrap_gen.mac[1],
-			 params->bootstrap_gen.mac[2], params->bootstrap_gen.mac[3],
-			 params->bootstrap_gen.mac[4], params->bootstrap_gen.mac[5]);
+			 params->u.bootstrap_gen.mac[0], params->u.bootstrap_gen.mac[1],
+			 params->u.bootstrap_gen.mac[2], params->u.bootstrap_gen.mac[3],
+			 params->u.bootstrap_gen.mac[4], params->u.bootstrap_gen.mac[5]);
 		STR_CUR_TO_END(pos);
 
-		if (params->bootstrap_gen.curve) {
+		if (params->u.bootstrap_gen.curve) {
 			snprintf(pos, end - pos, " curve=%s",
-				 dpp_params_to_args_curve(params->bootstrap_gen.curve));
+				 dpp_params_to_args_curve(params->u.bootstrap_gen.curve));
 		}
 		break;
 	case WIFI_DPP_BOOTSTRAP_GET_URI:
-		snprintf(pos, end - pos, "DPP_BOOTSTRAP_GET_URI %d", params->id);
+		snprintf(pos, end - pos, "DPP_BOOTSTRAP_GET_URI %d", params->u.id);
 		break;
 	case WIFI_DPP_SET_CONF_PARAM:
 		strncpy(pos, "SET dpp_configurator_params", end - pos);
 		STR_CUR_TO_END(pos);
 
-		if (params->configurator_set.peer) {
-			snprintf(pos, end - pos, " peer=%d", params->configurator_set.peer);
+		if (params->u.configurator_set.peer) {
+			snprintf(pos, end - pos, " peer=%d", params->u.configurator_set.peer);
 			STR_CUR_TO_END(pos);
 		}
 
-		if (params->configurator_set.conf) {
+		if (params->u.configurator_set.conf) {
 			snprintf(pos, end - pos, " conf=%s",
 				 dpp_params_to_args_conf(
-				 params->configurator_set.conf));
+				 params->u.configurator_set.conf));
 			STR_CUR_TO_END(pos);
 		}
 
-		if (params->configurator_set.ssid[0]) {
+		if (params->u.configurator_set.ssid[0]) {
 			strncpy(pos, " ssid=", end - pos);
 			STR_CUR_TO_END(pos);
-			dpp_ssid_bin2str(pos, params->configurator_set.ssid,
+			dpp_ssid_bin2str(pos, params->u.configurator_set.ssid,
 					 WIFI_SSID_MAX_LEN * 2);
 			STR_CUR_TO_END(pos);
 		}
 
-		if (params->configurator_set.configurator) {
+		if (params->u.configurator_set.configurator) {
 			snprintf(pos, end - pos, " configurator=%d",
-				 params->configurator_set.configurator);
+				 params->u.configurator_set.configurator);
 			STR_CUR_TO_END(pos);
 		}
 
-		if (params->configurator_set.role) {
+		if (params->u.configurator_set.role) {
 			snprintf(pos, end - pos, " role=%s",
 				 dpp_params_to_args_role(
-				 params->configurator_set.role));
+				 params->u.configurator_set.role));
 			STR_CUR_TO_END(pos);
 		}
 
-		if (params->configurator_set.curve) {
+		if (params->u.configurator_set.curve) {
 			snprintf(pos, end - pos, " curve=%s",
-				 dpp_params_to_args_curve(params->configurator_set.curve));
+				 dpp_params_to_args_curve(params->u.configurator_set.curve));
 			STR_CUR_TO_END(pos);
 		}
 
-		if (params->configurator_set.net_access_key_curve) {
+		if (params->u.configurator_set.net_access_key_curve) {
 			snprintf(pos, end - pos, " net_access_key_curve=%s",
 				 dpp_params_to_args_curve(
-				 params->configurator_set.net_access_key_curve));
+				 params->u.configurator_set.net_access_key_curve));
 		}
 		break;
 	case WIFI_DPP_SET_WAIT_RESP_TIME:
 		snprintf(pos, end - pos, "SET dpp_resp_wait_time %d",
-			 params->dpp_resp_wait_time);
+			 params->u.dpp_resp_wait_time);
 		break;
 	case WIFI_DPP_RECONFIG:
-		snprintf(pos, end - pos, "DPP_RECONFIG %d", params->network_id);
+		snprintf(pos, end - pos, "DPP_RECONFIG %d", params->u.network_id);
 		break;
 	default:
 		wpa_printf(MSG_ERROR, "Unknown DPP action");
@@ -3154,7 +3154,7 @@ int supplicant_dpp_dispatch(const struct device *dev __unused, struct net_if *if
 	}
 
 	wpa_printf(MSG_DEBUG, "wpa_cli %s", cmd);
-	if (zephyr_wpa_cli_cmd_resp(wpa_s->ctrl_conn, cmd, params->resp)) {
+	if (zephyr_wpa_cli_cmd_resp(wpa_s->ctrl_conn, cmd, params->u.resp)) {
 		os_free(cmd);
 		return -ENOEXEC;
 	}

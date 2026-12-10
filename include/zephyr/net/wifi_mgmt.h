@@ -42,16 +42,18 @@ extern "C" {
 
 #ifdef CONFIG_WIFI_MGMT_SCAN_SSID_FILT_MAX
 #define WIFI_MGMT_SCAN_SSID_FILT_MAX    CONFIG_WIFI_MGMT_SCAN_SSID_FILT_MAX
-#else
-/* #CUSTOM@NDRS increase from 1 -> 8 to support Wi-Fi scanning in __GTEST */
+#elif (__GTEST == 1) /* #CUSTOM@NDRS increase from 1 -> 8 for Wi-Fi scanning in __GTEST */
 #define WIFI_MGMT_SCAN_SSID_FILT_MAX    8
+#else
+#define WIFI_MGMT_SCAN_SSID_FILT_MAX    1
 #endif /* CONFIG_WIFI_MGMT_SCAN_SSID_FILT_MAX */
 
 #ifdef CONFIG_WIFI_MGMT_SCAN_CHAN_MAX_MANUAL
 #define WIFI_MGMT_SCAN_CHAN_MAX_MANUAL  CONFIG_WIFI_MGMT_SCAN_CHAN_MAX_MANUAL
-#else
-/* #CUSTOM@NDRS increase from 1 -> 32 to support Wi-Fi scanning in __GTEST */
+#elif (__GTEST == 1) /* #CUSTOM@NDRS increase from 1 -> 32 for Wi-Fi scanning in __GTEST */
 #define WIFI_MGMT_SCAN_CHAN_MAX_MANUAL  32
+#else
+#define WIFI_MGMT_SCAN_CHAN_MAX_MANUAL  1
 #endif /* CONFIG_WIFI_MGMT_SCAN_CHAN_MAX_MANUAL */
 
 #ifdef CONFIG_WIFI_ENT_IDENTITY_MAX_USERS
@@ -2137,7 +2139,12 @@ struct wifi_dpp_params {
          * fulfilled by response
          */
         char resp[WIFI_DPP_QRCODE_MAX_LEN + 1];
-    };
+
+    /* #CUSTOM@NDRS AUDIT-OK(msvc-tdd): named union (commit 94fb8dca5fa) because the C++
+     * host TDD build rejects this anonymous union (-fpermissive); access as params->u.<field>.
+     * Merge 9d870430d1b dropped the name once; keep it when resolving conflicts here.
+     */
+    } u;
 };
 #endif /* CONFIG_WIFI_NM_WPA_SUPPLICANT_DPP */
 

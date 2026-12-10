@@ -1229,7 +1229,7 @@ int hostapd_dpp_dispatch(const struct device *dev __unused, struct net_if *net_i
 	}
 
 	wpa_printf(MSG_DEBUG, "hostapd_cli %s", cmd);
-	if (zephyr_hostapd_cli_cmd_resp(iface->ctrl_conn, cmd, params->resp)) {
+	if (zephyr_hostapd_cli_cmd_resp(iface->ctrl_conn, cmd, params->u.resp)) {
 		os_free(cmd);
 		return -ENOEXEC;
 	}

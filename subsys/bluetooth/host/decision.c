@@ -29,6 +29,13 @@
 	(BT_LE_DECISION_PASS_IF_MATCH | BT_LE_DECISION_PASS_IF_NO_MATCH |                          \
 	 BT_LE_DECISION_PASS_IF_ABSENT)
 
+#if !defined(_MSC_VER) /* #CUSTOM@NDRS */
+/* The *_SZ constants used below stand in for sizeof() of the fixed part of each struct */
+BUILD_ASSERT(BT_HCI_CP_LE_SET_DECISION_DATA_SZ == sizeof(struct bt_hci_cp_le_set_decision_data));
+BUILD_ASSERT(BT_HCI_CP_LE_SET_DECISION_INSTRUCTIONS_SZ ==
+	     sizeof(struct bt_hci_cp_le_set_decision_instructions));
+#endif
+
 bool bt_le_decision_supported(void)
 {
 	return BT_FEAT_LE_DECISION_ADV_FILTER(bt_dev.le.features);
@@ -77,7 +84,7 @@ static int decision_data_send(struct bt_le_ext_adv *adv, uint8_t type_flags, con
 		return -ENOBUFS;
 	}
 
-	cp = net_buf_add(buf, sizeof(*cp));
+	cp = net_buf_add(buf, BT_HCI_CP_LE_SET_DECISION_DATA_SZ);
 	cp->handle = adv->handle;
 	cp->type_flags = type_flags;
 	cp->len = data_len;
@@ -460,7 +467,7 @@ int bt_le_scan_set_decision_instructions(const struct bt_le_decision_group *grou
 		return -ENOBUFS;
 	}
 
-	cp = net_buf_add(buf, sizeof(*cp));
+	cp = net_buf_add(buf, BT_HCI_CP_LE_SET_DECISION_INSTRUCTIONS_SZ);
 
 	num_tests = bt_le_decision_instructions_encode(
 		groups, num_groups, (struct bt_hci_le_decision_test *)net_buf_tail(buf),

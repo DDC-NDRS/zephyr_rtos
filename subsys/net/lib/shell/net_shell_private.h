@@ -11,6 +11,11 @@
 #include <zephyr/shell/shell.h>
 #include <zephyr/net/net_ip.h>
 
+/* #CUSTOM@NDRS AUDIT-OK(shell-nonnull): sh is never NULL downstream, so the PR*() macros
+ * call shell_fprintf_*() directly, without upstream's printk() fallback. A NULL sh is a
+ * defect and trips __ASSERT_NO_MSG(sh) in z_shell_print(). Asynchronous callers that have no
+ * invoking shell (wifi_shell.c) use a backend pointer preset in their init function.
+ */
 #define PR(fmt, ...)            \
     shell_fprintf_normal(sh, fmt, ##__VA_ARGS__)
 

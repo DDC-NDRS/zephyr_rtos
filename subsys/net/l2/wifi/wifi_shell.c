@@ -6291,9 +6291,15 @@ SHELL_CMD_REGISTER(wifi, &wifi_commands, "Wi-Fi commands", NULL);
 
 static int wifi_shell_init(void)
 {
+	/* #CUSTOM@NDRS AUDIT-OK(shell-nonnull): context.sh is preset to a shell backend here and
+	 * is never NULL, because the PR*() macros in net_shell_private.h have no NULL fallback.
+	 * The BUILD_ASSERT rejects configurations without a supported backend on purpose.
+	 * Commands whose results arrive asynchronously (connect, disconnect, scan, status,
+	 * ap_enable, ps*, listen_interval, twt_*, btwt_setup) leave context.sh unchanged.
+	 */
 #if IS_ENABLED(CONFIG_SHELL_BACKEND_SERIAL)
 	context.sh = shell_backend_uart_get_ptr();
-#elif IS_ENABLED(CONFIG_LOG_BACKEND_RTT)
+#elif IS_ENABLED(CONFIG_SHELL_BACKEND_RTT)
 	context.sh = shell_backend_rtt_get_ptr();
 #elif IS_ENABLED(CONFIG_SHELL_BACKEND_TELNET)
 	context.sh = shell_backend_telnet_get_ptr();

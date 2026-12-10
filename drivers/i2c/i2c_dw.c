@@ -1044,7 +1044,8 @@ static int i2c_dw_transfer(const struct device *dev, struct i2c_msg *msgs, uint8
 			if ((dw->xfr_flags & I2C_MSG_RW_MASK) == I2C_MSG_WRITE) {
 				ret = i2c_dw_data_send(dev);
 				if (ret < 0) {
-					goto error;
+					/* #CUSTOM@NDRS release the PM busy flag and policy lock */
+					goto xfer_end;
 				}
 			} else {
 				i2c_dw_data_ask(dev);
@@ -1085,6 +1086,7 @@ static int i2c_dw_transfer(const struct device *dev, struct i2c_msg *msgs, uint8
 		msg_left--;
 	}
 
+xfer_end:
 	pm_device_busy_clear(dev);
 
 	if (IS_ENABLED(CONFIG_I2C_DW_PM_POLICY_STATE_LOCK)) {
