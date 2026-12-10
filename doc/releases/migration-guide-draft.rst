@@ -844,6 +844,13 @@ STM32
   Refer to :zephyr_file:`dts/bindings/power/st,stm32n6-pwr.yaml` for detailed information.
   (:github:`119588`)
 
+* On STM32WBA, the pin controller node now uses the :dtcompatible:`st,stm32wba-pinctrl`
+  compatible, which no longer accepts ``very-high-speed`` as ``slew-rate`` value: the matching
+  ``GPIOx_OSPEED`` setting (``0b11``) is reserved on this series. The pin configurations provided
+  by the STM32 HAL module use ``high-speed``, the maximum available, instead. Boards, overlays and
+  applications that set ``slew-rate = "very-high-speed";`` on an STM32WBA pin must use
+  ``high-speed`` instead. (:github:`127854`)
+
 Timers
 ======
 
@@ -1065,6 +1072,10 @@ Bluetooth Mesh
 Networking
 **********
 
+* The :ref:`IEEE 1588 PTP stack <ptp_interface>` now discards messages with a domain number other
+  than the configured value. On networks using a nonzero PTP domain number, set
+  :kconfig:option:`CONFIG_PTP_DOMAIN_NUMBER` to match the network.
+
 * The ``ZFD_IOCTL_POLL_PREPARE``, ``ZFD_IOCTL_POLL_UPDATE``, and
   ``ZFD_IOCTL_POLL_OFFLOAD`` requests have been deprecated. Implement ``poll_prepare``,
   ``poll_update``, and ``poll_offload`` in :c:struct:`fd_op_vtable` instead. Out-of-tree ioctl
@@ -1128,6 +1139,13 @@ Networking
   :c:func:`zsock_recv` now fail with its ``errno``, for example ``ECONNRESET``, ``ENETRESET`` or
   ``ENETDOWN``, instead of ``ECONNABORTED`` or ``EIO``. Applications that check for
   ``ECONNABORTED`` or ``EIO`` to detect a broken connection must also handle these errors.
+
+* :c:func:`net_mgmt_event_wait` and :c:func:`net_mgmt_event_wait_on_iface` now return a ``NULL``
+  info pointer and a zero info length unless :kconfig:option:`CONFIG_NET_MGMT_EVENT_DIRECT` is
+  enabled. The pointer they returned before pointed to the queued copy of the event, which can be
+  reused for later events before the waiting thread runs. Applications that need the event
+  information must read it in an event callback registered with
+  :c:func:`net_mgmt_add_event_callback`.
 
 * Network interface driver APIs are now device API classes. Out-of-tree network drivers must define
   their API instances with :c:macro:`DEVICE_API` and use the renamed structs:
