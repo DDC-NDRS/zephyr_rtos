@@ -167,6 +167,12 @@ Libraries / Subsystems
   * TF-PSA-Crypto was updated to version 1.1.2. Release notes (including security fixes) can be
     found `here <https://github.com/Mbed-TLS/TF-PSA-Crypto/releases/tag/tf-psa-crypto-1.1.2>`_.
 
+* Network buffers
+
+  * :c:macro:`NET_BUF_POOL_FIXED_ALIGN_DEFINE` defines a fixed pool whose buffer data is aligned
+    to a given alignment. The data of heap pool buffers is now aligned for any type
+    (``max_align_t``), which costs a few bytes of heap per buffer.
+
 * Networking
 
   * ARP: the number of packets queued for an unresolved neighbour is now bounded by
@@ -177,6 +183,9 @@ Libraries / Subsystems
     automatically from the M and O flags of received Router Advertisements, in
     stateful mode with the M flag and in stateless mode (Information-request
     only) with the O flag.
+  * Ethernet interfaces can authenticate to the network with IEEE 802.1X and EAP-TLS. The
+    interface stays dormant until the bridge port is authorized. See
+    :ref:`ethernet_8021x_interface` and :ref:`eap_peer_interface`.
   * HTTP server: accepted connections now have ``TCP_NODELAY`` set, so a response
     sent in several pieces (every TLS response, every websocket frame) is no
     longer held back by the client's delayed acknowledgements. Applications that
@@ -321,6 +330,13 @@ Libraries / Subsystems
       :kconfig:option:`CONFIG_WIFI_MGMT_PMKSA_EXPORT`. New requests query and selectively flush
       the cache, and new events report added and removed entries. The hostap backend
       implements import, export, and selective flush. (:github:`115470`)
+    * A connect request with a timeout no longer reports
+      :c:enumerator:`WIFI_STATUS_CONN_AP_NOT_FOUND` for every connect scan that misses the AP.
+      If the AP is still not found when the timeout expires, the request ends with
+      :c:enumerator:`WIFI_STATUS_CONN_AP_NOT_FOUND` instead of
+      :c:enumerator:`WIFI_STATUS_CONN_TIMEOUT`. The supplicant's own reconnect attempts no
+      longer report AP not found after every scan. Connect requests without a timeout are not
+      affected. (:github:`127474`)
 
 * PTP Clock
 
@@ -450,6 +466,12 @@ Other notable changes
     recovery. This applies to all RW6xx boards using the default clock
     initialization, including builds without system power management. See the
     :ref:`migration guide <migration_4.6>` for downstream voltage configuration.
+
+* Sensors
+
+  * :dtcompatible:`bosch,bme680` also supports the BME688 and BME690, detected at runtime from
+    the variant ID register, including the BME690 compensation and the high-range gas
+    measurement of both parts.
 
 ..
   Any more descriptive subsystem or driver changes. Do you really want to write

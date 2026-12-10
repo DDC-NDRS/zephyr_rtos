@@ -779,6 +779,16 @@ Sensor
   ``threshold-int-pad`` property. Remove ``CONFIG_IIS328DQ_THRESHOLD`` from application
   configurations.
 
+* :dtcompatible:`bosch,bme680`: :c:enumerator:`SENSOR_CHAN_GAS_RES` is now reported only when the
+  sensor flags the gas measurement as valid and the heater as stable. Otherwise
+  :c:func:`sensor_channel_get` returns ``-ENODATA`` and the decoder omits the channel, so
+  applications must handle a missing gas reading, for example when the heater does not reach
+  its target temperature within the configured heating duration.
+
+* :dtcompatible:`bosch,bme680`: BME688 parts now use the high-range gas measurement, so
+  :c:enumerator:`SENSOR_CHAN_GAS_RES` values on boards with a BME688, such as Thingy:53, differ
+  from earlier releases.
+
 Serial
 ======
 
@@ -825,6 +835,14 @@ STM32
 
 * The attribute macros ``__ccm_data_section``, ``__ccm_data_section`` and ``__ccm_data_section``
   retained in Zephyr 4.4 for backwards compatibility have been removed. (:github:`101255`)
+
+* STM32N6 :dtcompatible:`st,stm32n6-pwr` driver now allows users to configure the Vcore regulator.
+  Either an external or an internal regulator can be used. The default specified in the SoC DTS
+  is the internal SMPS. Previously, startup configured the internal SMPS for VOS0.
+  It now configures the regulator based on the selected option and the configured system frequency.
+  Users must ensure that the configuration matches the board hardware.
+  Refer to :zephyr_file:`dts/bindings/power/st,stm32n6-pwr.yaml` for detailed information.
+  (:github:`119588`)
 
 Timers
 ======
