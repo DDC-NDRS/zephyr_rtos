@@ -48,7 +48,7 @@ struct timeval {
 
 #if defined(_MSC_VER)   /* #CUSTOM@NDRS */
 typedef int32_t suseconds_t;
-#elif defined(CONFIG_NATIVE_LIBC)
+#elif defined(CONFIG_NATIVE_LIBC) || (__GTEST == 1) /* #CUSTOM@NDRS host test (GCC): glibc */
 #include <bits/types/struct_timeval.h>
 #else
 #include <sys/_timeval.h>

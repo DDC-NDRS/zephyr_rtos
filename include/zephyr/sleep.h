@@ -224,7 +224,7 @@ static ALWAYS_INLINE int32_t k_sleep(k_timeout_t timeout)
  * by the \ref k_wakeup call, the time left to sleep rounded up to the nearest
  * millisecond.
  */
-#if defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if (__GTEST == 1) /* #CUSTOM@NDRS host test */
 static inline int32_t k_msleep(int32_t ms)
 {
 	return (0);

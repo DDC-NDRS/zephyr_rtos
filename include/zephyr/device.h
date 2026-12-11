@@ -24,7 +24,7 @@
 #include <zephyr/sys/util.h>
 #include <zephyr/toolchain.h>
 
-#if defined(_MSC_VER)                       /* #CUSTOM@NDRS */
+#if (__GTEST == 1)                          /* #CUSTOM@NDRS host test: the test sets the stub register base */
 #define DT_CONST
 #else
 #define DT_CONST    const

@@ -48,7 +48,7 @@ extern "C" {
  */
 #if defined(CONFIG_PRINTK) || defined(__DOXYGEN__)
 
-#if defined(_MSC_VER)                       /* #CUSTOM@NDRS */
+#if (__GTEST == 1)                          /* #CUSTOM@NDRS host test */
 #include <stdio.h>
 #define printk            printf
 #define vprintk           vprintf
@@ -149,7 +149,7 @@ static inline void printk_panic(void)
 }
 #endif /* defined(CONFIG_PRINTK) || defined(__DOXYGEN__) */
 
-#if defined(_MSC_VER)                       /* #CUSTOM@NDRS */
+#if (__GTEST == 1)                          /* #CUSTOM@NDRS host test: defined by the mock */
 extern int snprintk(char* str, size_t size, const char* fmt, ...);
 extern int vsnprintk(char* str, size_t size, const char* fmt, va_list ap);
 

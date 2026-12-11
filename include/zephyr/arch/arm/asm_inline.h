@@ -14,16 +14,20 @@
  * Include kernel.h instead
  */
 
-#if defined(__GNUC__) || defined(__ICCARM__)
+#if (defined(__GNUC__) || defined(__ICCARM__)) && (__GTEST == 0) /* #CUSTOM@NDRS host test below */
 #include <zephyr/arch/arm/asm_inline_gcc.h>
-#elif defined(_MSC_VER)                     /* #CUSTOM@NDRS */
+#elif defined(_MSC_VER) || (__GTEST == 1)  /* #CUSTOM@NDRS host test (MSVC, GCC) */
 /* @note Emulated PRIMASK for __GTEST: one flag shared by every TU (selectany),
  *       so z_spin_is_locked() / sys_clock_is_locked() see the real lock state.
  */
 #ifdef __cplusplus
 extern "C" {
 #endif
+#if defined(_MSC_VER)
 __declspec(selectany) unsigned int z_msvc_irq_locked = 0U;
+#else
+__attribute__((weak)) unsigned int z_msvc_irq_locked = 0U;
+#endif
 #ifdef __cplusplus
 }
 #endif

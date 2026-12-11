@@ -533,7 +533,7 @@ static void adc_stm32_set_internal_channel(const struct device *dev, uint8_t int
 	case STM32_ADC_INPUT_VREFINT:
 		adc_stm32_set_common_internal_channel(dev, LL_ADC_PATH_INTERNAL_VREFINT,
 						      &parent_data->vref_refcounter);
-#if defined(LL_ADC_DELAY_VREFINT_STAB_US) && !defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if defined(LL_ADC_DELAY_VREFINT_STAB_US) && (__GTEST == 0) /* #CUSTOM@NDRS host test: no hardware delay */
 		k_usleep(LL_ADC_DELAY_VREFINT_STAB_US);
 #endif
 		break;
@@ -541,7 +541,7 @@ static void adc_stm32_set_internal_channel(const struct device *dev, uint8_t int
 	case STM32_ADC_INPUT_TEMPSENSOR:
 		adc_stm32_set_common_internal_channel(dev, LL_ADC_PATH_INTERNAL_TEMPSENSOR,
 						      &parent_data->tempsensor_refcounter);
-#if !defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if (__GTEST == 0) /* #CUSTOM@NDRS host test: no hardware delay */
 		k_usleep(LL_ADC_DELAY_TEMPSENSOR_STAB_US);
 #endif
 		break;

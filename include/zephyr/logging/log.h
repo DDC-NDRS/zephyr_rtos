@@ -62,7 +62,7 @@ extern "C" {
  * @param ... A string optionally containing printk valid conversion specifier,
  * followed by as many values as specifiers.
  */
-#if defined(_MSC_VER)                       /* #CUSTOM@NDRS */
+#if (__GTEST == 1)                       /* #CUSTOM@NDRS host test: no logging */
 #define LOG_ERR(...)
 #else
 #define LOG_ERR(...) Z_LOG(LOG_LEVEL_ERR, __VA_ARGS__)
@@ -77,7 +77,7 @@ extern "C" {
  * @param ... A string optionally containing printk valid conversion specifier,
  * followed by as many values as specifiers.
  */
-#if defined(_MSC_VER)                       /* #CUSTOM@NDRS */
+#if (__GTEST == 1)                       /* #CUSTOM@NDRS host test: no logging */
 #define LOG_WRN(...)
 #else
 #define LOG_WRN(...) Z_LOG(LOG_LEVEL_WRN, __VA_ARGS__)
@@ -91,7 +91,7 @@ extern "C" {
  * @param ... A string optionally containing printk valid conversion specifier,
  * followed by as many values as specifiers.
  */
-#if defined(_MSC_VER)                       /* #CUSTOM@NDRS */
+#if (__GTEST == 1)                       /* #CUSTOM@NDRS host test: no logging */
 #define LOG_INF(...)
 #else
 #define LOG_INF(...) Z_LOG(LOG_LEVEL_INF, __VA_ARGS__)
@@ -105,7 +105,7 @@ extern "C" {
  * @param ... A string optionally containing printk valid conversion specifier,
  * followed by as many values as specifiers.
  */
-#if defined(_MSC_VER)                       /* #CUSTOM@NDRS */
+#if (__GTEST == 1)                       /* #CUSTOM@NDRS host test: no logging */
 #define LOG_DBG(...)
 #else
 #define LOG_DBG(...) Z_LOG(LOG_LEVEL_DBG, __VA_ARGS__)
@@ -120,7 +120,7 @@ extern "C" {
  * @param ... A string optionally containing printk valid conversion specifier,
  * followed by as many values as specifiers.
  */
-#if defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if (__GTEST == 1) /* #CUSTOM@NDRS host test: no logging */
 #define LOG_WRN_ONCE(...)
 #else
 #define LOG_WRN_ONCE(...)                                                                          \
@@ -228,7 +228,7 @@ extern "C" {
  * @param ... A string optionally containing printk valid conversion specifier,
  * followed by as many values as specifiers.
  */
-#if defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if (__GTEST == 1) /* #CUSTOM@NDRS host test: no logging */
 #define LOG_WRN_RATELIMIT(...)
 #else
 #define LOG_WRN_RATELIMIT(...)                                                                     \
@@ -246,7 +246,7 @@ extern "C" {
  * @param ... A string optionally containing printk valid conversion specifier,
  * followed by as many values as specifiers.
  */
-#if defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if (__GTEST == 1) /* #CUSTOM@NDRS host test: no logging */
 #define LOG_ERR_RATELIMIT(...)
 #else
 #define LOG_ERR_RATELIMIT(...)                                                                     \
@@ -263,7 +263,7 @@ extern "C" {
  * @param ... A string optionally containing printk valid conversion specifier,
  * followed by as many values as specifiers.
  */
-#if defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if (__GTEST == 1) /* #CUSTOM@NDRS host test: no logging */
 #define LOG_INF_RATELIMIT(...)
 #else
 #define LOG_INF_RATELIMIT(...)                                                                     \
@@ -280,7 +280,7 @@ extern "C" {
  * @param ... A string optionally containing printk valid conversion specifier,
  * followed by as many values as specifiers.
  */
-#if defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if (__GTEST == 1) /* #CUSTOM@NDRS host test: no logging */
 #define LOG_DBG_RATELIMIT(...)
 #else
 #define LOG_DBG_RATELIMIT(...)                                                                     \
@@ -540,7 +540,7 @@ extern "C" {
  * @param ... A string optionally containing printk valid conversion specifier,
  * followed by as many values as specifiers.
  */
-#if defined(_MSC_VER)                       /* #CUSTOM@NDRS */
+#if (__GTEST == 1)                       /* #CUSTOM@NDRS host test: no logging */
 #define LOG_PRINTK(...)
 #else
 #define LOG_PRINTK(...) Z_LOG_PRINTK(0, __VA_ARGS__)
@@ -660,7 +660,7 @@ extern "C" {
  * @param _length Length of data (in bytes).
  * @param _str    Persistent, raw string.
  */
-#if defined(_MSC_VER)                       /* #CUSTOM@NDRS */
+#if (__GTEST == 1)                       /* #CUSTOM@NDRS host test: no logging */
 #define LOG_HEXDUMP_INF(_data, _length, _str)
 #else
 #define LOG_HEXDUMP_INF(_data, _length, _str) Z_LOG_HEXDUMP(LOG_LEVEL_INF, _data, _length, (_str))
@@ -675,7 +675,7 @@ extern "C" {
  * @param _length Length of data (in bytes).
  * @param _str    Persistent, raw string.
  */
-#if defined(_MSC_VER)                       /* #CUSTOM@NDRS */
+#if (__GTEST == 1)                       /* #CUSTOM@NDRS host test: no logging */
 #define LOG_HEXDUMP_DBG(_data, _length, _str)
 #else
 #define LOG_HEXDUMP_DBG(_data, _length, _str) Z_LOG_HEXDUMP(LOG_LEVEL_DBG, _data, _length, (_str))
@@ -890,7 +890,7 @@ extern struct k_mem_partition k_log_partition;
  *       In other cases, this macro has no effect.
  * @see LOG_MODULE_DECLARE
  */
-#if defined(_MSC_VER)                       /* #CUSTOM@NDRS */
+#if (__GTEST == 1)                       /* #CUSTOM@NDRS host test: no logging */
 #define LOG_MODULE_REGISTER(...)
 #else
 #define LOG_MODULE_REGISTER(...)                                \
@@ -930,7 +930,7 @@ extern struct k_mem_partition k_log_partition;
  *       this macro has no effect.
  * @see LOG_MODULE_REGISTER
  */
-#if defined(_MSC_VER)                       /* #CUSTOM@NDRS */
+#if (__GTEST == 1)                       /* #CUSTOM@NDRS host test: no logging */
 #define LOG_MODULE_DECLARE(...)
 #else
 #define LOG_MODULE_DECLARE(...)                                 \

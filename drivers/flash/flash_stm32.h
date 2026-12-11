@@ -20,7 +20,7 @@
 #endif
 
 /* Get the base address of the flash from the DTS node */
-#if defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if (__GTEST == 1) /* #CUSTOM@NDRS host test: flash in RAM */
 static uint32_t flash_stm32_sim[DT_REG_SIZE(DT_INST(0, st_stm32_nv_flash)) / sizeof(uint32_t)];
 #define FLASH_STM32_BASE_ADDRESS ((uintptr_t)&flash_stm32_sim[0])
 #else
@@ -94,7 +94,7 @@ struct flash_stm32_priv {
 
 #define FLASH_STM32_PRIV(dev) ((struct flash_stm32_priv *)((dev)->data))
 
-#if defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if (__GTEST == 1) /* #CUSTOM@NDRS host test: register stub */
 #define FLASH_STM32_REGS(dev) ((FLASH_TypeDef*)ut_mcu_flash_r_ptr)
 #else
 #define FLASH_STM32_REGS(dev) (FLASH_STM32_PRIV(dev)->regs)

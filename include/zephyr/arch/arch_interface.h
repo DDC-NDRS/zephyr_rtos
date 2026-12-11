@@ -364,7 +364,7 @@ static inline void arch_irq_unlock(unsigned int key);
  */
 static inline bool arch_irq_unlocked(unsigned int key);
 
-#if defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if defined(_MSC_VER) || (__GTEST == 1) /* #CUSTOM@NDRS host test (MSVC, GCC) */
 static inline bool arch_irq_unlocked(unsigned int key) {
     /* This convention works for both PRIMASK and BASEPRI */
     return (key == 0U);
@@ -382,7 +382,7 @@ static inline bool arch_irq_unlocked(unsigned int key) {
  */
 static inline bool arch_cpu_irqs_are_enabled(void);
 
-#if defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if defined(_MSC_VER) || (__GTEST == 1) /* #CUSTOM@NDRS host test (MSVC, GCC) */
 /* Emulated PRIMASK, defined in arch/arm/asm_inline.h */
 #ifdef __cplusplus
 extern "C" {

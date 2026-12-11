@@ -46,7 +46,7 @@ FUNC_NORETURN void z_thread_entry(k_thread_entry_t entry,
  * otherwise lead to reading invalid memory and cause faults during
  * unwinding or debugging.
  */
-#if !defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if (__GTEST == 0) /* #CUSTOM@NDRS host test */
 	ARCH_CFI_UNDEFINED_RETURN_ADDRESS();
 #endif
 #ifdef CONFIG_CURRENT_THREAD_USE_TLS

@@ -7599,7 +7599,7 @@ static inline void k_cpu_atomic_idle(unsigned int key) {
  */
 #ifdef ARCH_EXCEPT
 /* This architecture has direct support for triggering a CPU exception */
-#if defined(_MSC_VER)   /* #CUSTOM@NDRS */
+#if (__GTEST == 1)       /* #CUSTOM@NDRS host test */
 #define z_except_reason(reason)
 #else
 #define z_except_reason(reason) ARCH_EXCEPT(reason)

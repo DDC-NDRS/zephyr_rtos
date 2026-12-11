@@ -112,7 +112,7 @@ static int char_out(int c, void *ctx_p)
 	return _char_out(c);
 }
 
-#if !defined(_MSC_VER)
+#if (__GTEST == 0) /* #CUSTOM@NDRS host test */
 /*
  * Format straight to the platform's character output hook, through a
  * private unbuffered stream. Never stdout, never the logging subsystem,
@@ -258,7 +258,7 @@ static inline void z_vrfy_k_str_out(char *c, size_t n)
  *
  * @param fmt formatted string to output
  */
-#if !defined(_MSC_VER)
+#if (__GTEST == 0) /* #CUSTOM@NDRS host test */
 #ifndef CONFIG_LOG_PRINTK_STATIC
 void printk(const char *fmt, ...)
 {

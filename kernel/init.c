@@ -169,7 +169,7 @@ extern volatile uintptr_t __stack_chk_guard;
 #endif /* CONFIG_STACK_CANARIES_TLS */
 #endif /* CONFIG_REQUIRES_STACK_CANARIES */
 
-#if defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if (__GTEST == 1) /* #CUSTOM@NDRS */
 /* __GTEST never runs bg_thread_main(): unit tests execute as post-kernel code */
 bool z_sys_post_kernel = true;
 #else
@@ -234,7 +234,7 @@ static void z_sys_init_run_level(enum init_level level) {
     }
 }
 
-#if (defined(CONFIG_STATIC_INIT_GNU) && !defined(_MSC_VER)) /* #CUSTOM@NDRS */
+#if (defined(CONFIG_STATIC_INIT_GNU) && (__GTEST == 0)) /* #CUSTOM@NDRS host test */
 extern void (*__zephyr_init_array_start[])();
 extern void (*__zephyr_init_array_end[])();
 
@@ -296,7 +296,7 @@ static void bg_thread_main(void* unused1, void* unused2, void* unused3) {
     z_stack_adjust_initialized = 1;
     #endif /* CONFIG_STACK_POINTER_RANDOM */
 
-    #if (defined(CONFIG_STATIC_INIT_GNU) && !defined(_MSC_VER)) /* #CUSTOM@NDRS */
+    #if (defined(CONFIG_STATIC_INIT_GNU) && (__GTEST == 0)) /* #CUSTOM@NDRS host test */
     z_static_init_gnu();
     #endif /* CONFIG_STATIC_INIT_GNU */
 

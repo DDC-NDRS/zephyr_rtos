@@ -1113,7 +1113,7 @@ static ALWAYS_INLINE uint64_t sys_lcm_s(int64_t a, int64_t b) {
  *
  * @return expr As a boolean return, if false then it has timed out.
  */
-#if defined(_MSC_VER)           /* #CUSTOM@NDRS */
+#if (__GTEST == 1)              /* #CUSTOM@NDRS host test */
 /* During unit-test we can just always return true for WAIT_FOR() */
 #define WAIT_FOR(expr, timeout, delay_stmt)     true
 #else

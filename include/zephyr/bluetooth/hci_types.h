@@ -59,6 +59,9 @@ extern "C" {
 
 #if defined(_MSC_VER) /* #CUSTOM@NDRS */
 #define ESHUTDOWN                       110         /* Can't send after socket shutdown */
+#endif
+
+#if defined(_MSC_VER) || (__GTEST == 1) /* #CUSTOM@NDRS host test: as MSVC (bt_buf.c user data size) */
 #define BT_ZERO_LEN_ARRAY               1
 #else
 #define BT_ZERO_LEN_ARRAY

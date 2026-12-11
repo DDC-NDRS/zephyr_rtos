@@ -25,7 +25,7 @@
 #include <zephyr/sys/util.h>
 #include <zephyr/toolchain.h>
 
-#if defined(CONFIG_SHELL_GETOPT) || defined(_MSC_VER)
+#if defined(CONFIG_SHELL_GETOPT) || defined(_MSC_VER) || (__GTEST == 1) /* #CUSTOM@NDRS host test */
 #include <zephyr/sys/sys_getopt.h>
 #endif
 
@@ -1432,7 +1432,7 @@ void shell_hexdump(struct shell const* sh, uint8_t const* data, size_t len);
  * @param[in] _ft Format string.
  * @param[in] ... List of parameters to print.
  */
-#if defined(_MSC_VER) /* #CUSTOM@NDRS: no ##__VA_ARGS__ support */
+#if defined(_MSC_VER) || (__GTEST == 1) /* #CUSTOM@NDRS: no ##__VA_ARGS__ support; host test: the mock's functions */
 void __printf_like(2, 3) shell_fprintf_info(struct shell const* sh, char const* fmt, ...);
 #else
 #define shell_fprintf_info(_sh, _ft, ...) shell_fprintf(_sh, SHELL_INFO, _ft, ##__VA_ARGS__)
@@ -1458,7 +1458,7 @@ void __printf_like(2, 3) shell_fprintf_info(struct shell const* sh, char const* 
  * @param[in] _ft Format string.
  * @param[in] ... List of parameters to print.
  */
-#if defined(_MSC_VER) /* #CUSTOM@NDRS: no ##__VA_ARGS__ support */
+#if defined(_MSC_VER) || (__GTEST == 1) /* #CUSTOM@NDRS: no ##__VA_ARGS__ support; host test: the mock's functions */
 void __printf_like(2, 3) shell_fprintf_normal(struct shell const* sh, char const* fmt, ...);
 #else
 #define shell_fprintf_normal(_sh, _ft, ...) shell_fprintf(_sh, SHELL_NORMAL, _ft, ##__VA_ARGS__)
@@ -1484,7 +1484,7 @@ void __printf_like(2, 3) shell_fprintf_normal(struct shell const* sh, char const
  * @param[in] _ft Format string.
  * @param[in] ... List of parameters to print.
  */
-#if defined(_MSC_VER) /* #CUSTOM@NDRS: no ##__VA_ARGS__ support */
+#if defined(_MSC_VER) || (__GTEST == 1) /* #CUSTOM@NDRS: no ##__VA_ARGS__ support; host test: the mock's functions */
 void __printf_like(2, 3) shell_fprintf_warn(struct shell const* sh, char const* fmt, ...);
 #else
 #define shell_fprintf_warn(_sh, _ft, ...) shell_fprintf(_sh, SHELL_WARNING, _ft, ##__VA_ARGS__)
@@ -1510,7 +1510,7 @@ void __printf_like(2, 3) shell_fprintf_warn(struct shell const* sh, char const* 
  * @param[in] _ft Format string.
  * @param[in] ... List of parameters to print.
  */
-#if defined(_MSC_VER) /* #CUSTOM@NDRS: no ##__VA_ARGS__ support */
+#if defined(_MSC_VER) || (__GTEST == 1) /* #CUSTOM@NDRS: no ##__VA_ARGS__ support; host test: the mock's functions */
 void __printf_like(2, 3) shell_fprintf_error(struct shell const* sh, char const* fmt, ...);
 #else
 #define shell_fprintf_error(_sh, _ft, ...) shell_fprintf(_sh, SHELL_ERROR, _ft, ##__VA_ARGS__)

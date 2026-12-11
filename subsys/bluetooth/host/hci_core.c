@@ -227,7 +227,7 @@ static struct cmd_data cmd_data[BT_BUF_CMD_TX_COUNT];
 #define cmd(buf) (&cmd_data[net_buf_id(buf)])
 #define acl(buf) ((struct bt_conn_rx *)net_buf_user_data(buf))
 
-#if !defined(_MSC_VER) /* #CUSTOM@NDRS */
+#if (__GTEST == 0) /* #CUSTOM@NDRS host test: BT_ZERO_LEN_ARRAY is 1 */
 /* The *_SZ constants used below stand in for sizeof() of the fixed part of each struct */
 BUILD_ASSERT(BT_HCI_CP_CONFIGURE_DATA_PATH_SZ == sizeof(struct bt_hci_cp_configure_data_path));
 BUILD_ASSERT(BT_HCI_CP_HOST_NUM_COMPLETED_PACKETS_SZ ==

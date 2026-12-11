@@ -238,10 +238,16 @@ static inline void arch_isr_direct_footer(int maybe_swap)
 	TOOLCHAIN_ENABLE_GCC_WARNING(TOOLCHAIN_WARNING_ATTRIBUTES) \
 	TOOLCHAIN_ENABLE_IAR_WARNING(TOOLCHAIN_WARNING_ATTRIBUTES)
 
+#if (__GTEST == 1) /* #CUSTOM@NDRS host test: the ARM interrupt attribute does not exist on the host */
+#define Z_ARM_IRQ_ATTR
+#else
+#define Z_ARM_IRQ_ATTR __attribute__ ((interrupt ("IRQ")))
+#endif
+
 #define ARCH_ISR_DIRECT_DECLARE(name) \
 	static inline int name##_body(void); \
 	ARCH_ISR_DIAG_OFF \
-	__attribute__ ((interrupt ("IRQ"))) void name(void) \
+	Z_ARM_IRQ_ATTR void name(void) \
 	{ \
 		int check_reschedule; \
 		ISR_DIRECT_HEADER(); \

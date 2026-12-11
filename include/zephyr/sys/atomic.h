@@ -29,7 +29,7 @@ extern "C" {
 
 /* Low-level primitives come in several styles: */
 
-#if (defined(CONFIG_ATOMIC_OPERATIONS_C) || (__GTEST == 1)) /* @CUSTOM@NDRS */
+#if (defined(CONFIG_ATOMIC_OPERATIONS_C) || defined(_MSC_VER)) /* @CUSTOM@NDRS MSVC host test: no __atomic builtins */
 /* Generic-but-slow implementation based on kernel locking and syscalls */
 #include <zephyr/sys/atomic_c.h>
 #elif defined(CONFIG_ATOMIC_OPERATIONS_ARCH)

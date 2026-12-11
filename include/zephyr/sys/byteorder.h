@@ -23,7 +23,7 @@
 #endif
 
 /* Internal helpers only used by the sys_* APIs further below */
-#if (defined(CONFIG_CPU_CORTEX_M) && !defined(_MSC_VER)) /* #CUSTOM@NDRS */
+#if (defined(CONFIG_CPU_CORTEX_M) && (__GTEST == 0)) /* #CUSTOM@NDRS host test */
 #define BSWAP_16(x) ((uint16_t)__REV16((uint32_t)(x)))
 #define BSWAP_24(x) ((uint32_t)(__REV(x) >> 8))
 #define BSWAP_32(x) ((uint32_t)__REV(x))

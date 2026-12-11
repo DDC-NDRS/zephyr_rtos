@@ -301,7 +301,7 @@ static void timer_driver_set_reload(uint32_t cycles) {
  * tracing overflow, so here is a stripped down version of it.
  */
 ARCH_ISR_DIAG_OFF
-__attribute__((interrupt("IRQ"))) void sys_clock_isr(void) {
+Z_ARM_IRQ_ATTR void sys_clock_isr(void) { /* #CUSTOM@NDRS host test: Z_ARM_IRQ_ATTR */
     #ifdef CONFIG_TRACING_ISR
     sys_trace_isr_enter();
     #endif /* CONFIG_TRACING_ISR */
