@@ -1473,7 +1473,9 @@ Disk:
   file-groups:
     - name: eMMC
       files-regex:
-        - ^(?!.*sdmmc).*mmc
+        - mmc
+      files-regex-exclude:
+        - sdmmc
   labels:
     - "area: Disk Access"
   tests:
@@ -3394,6 +3396,7 @@ Espressif Platforms:
     - drivers/*/*esp32*
     - drivers/*/*/*esp32*
     - boards/espressif/
+    - boards/shields/shuttle_bmi270_bmm350/
     - cmake/emu/espressif_qemu.cmake
     - cmake/emu/espressif_qemu/
     - soc/espressif/
@@ -3706,6 +3709,9 @@ Infineon Platforms:
     - ifx-rmcs
     - parthitce
     - amartsan
+    - Alex9360
+    - SanjayyyV
+    - karthi012
   files:
     - boards/cypress/
     - boards/infineon/
@@ -4216,6 +4222,29 @@ MCU Manager:
     - sample.mcumgr
     - os.mgmt.mpstat
     - settings.mgmt
+
+MIDI:
+  status: maintained
+  maintainers:
+    - titouanc
+  files:
+    - boards/shields/olimex_shield_midi/
+    - doc/services/connectivity/usb/device_next/api/usbd_midi2.rst
+    - dts/bindings/usb/zephyr,midi2-device.yaml
+    - include/zephyr/audio/midi.h
+    - include/zephyr/net/midi2.h
+    - include/zephyr/usb/class/usbd_midi2.h
+    - lib/midi2/
+    - samples/net/midi2/
+    - samples/subsys/usb/midi/
+    - subsys/net/lib/midi2/
+    - subsys/usb/device_next/class/Kconfig.midi2
+    - subsys/usb/device_next/class/usbd_midi2.c
+  labels:
+    - "area: MIDI"
+  tests:
+    - sample.net.midi2
+    - sample.usb.usb_device_next.midi
 
 MIPS arch:
   status: odd fixes
@@ -5689,7 +5718,6 @@ RISCV Platforms:
     - boards/enjoydigital/litex_vexriscv/
     - boards/lowrisc/opentitan_earlgrey/
     - boards/qemu/riscv*/
-    - boards/sifive/
     - boards/sparkfun/red_v_things_plus/
     - boards/starfive/
     - dts/bindings/riscv/
@@ -6393,6 +6421,21 @@ Shields:
     - "area: Shields"
   tests:
     - sample.shields
+
+SiFive Platforms:
+  status: maintained
+  maintainers:
+    - fkokosinski
+  collaborators:
+    - tgorochowik
+  files:
+    - boards/sifive/
+    - drivers/*/*sifive*
+    - dts/riscv/sifive/
+    - scripts/west_commands/runners/hifive1.py
+    - soc/sifive/
+  labels:
+    - "platform: SiFive"
 
 SiFli SF32LB Platforms:
   status: maintained
@@ -7546,6 +7589,10 @@ West:
     - carlescufi
     - hakonfam
   collaborators:
+    - mparpala
+    - kujalanville
+    - paliimat
+    - ayla-nordicsemi
     - kl-cruz
     - magp-nordic
     - jaz1-nordic

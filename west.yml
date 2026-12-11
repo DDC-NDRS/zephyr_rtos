@@ -216,7 +216,7 @@ manifest:
       groups:
         - hal
     - name: hal_nordic
-      revision: ab12c8b987bc0d4f28c14338891c1657490c24cb
+      revision: c1bfb432aceee01ca29f6f4993ed37e16e6be066
       path: modules/hal/nordic
       groups:
         - hal
@@ -228,7 +228,7 @@ manifest:
     - name: hal_nxp
       remote: ddc@github
       repo-path: zephyr_hal_nxp
-      revision: b472d72832fea1a6841b84c32af227bbd0bf6047
+      revision: 6c7f855776669d2abf370584ccc2ebc20f06d914
       path: modules/hal/nxp
       groups:
         - hal
@@ -440,7 +440,7 @@ manifest:
       revision: 8f04c66d92dc662a843b43ee162ffa2d43208d46
       path: modules/lib/zcbor
     - name: zephyr-xenlib
-      revision: 8b13d0b709314b7de6cb5877c286d52e71095cc8
+      revision: 41960c80282d4cf86600bdd43f20cf1b13ed5001
       path: modules/lib/zephyr-xenlib
   # zephyr-keep-sorted-stop
     - name: thingset
