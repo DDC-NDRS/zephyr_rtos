@@ -422,17 +422,37 @@ static inline uint32_t uart_stm32_get_databits(USART_TypeDef const* usart) {
     return LL_USART_GetDataWidth(usart);
 }
 
-/* The RTS erratum mapping (RTS_CTS <-> CTS) is not applied here; callers must apply it,
- * see uart_stm32_parameters_set() and uart_stm32_config_get().
- */
-static inline void uart_stm32_set_hwctrl(USART_TypeDef* usart,
+static inline void uart_stm32_set_hwctrl(struct device const* dev,
                                          uint32_t hwctrl) {
-    LL_USART_SetHWFlowCtrl(usart, hwctrl);
+    struct uart_stm32_config const* config = dev->config;
+
+    #if defined(CONFIG_UART_STM32_ABNORMAL_RTS_ERRATUM_WORKAROUND)
+    /* Erratum "nRTS driven abnormally low after protocol violation": keep the
+     * USART in CTS-only hardware flow control and drive RTS from software
+     * instead (see uart_stm32_irq_rx_enable()/uart_stm32_irq_rx_disable()).
+     */
+    if ((config->rts_gpio.port != NULL) && (hwctrl == LL_USART_HWCONTROL_RTS_CTS)) {
+        hwctrl = LL_USART_HWCONTROL_CTS;
+    }
+    #endif
+
+    LL_USART_SetHWFlowCtrl(config->usart, hwctrl);
 }
 
-/* Returns the raw register value, without the RTS erratum mapping (see above). */
-static inline uint32_t uart_stm32_get_hwctrl(USART_TypeDef const* usart) {
-    return LL_USART_GetHWFlowCtrl(usart);
+static inline uint32_t uart_stm32_get_hwctrl(struct device const* dev) {
+    struct uart_stm32_config const* config = dev->config;
+    uint32_t hwctrl = LL_USART_GetHWFlowCtrl(config->usart);
+
+    #if defined(CONFIG_UART_STM32_ABNORMAL_RTS_ERRATUM_WORKAROUND)
+    /* Under the software-RTS erratum workaround the peripheral runs in
+     * CTS-only mode; report it back to the caller as RTS/CTS.
+     */
+    if ((config->rts_gpio.port != NULL) && (hwctrl == LL_USART_HWCONTROL_CTS)) {
+        hwctrl = LL_USART_HWCONTROL_RTS_CTS;
+    }
+    #endif
+
+    return (hwctrl);
 }
 
 #if HAS_DRIVER_ENABLE
@@ -648,18 +668,6 @@ static int uart_stm32_parameters_set(struct device const* dev,
     #endif
     int ret;
 
-    #if defined(CONFIG_UART_STM32_ABNORMAL_RTS_ERRATUM_WORKAROUND)
-    const struct uart_stm32_config* config = dev->config;
-
-    /* Erratum "nRTS driven abnormally low after protocol violation": keep the
-     * USART in CTS-only hardware flow control and drive RTS from software
-     * instead (see uart_stm32_irq_rx_enable()/uart_stm32_irq_rx_disable()).
-     */
-    if ((config->rts_gpio.port != NULL) && (flowctrl == LL_USART_HWCONTROL_RTS_CTS)) {
-        flowctrl = LL_USART_HWCONTROL_CTS;
-    }
-    #endif
-
     if (cfg == uart_cfg) {
         /* Called via (re-)init function, so the SoC either just booted,
          * or is returning from a low-power state where it lost register
@@ -669,7 +677,7 @@ static int uart_stm32_parameters_set(struct device const* dev,
                                  databits,
                                  parity,
                                  stopbits);
-        uart_stm32_set_hwctrl(usart, flowctrl);
+        uart_stm32_set_hwctrl(dev, flowctrl);
         ret = uart_stm32_set_baudrate(dev, cfg->baudrate);
         if (ret < 0) {
             return (ret);
@@ -700,8 +708,8 @@ static int uart_stm32_parameters_set(struct device const* dev,
             uart_stm32_set_databits(usart, databits);
         }
 
-        if (flowctrl != uart_stm32_get_hwctrl(usart)) {
-            uart_stm32_set_hwctrl(usart, flowctrl);
+        if (flowctrl != uart_stm32_get_hwctrl(dev)) {
+            uart_stm32_set_hwctrl(dev, flowctrl);
         }
 
         #if HAS_DRIVER_ENABLE
@@ -795,20 +803,7 @@ static int uart_stm32_config_get(struct device const* dev,
     cfg->stop_bits = (uint8_t)uart_stm32_ll2cfg_stopbits(uart_stm32_get_stopbits(usart));
     cfg->data_bits = (uint8_t)uart_stm32_ll2cfg_databits(uart_stm32_get_databits(usart),
                                                          uart_stm32_get_parity(usart));
-    uint32_t hwctrl = uart_stm32_get_hwctrl(usart);
-
-    #if defined(CONFIG_UART_STM32_ABNORMAL_RTS_ERRATUM_WORKAROUND)
-    const struct uart_stm32_config* config = dev->config;
-
-    /* Under the software-RTS erratum workaround the peripheral runs in
-     * CTS-only mode; report it back to the caller as RTS/CTS.
-     */
-    if ((config->rts_gpio.port != NULL) && (hwctrl == LL_USART_HWCONTROL_CTS)) {
-        hwctrl = LL_USART_HWCONTROL_RTS_CTS;
-    }
-    #endif
-
-    cfg->flow_ctrl = (uint8_t)uart_stm32_ll2cfg_hwctrl(hwctrl);
+    cfg->flow_ctrl = (uint8_t)uart_stm32_ll2cfg_hwctrl(uart_stm32_get_hwctrl(dev));
     #if HAS_DRIVER_ENABLE
     if (uart_stm32_get_driver_enable(usart)) {
         cfg->flow_ctrl = UART_CFG_FLOW_CTRL_RS485;
