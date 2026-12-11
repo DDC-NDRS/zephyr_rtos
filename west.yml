@@ -25,6 +25,8 @@ manifest:
       url-base: https://github.com/BabbleSim
     - name: nxp-mcuxpresso
       url-base: https://github.com/nxp-mcuxpresso
+    - name: ddc@github
+      url-base: https://github.com/DDC-NDRS
 
   group-filter: [-babblesim, -optional, -testing]
 
@@ -119,6 +121,8 @@ manifest:
       groups:
         - babblesim
     - name: cmsis
+      remote: ddc@github
+      repo-path: zephyr_cmsis
       revision: a863984ece5a74a49ce3eb0f68cd0f44eef7b505
       path: modules/hal/cmsis
       groups:
@@ -130,7 +134,8 @@ manifest:
       revision: 73591f72850bfebe95c6f30f6e75a773abb711cd
       path: modules/lib/cmsis-nn
     - name: cmsis_6
-      repo-path: CMSIS_6
+      remote: ddc@github
+      repo-path: zephyr_cmsis_6
       revision: d0462baee3fff6a02584564a3d436ed81d93dd5b
       path: modules/hal/cmsis_6
       groups:
@@ -144,6 +149,8 @@ manifest:
       groups:
         - tools
     - name: fatfs
+      remote: ddc@github
+      repo-path: zephyr_fatfs
       revision: 353a386386ccc13b97a786d80ecb2d71a42626ea
       path: modules/fs/fatfs
       groups:
@@ -164,6 +171,8 @@ manifest:
       groups:
         - hal
     - name: hal_atmel
+      remote: ddc@github
+      repo-path: zephyr_hal_atmel
       revision: 49bf78e5237d310e28d57dfa86a8e81857d3fd81
       path: modules/hal/atmel
       groups:
@@ -190,6 +199,8 @@ manifest:
       groups:
         - hal
     - name: hal_infineon
+      remote: ddc@github
+      repo-path: zephyr_hal_infineon
       revision: e97c28c2e6011ef0f0be1244a928962710e151bd
       path: modules/hal/infineon
       groups:
@@ -215,6 +226,8 @@ manifest:
       groups:
         - hal
     - name: hal_nxp
+      remote: ddc@github
+      repo-path: zephyr_hal_nxp
       revision: b472d72832fea1a6841b84c32af227bbd0bf6047
       path: modules/hal/nxp
       groups:
@@ -261,6 +274,8 @@ manifest:
       groups:
         - hal
     - name: hal_stm32
+      remote: ddc@github
+      repo-path: zephyr_hal_stm32
       revision: bbd238844be290cc457d791ee846f1bee663875e
       path: modules/hal/stm32
       groups:
@@ -313,6 +328,8 @@ manifest:
       revision: 8e1beda02acb8972e29e6edbb423f7cafe16e445
       path: modules/lib/libsbc
     - name: littlefs
+      remote: ddc@github
+      repo-path: zephyr_littlefs
       path: modules/fs/littlefs
       groups:
         - fs
@@ -321,6 +338,8 @@ manifest:
       revision: a8ddc544043e72807cf7db532478e1dda734ae7c
       path: modules/lib/lora-basics-modem
     - name: loramac-node
+      remote: ddc@github
+      repo-path: lora-net_loramac-node
       revision: 220328016723d7138374c6da2e8626f1847cc7cb
       path: modules/lib/loramac-node
     - name: lvgl
@@ -332,6 +351,7 @@ manifest:
       groups:
         - crypto
     - name: mcuboot
+      remote: ddc@github
       revision: 630a704c705a8fbf80fc58bc1936ce120b64ae9c
       path: bootloader/mcuboot
       groups:
@@ -405,6 +425,8 @@ manifest:
       groups:
         - tee
     - name: trusted-firmware-m
+      remote: ddc@github
+      repo-path: zephyr_trusted-firmware-m
       revision: 0ff1f1dff8a461609794c989c179bc24fe9560d3
       path: modules/tee/tf-m/trusted-firmware-m
       groups:
@@ -413,6 +435,8 @@ manifest:
       revision: dc0ab6345450668de3f9597320a48c5a2d409bb6
       path: modules/lib/uoscore-uedhoc
     - name: zcbor
+      remote: ddc@github
+      repo-path: zephyr_zcbor
       revision: 8f04c66d92dc662a843b43ee162ffa2d43208d46
       path: modules/lib/zcbor
     - name: zephyr-xenlib
@@ -420,12 +444,17 @@ manifest:
       path: modules/lib/zephyr-xenlib
   # zephyr-keep-sorted-stop
     - name: thingset
+      remote: ddc@github
+      repo-path: thingset-zephyr-sdk
       path: modules/lib/thingset
       revision: 10dfc79023e4da46e3390613c2d8857835abb5ca
     - name: thingset-node-c
+      remote: ddc@github
       path: modules/lib/thingset-node-c
       revision: b0b13262e9ddf144551bc05d8764ffbb462e8c89
     - name: FlashDB
+      remote: ddc@github
+      repo-path: armink_flashdb
       path: modules/lib/flashdb
       revision: 50f28b37f3e00ed2953c0e348b5d59c26bd90dde
     - name: freemaster
