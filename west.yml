@@ -136,7 +136,7 @@ manifest:
     - name: cmsis_6
       remote: ddc@github
       repo-path: zephyr_cmsis_6
-      revision: d0462baee3fff6a02584564a3d436ed81d93dd5b
+      revision: 13e2cc3a8474965b035479041c87cfc7039d3772
       path: modules/hal/cmsis_6
       groups:
         - hal
@@ -276,7 +276,7 @@ manifest:
     - name: hal_stm32
       remote: ddc@github
       repo-path: zephyr_hal_stm32
-      revision: bbd238844be290cc457d791ee846f1bee663875e
+      revision: f6ec066f075bad09223b8bfecbc110aebf72e661
       path: modules/hal/stm32
       groups:
         - hal
@@ -456,7 +456,7 @@ manifest:
       remote: ddc@github
       repo-path: armink_flashdb
       path: modules/lib/flashdb
-      revision: 50f28b37f3e00ed2953c0e348b5d59c26bd90dde
+      revision: edd3547c084eddf3955a71558c0ca918847f4be4
     - name: freemaster
       remote: nxp-mcuxpresso
       repo-path: mcux-freemaster
