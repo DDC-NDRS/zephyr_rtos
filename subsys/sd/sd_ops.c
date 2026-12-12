@@ -260,10 +260,15 @@ static int sdmmc_read_cxd(struct sd_card *card, uint32_t opcode, uint32_t rca, u
 	}
 
 	/* CSD/CID is 16 bytes */ /* #CUSTOM@NDRS swap order of card status according to underlying MCU */
+#if defined(CONFIG_SDHC_EMUL)
+	/* #CUSTOM@NDRS the emulator answers in Zephyr's order: response[3] holds bits 127:96 */
+	memcpy(cxd, cmd.response, sizeof(cmd.response));
+#else
 	cxd[0] = cmd.response[3];
 	cxd[1] = cmd.response[2];
 	cxd[2] = cmd.response[1];
 	cxd[3] = cmd.response[0];
+#endif
 
 	return 0;
 }
