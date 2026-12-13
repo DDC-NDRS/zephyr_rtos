@@ -48,6 +48,19 @@
  * twice the maximum time the flash reports in SFDP, for the coarse SFDP encoding
  */
 #define STM32_QSPI_WIP_MAX_MARGIN 2U
+
+/*
+ * Limit for the interrupt that ends a transfer: a fixed part for a late interrupt or a
+ * preempting thread, plus the transfer itself at 1 MB/s, far below any usable clock.
+ */
+#define STM32_QSPI_SYNC_TMO_MS       1000U
+#define STM32_QSPI_SYNC_BYTES_PER_MS 1000U
+
+/*
+ * Longest wait for a device that is still busy at init. Covers the sector erase of common
+ * devices (MT25QL128ABA: 1 s for 64 KB); a chip erase takes minutes and is not waited for.
+ */
+#define STM32_QSPI_INIT_BUSY_MAX_MS  3000U
 #define STM32_QSPI_RESET_CMD    DT_INST_PROP(0, reset_cmd)
 
 #include <stm32_ll_dma.h>
@@ -221,6 +234,9 @@ struct flash_stm32_qspi_data {
     uint32_t wip_max_ms_ers[JESD216_NUM_ERASE_TYPES];
     uint32_t wip_max_ms_ce;
 
+    /* The device reports program/erase failures in its flag status register (SFDP DW14) */
+    bool has_flsr;
+
     /* Number of bytes per page */
     uint16_t page_size;
     enum jesd216_dw15_qer_type qer_type;
@@ -311,6 +327,28 @@ static inline int qspi_prepare_quad_program(struct device const* dev,
 }
 
 /*
+ * Wait for the interrupt that ends a transfer of size bytes. It may never come (lost
+ * interrupt, peripheral stopped): give up, free the peripheral and report the failure
+ * instead of blocking the caller and everybody waiting for the device lock.
+ */
+static int qspi_wait_sync(struct device const* dev, size_t size) {
+    struct flash_stm32_qspi_data* dev_data = dev->data;
+    k_timeout_t const tmo = K_MSEC(STM32_QSPI_SYNC_TMO_MS + (size / STM32_QSPI_SYNC_BYTES_PER_MS));
+    int ret;
+
+    ret = k_sem_take(&dev_data->sync, tmo);
+    if (ret != 0) {
+        LOG_ERR("QSPI transfer did not end");
+        (void)HAL_QSPI_Abort(&dev_data->hqspi);
+        /* A late interrupt must not end the next transfer */
+        k_sem_reset(&dev_data->sync);
+        return (-ETIMEDOUT);
+    }
+
+    return (dev_data->cmd_status);
+}
+
+/*
  * Send a command over QSPI bus.
  */
 static int qspi_send_cmd(struct device const* dev, QSPI_CommandTypeDef const* cmd) {
@@ -328,9 +366,7 @@ static int qspi_send_cmd(struct device const* dev, QSPI_CommandTypeDef const* cm
     }
     LOG_DBG("CCR 0x%x", dev_data->hqspi.Instance->CCR);
 
-    k_sem_take(&dev_data->sync, K_FOREVER);
-
-    return (dev_data->cmd_status);
+    return (qspi_wait_sync(dev, 0U));
 }
 
 /*
@@ -365,9 +401,7 @@ static int qspi_read_access(struct device const* dev, QSPI_CommandTypeDef* cmd,
         return (-EIO);
     }
 
-    k_sem_take(&dev_data->sync, K_FOREVER);
-
-    return (dev_data->cmd_status);
+    return (qspi_wait_sync(dev, size));
 }
 
 /*
@@ -405,9 +439,7 @@ static int qspi_write_access(struct device const* dev, QSPI_CommandTypeDef* cmd,
     }
     LOG_DBG("CCR 0x%x", dev_data->hqspi.Instance->CCR);
 
-    k_sem_take(&dev_data->sync, K_FOREVER);
-
-    return (dev_data->cmd_status);
+    return (qspi_wait_sync(dev, size));
 }
 
 #if defined(CONFIG_FLASH_JESD216_API)
@@ -781,6 +813,37 @@ static int qspi_wait_until_ready(struct device const* dev, uint32_t max_ms) {
 }
 
 /*
+ * The WIP bit only tells that a program or erase ended. Devices with a flag status
+ * register also tell whether it failed; the error bits stay set until cleared.
+ */
+static int qspi_check_flsr(struct device const* dev) {
+    struct flash_stm32_qspi_data const* dev_data = dev->data;
+    uint8_t const err_msk = SPI_NOR_FLSR_ERASE_FAIL | SPI_NOR_FLSR_PROGRAM_FAIL | SPI_NOR_FLSR_PROT_ERROR;
+    struct flash_reg reg;
+    QSPI_CommandTypeDef cmd = {
+        .Instruction     = SPI_NOR_CMD_RDFLSR,
+        .InstructionMode = QSPI_INSTRUCTION_1_LINE,
+        .DataMode        = QSPI_DATA_1_LINE,
+    };
+    int ret;
+
+    if (!dev_data->has_flsr) {
+        return (0);
+    }
+
+    ret = qspi_read_access(dev, &cmd, (uint8_t*)&reg, sizeof(reg));
+    if ((ret == 0) && !flash_reg_is_clear_for_all(&reg, err_msk)) {
+        LOG_ERR("Program or erase failed, flag status 0x%x", flash_reg_to_raw(&reg));
+        cmd.Instruction = SPI_NOR_CMD_CLRFLSR;
+        cmd.DataMode    = QSPI_DATA_NONE;
+        (void)qspi_send_cmd(dev, &cmd);
+        ret = -EIO;
+    }
+
+    return (ret);
+}
+
+/*
  * Limit for a status register write: the shortest erase limit, an erase takes
  * longer than any status register write.
  */
@@ -873,6 +936,10 @@ static int flash_stm32_qspi_write(struct device const* dev, off_t addr,
         addr += to_write;
 
         ret = qspi_wait_until_ready(dev, dev_data->wip_max_ms_pp);
+        if (ret == 0) {
+            ret = qspi_check_flsr(dev);
+        }
+
         if (ret != 0) {
             break;
         }
@@ -928,13 +995,16 @@ static int flash_stm32_qspi_erase(struct device const* dev, off_t addr,
         uint32_t max_ms = 0U;
 
         cmd_erase.Address = addr;
-        qspi_send_cmd(dev, &qspi_cmd_wren);
+        ret = qspi_send_cmd(dev, &qspi_cmd_wren);
+        if (ret != 0) {
+            break;
+        }
 
         if (size == dev_cfg->flash_size) {
             /* chip erase */
             cmd_erase.Instruction = SPI_NOR_CMD_CE;
             cmd_erase.AddressMode = QSPI_ADDRESS_NONE;
-            qspi_send_cmd(dev, &cmd_erase);
+            ret = qspi_send_cmd(dev, &cmd_erase);
             size -= dev_cfg->flash_size;
             max_ms = dev_data->wip_max_ms_ce;
         }
@@ -959,7 +1029,7 @@ static int flash_stm32_qspi_erase(struct device const* dev, off_t addr,
             }
 
             if (bet != NULL) {
-                qspi_send_cmd(dev, &cmd_erase);
+                ret = qspi_send_cmd(dev, &cmd_erase);
                 addr += BIT(bet->exp);
                 size -= BIT(bet->exp);
             }
@@ -972,6 +1042,10 @@ static int flash_stm32_qspi_erase(struct device const* dev, off_t addr,
 
         if (ret == 0) {
             ret = qspi_wait_until_ready(dev, max_ms);
+        }
+
+        if (ret == 0) {
+            ret = qspi_check_flsr(dev);
         }
     }
     goto end;
@@ -1469,6 +1543,17 @@ static int spi_nor_process_bfp(struct device const* dev,
 
     spi_nor_process_bfp_wip_max(dev, php, bfp);
 
+    /* DW14 bit 3: busy can be polled in the flag status register, so the device has one */
+    struct jesd216_bfp_dw14 dw14;
+
+    data->has_flsr = false;
+    if (jesd216_bfp_decode_dw14(php, bfp, &dw14) == 0) {
+        data->has_flsr = ((dw14.poll_options & BIT(1)) != 0U);
+    }
+
+    /* An error left from before the reset is not one of the next operation */
+    (void)qspi_check_flsr(dev);
+
     data->page_size = (uint16_t)jesd216_bfp_page_size(php, bfp) << STM32_QSPI_DOUBLE_FLASH;
 
     LOG_DBG("Page size %u bytes", data->page_size);
@@ -1726,6 +1811,16 @@ static int flash_stm32_qspi_init(struct device const* dev) {
 
     /* Run IRQ init */
     dev_cfg->irq_config(dev);
+
+    /*
+     * Only the MCU may have been reset: an erase or program started before goes on in the
+     * device, which then answers nothing but status reads. The limits of the SFDP are not
+     * known yet. When it stays busy go on: the SFDP check below reports the failure.
+     */
+    ret = qspi_wait_until_ready(dev, STM32_QSPI_INIT_BUSY_MAX_MS);
+    if (ret != 0) {
+        LOG_WRN("Device not ready at init: %d", ret);
+    }
 
     #if STM32_QSPI_RESET_CMD
     flash_stm32_qspi_send_reset(dev);
