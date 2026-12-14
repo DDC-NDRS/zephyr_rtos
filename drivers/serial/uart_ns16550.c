@@ -124,6 +124,7 @@ uint8_t sys_in8(io_port_t port);
 #define IER_TBE 0x02   /* transmit bit enable */
 #define IER_LSR 0x04   /* line status interrupts */
 #define IER_MSI 0x08   /* modem status interrupts */
+#define IER_UUE 0x40   /* UART Unit Enable (XScale) */
 
 /* equates for interrupt identification register */
 
@@ -718,7 +719,11 @@ static int ns16550_configure(const struct device *dev, const struct uart_config 
 	if (keep_ier) {
 		ier = ns16550_inbyte(dev, REG_IER);
 	}
+#if defined(CONFIG_UART_NS16550_INTEL_XSCALE)
+	ns16550_outbyte(dev, REG_IER, IER_UUE);
+#else
 	ns16550_outbyte(dev, REG_IER, 0x00);
+#endif
 	ier_masked = true;
 
 	set_baud_rate(dev, cfg->baudrate, pclk);
@@ -822,6 +827,10 @@ static int ns16550_configure(const struct device *dev, const struct uart_config 
 
 out:
 	if (ier_masked) {
+#if defined(CONFIG_UART_NS16550_INTEL_XSCALE)
+		/* XScale: UUE must stay set, or the UART stops responding. */
+		ier |= IER_UUE;
+#endif
 		ns16550_outbyte(dev, REG_IER, ier);
 	}
 	k_spin_unlock(&dev_data->lock, key);
