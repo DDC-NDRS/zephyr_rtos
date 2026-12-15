@@ -943,6 +943,8 @@ static void spi_esp32_sleep_retention_init(const struct device* dev) {
 #endif /* SPI_SLEEP_RETENTION_ENABLED */
 
 static int spi_esp32_init(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     const struct spi_esp32_config* cfg = dev->config;
     struct spi_esp32_data* data = dev->data;
     int err;
@@ -1458,6 +1460,8 @@ static int spi_esp32_transceive(struct device const* dev,
                                 struct spi_config const* spi_cfg,
                                 struct spi_buf_set const* tx_bufs,
                                 struct spi_buf_set const* rx_bufs) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     return transceive(dev, spi_cfg, tx_bufs, rx_bufs, false, NULL, NULL);
 }
 
@@ -1468,12 +1472,16 @@ static int spi_esp32_transceive_async(struct device const* dev,
                                       struct spi_buf_set const* rx_bufs,
                                       spi_callback_t cb,
                                       void* userdata) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     return transceive(dev, spi_cfg, tx_bufs, rx_bufs, true, cb, userdata);
 }
 #endif /* CONFIG_SPI_ASYNC */
 
 static int spi_esp32_release(struct device const* dev,
                              struct spi_config const* config) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct spi_esp32_data* data = dev->data;
 
     spi_context_unlock_unconditionally(&data->ctx);

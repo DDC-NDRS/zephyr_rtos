@@ -588,7 +588,7 @@
 		};
 
 		scb0: scb@40600000 {
-			compatible = "infineon,scb";
+			compatible = "infineon,mxscb-1.0", "infineon,scb";
 			reg = <0x40600000 0x10000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -596,10 +596,29 @@
 			clk-dst = <0x0>;
 			scb-index = <0>;
 			status = "disabled";
+
+			scb0_uart: uart0 {
+				compatible = "infineon,scb-uart";
+				status = "disabled";
+			};
+
+			scb0_i2c: i2c0 {
+				compatible = "infineon,scb-i2c";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+
+			scb0_spi: spi0 {
+				compatible = "infineon,scb-spi";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
 		};
 
 		scb1: scb@40610000 {
-			compatible = "infineon,scb";
+			compatible = "infineon,mxscb-1.0", "infineon,scb";
 			reg = <0x40610000 0x10000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -607,10 +626,29 @@
 			clk-dst = <0x1>;
 			scb-index = <1>;
 			status = "disabled";
+
+			scb1_uart: uart1 {
+				compatible = "infineon,scb-uart";
+				status = "disabled";
+			};
+
+			scb1_i2c: i2c1 {
+				compatible = "infineon,scb-i2c";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+
+			scb1_spi: spi1 {
+				compatible = "infineon,scb-spi";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
 		};
 
 		scb2: scb@40620000 {
-			compatible = "infineon,scb";
+			compatible = "infineon,mxscb-1.0", "infineon,scb";
 			reg = <0x40620000 0x10000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -618,10 +656,29 @@
 			clk-dst = <0x2>;
 			scb-index = <2>;
 			status = "disabled";
+
+			scb2_uart: uart2 {
+				compatible = "infineon,scb-uart";
+				status = "disabled";
+			};
+
+			scb2_i2c: i2c2 {
+				compatible = "infineon,scb-i2c";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+
+			scb2_spi: spi2 {
+				compatible = "infineon,scb-spi";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
 		};
 
 		scb3: scb@40630000 {
-			compatible = "infineon,scb";
+			compatible = "infineon,mxscb-1.0", "infineon,scb";
 			reg = <0x40630000 0x10000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -629,10 +686,29 @@
 			clk-dst = <0x3>;
 			scb-index = <3>;
 			status = "disabled";
+
+			scb3_uart: uart3 {
+				compatible = "infineon,scb-uart";
+				status = "disabled";
+			};
+
+			scb3_i2c: i2c3 {
+				compatible = "infineon,scb-i2c";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+
+			scb3_spi: spi3 {
+				compatible = "infineon,scb-spi";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
 		};
 
 		scb4: scb@40640000 {
-			compatible = "infineon,scb";
+			compatible = "infineon,mxscb-1.0", "infineon,scb";
 			reg = <0x40640000 0x10000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -640,10 +716,29 @@
 			clk-dst = <0x4>;
 			scb-index = <4>;
 			status = "disabled";
+
+			scb4_uart: uart4 {
+				compatible = "infineon,scb-uart";
+				status = "disabled";
+			};
+
+			scb4_i2c: i2c4 {
+				compatible = "infineon,scb-i2c";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+
+			scb4_spi: spi4 {
+				compatible = "infineon,scb-spi";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
 		};
 
 		scb5: scb@40650000 {
-			compatible = "infineon,scb";
+			compatible = "infineon,mxscb-1.0", "infineon,scb";
 			reg = <0x40650000 0x10000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -651,10 +746,29 @@
 			clk-dst = <0x5>;
 			scb-index = <5>;
 			status = "disabled";
+
+			scb5_uart: uart5 {
+				compatible = "infineon,scb-uart";
+				status = "disabled";
+			};
+
+			scb5_i2c: i2c5 {
+				compatible = "infineon,scb-i2c";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+
+			scb5_spi: spi5 {
+				compatible = "infineon,scb-spi";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
 		};
 
 		scb6: scb@40660000 {
-			compatible = "infineon,scb";
+			compatible = "infineon,mxscb-1.0", "infineon,scb";
 			reg = <0x40660000 0x10000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -662,10 +776,29 @@
 			clk-dst = <0x6>;
 			scb-index = <6>;
 			status = "disabled";
+
+			scb6_uart: uart6 {
+				compatible = "infineon,scb-uart";
+				status = "disabled";
+			};
+
+			scb6_i2c: i2c6 {
+				compatible = "infineon,scb-i2c";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+
+			scb6_spi: spi6 {
+				compatible = "infineon,scb-spi";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
 		};
 
 		scb7: scb@40670000 {
-			compatible = "infineon,scb";
+			compatible = "infineon,mxscb-1.0", "infineon,scb";
 			reg = <0x40670000 0x10000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -673,10 +806,30 @@
 			clk-dst = <0x7>;
 			scb-index = <7>;
 			status = "disabled";
+
+			scb7_uart: uart7 {
+				compatible = "infineon,scb-uart";
+				status = "disabled";
+			};
+
+			scb7_i2c: i2c7 {
+				compatible = "infineon,scb-i2c";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+
+			scb7_spi: spi7 {
+				compatible = "infineon,scb-spi";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
 		};
 
+		/* I2C and SPI only, see PSOC 62 datasheet (002-23185) section 3.5.2 */
 		scb8: scb@40680000 {
-			compatible = "infineon,scb";
+			compatible = "infineon,mxscb-1.0", "infineon,scb";
 			reg = <0x40680000 0x10000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -684,10 +837,25 @@
 			clk-dst = <0x8>;
 			scb-index = <8>;
 			status = "disabled";
+
+			scb8_i2c: i2c8 {
+				compatible = "infineon,scb-i2c";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+
+			scb8_spi: spi8 {
+				compatible = "infineon,scb-spi";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
 		};
 
+		/* I2C and UART only, see PSOC 62 datasheet (002-23185) section 3.5.2 and Table 8 */
 		scb9: scb@40690000 {
-			compatible = "infineon,scb";
+			compatible = "infineon,mxscb-1.0", "infineon,scb";
 			reg = <0x40690000 0x10000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -695,10 +863,23 @@
 			clk-dst = <0x9>;
 			scb-index = <9>;
 			status = "disabled";
+
+			scb9_uart: uart9 {
+				compatible = "infineon,scb-uart";
+				status = "disabled";
+			};
+
+			scb9_i2c: i2c9 {
+				compatible = "infineon,scb-i2c";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
 		};
 
+		/* I2C and UART only, see PSOC 62 datasheet (002-23185) section 3.5.2 and Table 8 */
 		scb10: scb@406a0000 {
-			compatible = "infineon,scb";
+			compatible = "infineon,mxscb-1.0", "infineon,scb";
 			reg = <0x406a0000 0x10000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -706,10 +887,23 @@
 			clk-dst = <0xa>;
 			scb-index = <10>;
 			status = "disabled";
+
+			scb10_uart: uart10 {
+				compatible = "infineon,scb-uart";
+				status = "disabled";
+			};
+
+			scb10_i2c: i2c10 {
+				compatible = "infineon,scb-i2c";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
 		};
 
+		/* I2C and UART only, see PSOC 62 datasheet (002-23185) section 3.5.2 and Table 8 */
 		scb11: scb@406b0000 {
-			compatible = "infineon,scb";
+			compatible = "infineon,mxscb-1.0", "infineon,scb";
 			reg = <0x406b0000 0x10000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -717,10 +911,23 @@
 			clk-dst = <0xb>;
 			scb-index = <11>;
 			status = "disabled";
+
+			scb11_uart: uart11 {
+				compatible = "infineon,scb-uart";
+				status = "disabled";
+			};
+
+			scb11_i2c: i2c11 {
+				compatible = "infineon,scb-i2c";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
 		};
 
+		/* I2C and UART only, see PSOC 62 datasheet (002-23185) section 3.5.2 and Table 8 */
 		scb12: scb@406c0000 {
-			compatible = "infineon,scb";
+			compatible = "infineon,mxscb-1.0", "infineon,scb";
 			reg = <0x406c0000 0x10000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -728,6 +935,18 @@
 			clk-dst = <0xc>;
 			scb-index = <12>;
 			status = "disabled";
+
+			scb12_uart: uart12 {
+				compatible = "infineon,scb-uart";
+				status = "disabled";
+			};
+
+			scb12_i2c: i2c12 {
+				compatible = "infineon,scb-i2c";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
 		};
 
 		adc0: adc@409d0000 {

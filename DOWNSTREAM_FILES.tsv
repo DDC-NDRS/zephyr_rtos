@@ -1,4 +1,4 @@
-# Files that differ from upstream 874be11b623aafd34a04862df6d59087f3eea66a
+# Files that differ from upstream 4de97358bcb46f2d7b6eba68aa8c3521b018ab60
 status	path	check	audited	follows
 M	VERSION	-	-	-
 M	arch/arm/core/cortex_a_r/thread.c	code	-	-
@@ -199,7 +199,7 @@ M	drivers/i2c/i2c_stm32.c	code	-	-
 M	drivers/i2c/i2c_stm32.h	code	-	-
 M	drivers/i2c/i2c_stm32_common.c	code	-	-
 M	drivers/i2c/i2c_stm32_v2.c	code	-	-
-M	drivers/interrupt_controller/intc_exti_stm32.c	code	-	-
+M	drivers/interrupt_controller/intc_exti_stm32.c	format	-	-
 M	drivers/interrupt_controller/intc_gpio_stm32.c	code	-	-
 M	drivers/interrupt_controller/intc_nxp_siul2_eirq.c	code	-	-
 M	drivers/interrupt_controller/intc_sam0_eic.c	code	-	-
@@ -377,7 +377,7 @@ A	dts/bindings/bms/bgw/nxp,mc33665a.yaml	-	-	-
 A	dts/bindings/bms/sps/nxp,mc33hb2000.yaml	-	-	-
 A	dts/bindings/bms/sps/nxp,mc33xs2410.yaml	-	-	-
 A	dts/bindings/can/infineon,cat1-can.yaml	-	-	-
-A	dts/bindings/dma/st,stm32-mdma.yaml	-	-	-
+A	dts/bindings/dma/st,stm32-mdma.yaml	-	-	dts/bindings/dma/st,stm32-dma-common.yaml
 A	dts/bindings/ethernet/infineon,eth-pdl.yaml	-	-	-
 A	dts/bindings/ethernet/mdio/infineon,mdio-pdl.yaml	-	-	-
 A	dts/bindings/ethernet/phy/marvell,88e1510.yaml	-	-	-
@@ -580,12 +580,14 @@ M	kernel/fatal.c	format	-	-
 M	kernel/include/kernel_internal.h	format	-	-
 M	kernel/include/ksched.h	code	-	-
 M	kernel/include/priority_q.h	code	-	-
+M	kernel/include/scheduler.h	format	-	-
 M	kernel/include/timeout_q.h	format	-	-
 M	kernel/include/timeslicing.h	code	-	-
 M	kernel/include/wait_q.h	code	-	-
 M	kernel/init.c	code	-	-
 M	kernel/mem_slab.c	code	-	-
 M	kernel/msg_q.c	code	-	-
+M	kernel/mutex.c	format	-	-
 M	kernel/pipe.c	code	-	-
 M	kernel/poll.c	code	-	-
 M	kernel/queue.c	code	-	-

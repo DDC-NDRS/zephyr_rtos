@@ -320,6 +320,24 @@ Boards
   * ``ubx_evk_iris_w1_fidelex/rw612`` → ``ubx_evk_iris_w1@fidelix/rw612``
   * ``weact_stm32h5_core`` → ``weact_stm32h562_core``
 
+* The in-tree Infineon boards now select the mode of a Serial Communication Block (SCB) by
+  enabling one of its mode children, :dtcompatible:`infineon,scb-uart`,
+  :dtcompatible:`infineon,scb-i2c` or :dtcompatible:`infineon,scb-spi`, instead of overriding
+  ``compatible`` on the SCB node. The boards' labels, such as ``uart3`` or ``i2c0``, now name the
+  child that holds the mode configuration, and so do the chosen nodes that use them. Application
+  overlays that reference the SCB node directly must be updated:
+
+  * Properties of the mode, such as ``current-speed``, ``pinctrl-0``, ``clocks`` or ``dmas``,
+    go on the board's label or on the child (``&scb3_uart``), not on ``&scb3``.
+  * Enable the child, not the SCB node: ``&scb3_uart { status = "okay"; };``.
+  * Do not give ``&scb3`` a board label that now belongs to the child, as in
+    ``uart3: &scb3 { ... };``.
+  * Do not override ``compatible`` on an SCB whose mode child the board already enables. To use
+    that SCB in another mode, disable the board's child and enable the one for the other mode.
+
+  The drivers report an enabled SCB without an enabled mode child, ``clocks`` or ``dmas`` on an
+  SCB node, and a legacy compatible on an SCB with an enabled child at build time.
+
 Device Drivers and Devicetree
 *****************************
 
@@ -576,6 +594,37 @@ Hardware Information
   :kconfig:option:`CONFIG_SECURE_STORAGE_ITS_TRANSFORM_AEAD_KEY_PROVIDER_DEVICE_ID_HASH` can no
   longer be read.
 
+I2C
+===
+
+* The devicetree compatible ``infineon,i2c`` is deprecated and will be removed in a future
+  release. A board selected I2C mode on an Infineon Serial Communication Block (SCB) by
+  overriding ``compatible`` on the SCB node, which dropped the SCB's own compatible and the IP
+  revision alongside it. The mode is now a child node of the SCB, with compatible
+  :dtcompatible:`infineon,scb-i2c`, and the SoC devicetrees provide one on every SCB. Enable
+  the child instead of overriding the compatible:
+
+  .. code-block:: devicetree
+
+     /* Before */
+     i2c3: &scb3 {
+             compatible = "infineon,i2c";
+             clock-frequency = <I2C_BITRATE_STANDARD>;
+             status = "okay";
+     };
+
+     /* After */
+     i2c3: &scb3_i2c {
+             clock-frequency = <I2C_BITRATE_STANDARD>;
+             status = "okay";
+     };
+
+  ``infineon,scb-i2c`` is only accepted on a child of an SCB, and only one mode child of an SCB
+  may be enabled, since the block is a single piece of hardware. The drivers check both at build
+  time. A board that still uses ``infineon,i2c`` gets a build warning. Anything keyed off
+  :kconfig:option:`DT_HAS_INFINEON_I2C_ENABLED` must use
+  :kconfig:option:`DT_HAS_INFINEON_SCB_I2C_ENABLED` instead.
+
 I2S
 ===
 
@@ -720,6 +769,70 @@ Modem
   :c:macro:`MODEM_CELLULAR_COMMON_BAUDRATE_CHAT_SCRIPT` to define the standard baudrate script.
   (:github:`122583`)
 
+NXP
+===
+
+* The NXP MCXW23 boards ``frdm_mcxw23`` and ``mcxw23_evk`` now build a secure image by default,
+  instead of the single non-secure image they built previously. MCXW235/MCXW236 support
+  a secure/non-secure address alias split like the rest of the MCXW family, and every other
+  TrustZone-capable board in this tree already builds secure by default with an explicit ``ns``
+  variant for the non-secure image; these two boards were the exception. ``west build -b
+  frdm_mcxw23`` (and ``mcxw23_evk``) now produces an image using a new dedicated secure composer
+  DTSI (``nxp_mcxw236.dtsi``, ``peripheral@50000000``) instead of the non-secure one (
+  ``nxp_mcxw236_ns.dtsi``, ``peripheral@40000000``) it used before; build
+  ``frdm_mcxw23/mcxw236/ns`` (or ``mcxw23_evk/mcxw236/ns``) to get the previous non-secure
+  addressing. The flash/RAM partition layout is unchanged either way, so the ``ns`` variant is not
+  a reduced counterpart to the secure image, just the same single-image build compiled against the
+  other address alias. (:github:`120601`)
+
+* The NXP MCXW2xx series gained a dedicated composer DTSI pair for MCXW235 (``nxp_mcxw235.dtsi``/
+  ``nxp_mcxw235_ns.dtsi``), a real silicon part that previously had no Zephyr representation. New
+  ``SOC_PART_NUMBER`` Kconfig entries were also added for the AIHNAR/AIUKAR/BIUKAR package suffixes
+  of both MCXW235 and MCXW236 (only BIHNAR previously had an entry for each). (:github:`120601`)
+
+* The NXP MCXW7xx per-part composer DTSI files were renamed to match their HAL part number, and
+  gained siblings for real order codes that previously had no Zephyr representation. Out-of-tree
+  boards that include the old files directly must update their includes. (:github:`120601`)
+
+  ========================  ========================================
+  Old file                  New file(s)
+  ========================  ========================================
+  ``nxp_mcxw70.dtsi``        ``nxp_mcxw70ac.dtsi``, plus new
+                             ``nxp_mcxw70aa.dtsi``/``nxp_mcxw70ad.dtsi``
+  ``nxp_mcxw70_ns.dtsi``     ``nxp_mcxw70ac_ns.dtsi``, plus new
+                             ``nxp_mcxw70aa_ns.dtsi``/``nxp_mcxw70ad_ns.dtsi``
+  ``nxp_mcxw71.dtsi``        ``nxp_mcxw716c.dtsi``, plus new
+                             ``nxp_mcxw716a.dtsi``
+  ``nxp_mcxw72.dtsi``        ``nxp_mcxw727c.dtsi`` (no rev/package
+                             siblings: MCXW727A/MCXW727D have no pinctrl
+                             headers, so they are not represented)
+  ========================  ========================================
+
+  The new MCXW70AA/MCXW70AD/MCXW716A parts and their ``_ns`` composers omit the FlexCAN node that
+  MCXW70AC/MCXW716C have, confirmed via HAL COMMON.h: ``CAN_0_BASE``/``CAN0_BASE`` and the CAN
+  interrupt vector entry are absent for these order codes. No other peripheral or memory difference
+  exists between the parts in each family.
+
+  Example:
+
+  .. code-block:: dts
+
+    /* Before */
+    #include <nxp/mcx/mcxw/nxp_mcxw71.dtsi>
+
+    /* After */
+    #include <nxp/mcx/mcxw/nxp_mcxw716c.dtsi>
+
+* The NXP boards ``frdm_mcxw71``, ``frdm_mcxw72`` and ``mcxw72_evk`` gained a non-secure ``ns``
+  board variant. These boards already built ``CONFIG_TRUSTED_EXECUTION_SECURE=y`` by default with
+  no non-secure counterpart, so the new ``ns`` variant sets
+  ``CONFIG_TRUSTED_EXECUTION_NONSECURE=y`` and uses the exact same flash partitions and RAM as the
+  secure default, differing only in which address alias (secure vs non-secure) it is compiled
+  against. Their board DTSI was also split into a composer-free ``<board>_common.dtsi`` plus a thin
+  ``<board>.dts`` to let the new ``ns`` variant share the board body; out-of-tree code that
+  included the old monolithic ``<board>.dts`` directly is unaffected, since board files are not
+  meant to be included by other files. (:github:`120601`)
+
 OPAMP
 =====
 
@@ -851,6 +964,34 @@ Serial
   every enabled devicetree node. The TX watermark interrupt fires when the TX FIFO is empty and
   the RX watermark interrupt fires as soon as the RX FIFO holds a character. (:github:`122450`)
 
+* The devicetree compatible ``infineon,uart`` is deprecated and will be removed in a future
+  release. A board selected UART mode on an Infineon Serial Communication Block (SCB) by
+  overriding ``compatible`` on the SCB node, which dropped the SCB's own compatible and the IP
+  revision alongside it. The mode is now a child node of the SCB, with compatible
+  :dtcompatible:`infineon,scb-uart`, and the SoC devicetrees provide one on every SCB. Enable
+  the child instead of overriding the compatible:
+
+  .. code-block:: devicetree
+
+     /* Before */
+     uart2: &scb2 {
+             compatible = "infineon,uart";
+             current-speed = <115200>;
+             status = "okay";
+     };
+
+     /* After */
+     uart2: &scb2_uart {
+             current-speed = <115200>;
+             status = "okay";
+     };
+
+  ``infineon,scb-uart`` is only accepted on a child of an SCB, and only one mode child of an SCB
+  may be enabled, since the block is a single piece of hardware. The drivers check both at build
+  time. A board that still uses ``infineon,uart`` gets a build warning. Anything keyed off
+  :kconfig:option:`DT_HAS_INFINEON_UART_ENABLED` must use
+  :kconfig:option:`DT_HAS_INFINEON_SCB_UART_ENABLED` instead.
+
 SPI
 ===
 
@@ -869,6 +1010,36 @@ SPI
   copied through bounce buffers and sent in chunks of
   :kconfig:option:`CONFIG_SPI_ESP32_DMA_BUF_SIZE` bytes, while 8-bit words keep zero-copy DMA.
   (:github:`127367`)
+
+* The devicetree compatible ``infineon,spi`` is deprecated and will be removed in a future
+  release. A board selected SPI mode on an Infineon Serial Communication Block (SCB) by
+  overriding ``compatible`` on the SCB node, which dropped the SCB's own compatible and the IP
+  revision alongside it. The mode is now a child node of the SCB, with compatible
+  :dtcompatible:`infineon,scb-spi`, and the SoC devicetrees provide one on every SCB. Enable
+  the child instead of overriding the compatible:
+
+  .. code-block:: devicetree
+
+     /* Before */
+     spi1: &scb1 {
+             compatible = "infineon,spi";
+             #address-cells = <1>;
+             #size-cells = <0>;
+             status = "okay";
+     };
+
+     /* After */
+     spi1: &scb1_spi {
+             #address-cells = <1>;
+             #size-cells = <0>;
+             status = "okay";
+     };
+
+  ``infineon,scb-spi`` is only accepted on a child of an SCB, and only one mode child of an SCB
+  may be enabled, since the block is a single piece of hardware. The drivers check both at build
+  time. A board that still uses ``infineon,spi`` gets a build warning. Anything keyed off
+  :kconfig:option:`DT_HAS_INFINEON_SPI_ENABLED` must use
+  :kconfig:option:`DT_HAS_INFINEON_SCB_SPI_ENABLED` instead.
 
 STM32
 =====
@@ -890,6 +1061,26 @@ STM32
   by the STM32 HAL module use ``high-speed``, the maximum available, instead. Boards, overlays and
   applications that set ``slew-rate = "very-high-speed";`` on an STM32WBA pin must use
   ``high-speed`` instead. (:github:`127854`)
+
+* The STM32 peripheral drivers that use a DMA (i.e :dtcompatible:`st,stm32-dma-v1`,
+  :dtcompatible:`st,stm32-dma-v2`, :dtcompatible:`st,stm32-dma-v2bis`,
+  :dtcompatible:`st,stm32u5-dma` and :dtcompatible:`st,stm32-dmamux` users) now set the transfer
+  direction and the address increments themselves, instead of reading it from Devicetree.
+  ``STM32_DMA_MEMORY_TO_PERIPH``, ``STM32_DMA_PERIPH_TO_MEMORY``, ``STM32_DMA_MEM_INC``,
+  ``STM32_DMA_PERIPH_INC``, ``STM32_DMA_*_NO_INC``, ``STM32_DMA_PERIPH_TX`` and
+  ``STM32_DMA_PERIPH_RX`` flags are now obsolete and silently ignored in the ``channel-config`` cell
+  of ``dmas``. The cell is still required: use ``STM32_DMA_DEFAULT`` when no other flag (data size,
+  priority, cyclic mode) is needed. Existing devicetrees keep working unchanged.
+
+  .. code-block:: devicetree
+
+     /* Before */
+     dmas = <&dma1 1 75 (STM32_DMA_PERIPH_RX | STM32_DMA_PRIORITY_HIGH)>,
+            <&dma1 2 76 (STM32_DMA_PERIPH_TX | STM32_DMA_PRIORITY_LOW)>;
+
+     /* After */
+     dmas = <&dma1 1 75 STM32_DMA_PRIORITY_HIGH>,
+            <&dma1 2 76 STM32_DMA_DEFAULT>;
 
 Timers
 ======
@@ -1172,8 +1363,9 @@ Networking
 * The native network stack runs its timers and deferred work on a dedicated work queue,
   :kconfig:option:`CONFIG_NET_DEDICATED_WORKQUEUE`, which is enabled by default. Code called from
   that work now runs in the ``net_workq`` thread instead of the system work queue: the DNS resolve
-  callback of a query that timed out, and network management event callbacks with
-  :kconfig:option:`CONFIG_NET_MGMT_EVENT_DIRECT` for the events that work raises. Such code no
+  callback of a query that timed out, the Trickle timer callback, and network management event
+  callbacks with :kconfig:option:`CONFIG_NET_MGMT_EVENT_DIRECT` for the events that work raises,
+  for example the PPP, Ethernet bridge and connectivity manager idle timeout events. Such code no
   longer runs serialized with the application's own system work queue items, and must not wait for
   work that needs the networking work queue. Applications that increased
   :kconfig:option:`CONFIG_SYSTEM_WORKQUEUE_STACK_SIZE` for the network stack's work should increase
@@ -1207,6 +1399,12 @@ Networking
   reused for later events before the waiting thread runs. Applications that need the event
   information must read it in an event callback registered with
   :c:func:`net_mgmt_add_event_callback`.
+
+* The CoAP client and the CoAP over TCP client now reject a response that carries a critical option
+  other than Block1 and Block2, as :rfc:`7252` requires for unrecognized critical options. The
+  request ends and its callback is called with ``-EBADMSG``; with the CoAP client, so does an
+  observation. Applications that handled such an option of a response in their callback no longer
+  receive the response.
 
 * Network interface driver APIs are now device API classes. Out-of-tree network drivers must define
   their API instances with :c:macro:`DEVICE_API` and use the renamed structs:
@@ -1283,6 +1481,16 @@ Networking
   :c:macro:`NPF_ICMPV4_MATCH`, :c:macro:`NPF_ICMPV6_MATCH` and :c:macro:`NPF_IGMP_MATCH`, see
   :ref:`net_pkt_filter_interface`. A :c:macro:`NPF_LOCAL_IN_MATCH` handler is now called for
   ICMP and IGMP packets as well.
+
+* The Ethernet conditions of the packet filter, such as :c:macro:`NPF_ETH_TYPE_UNMATCH` and
+  :c:macro:`NPF_ETH_SRC_ADDR_UNMATCH`, are no longer true for a received packet that has no
+  Ethernet header, such as one of the loopback, PPP or OpenThread interface. They read its
+  network header as an Ethernet header before, so a receive rule that drops the packets that are
+  not of an Ethernet type dropped all the traffic of these interfaces. A rule that is meant to
+  drop the packets of such an interface needs a condition on the interface, for example
+  :c:macro:`NPF_IFACE_MATCH`. The conditions read the header on the interfaces whose L2 sets
+  :c:enumerator:`NET_L2_ETHERNET_FRAMES`. An out-of-tree L2 or virtual interface that receives
+  Ethernet frames must set this flag, or its Ethernet conditions are no longer true.
 
 * ``CONFIG_HTTP_SERVER_HUFFMAN_DECODE_BUFFER_SIZE`` is deprecated in favor of
   :kconfig:option:`CONFIG_HTTP_HUFFMAN_DECODE_BUFFER_SIZE`, which is shared by the

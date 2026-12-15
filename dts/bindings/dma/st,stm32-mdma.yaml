@@ -16,26 +16,9 @@ description: |
     the slot is a value between <0> .. (<dma-requests> - 1).
     3. channel-config: A 32bit mask specifying the DMA channel configuration
     which is device dependent. See stm32_dma.h:
-      -bit 0-1: MDMA_CxTCR.SINC[1:0]: Source increment mode
-        0x0: Source address pointer is fixed
-        0x2: Source address pointer is incremented after each data transfer
-        0x3: Source address pointer is decremented after each data transfer
-      -bit 2-3: MDMA_CxTCR.DINC[1:0]: Destination increment mode
-        0x0: Destination address pointer is fixed
-        0x2: Destination address pointer is incremented after each data transfer
-        0x3: Destination address pointer is decremented after each data transfer
-      -bit 4-5 : Reserved
-      -bit 6-7 : Direction (see dma.h)
-        0x0: STM32_DMA_MEMORY_TO_MEMORY: MEM to MEM
-        0x1: STM32_DMA_MEMORY_TO_PERIPH: MEM to PERIPH
-        0x2: STM32_DMA_PERIPH_TO_MEMORY: PERIPH to MEM
-        0x3: reserved for PERIPH to PERIPH
-      -bit 9 : Peripheral Increment Address
-        0x0: STM32_DMA_PERIPH_NO_INC: no address increment between transfers
-        0x1: STM32_DMA_PERIPH_INC: increment address between transfers
-      -bit 10 : Memory Increment Address
-        0x0: STM32_DMA_MEM_NO_INC: no address increment between transfers
-        0x1: STM32_DMA_MEM_INC: increment address between transfers
+      -bit 0-10 : Not used. The transfer direction and the source and destination
+        address increments are set by the consumer driver in its dma_config
+        (channel_direction and the block address adjustment), not by this cell.
       -bit 11-12 : Peripheral data size
         0x0: STM32_DMA_PERIPH_8BITS: Byte (8 bits)
         0x1: STM32_DMA_PERIPH_16BITS: Half-word (16 bits)

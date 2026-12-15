@@ -3426,6 +3426,81 @@ ZTESTABLE_STATIC void quic_stream_unref_deferred(struct quic_stream *stream)
 	} while (!atomic_cas(&stream->refcount, ref, ref - 1));
 }
 
+/*
+ * Once the FIN is sent, the sending part of a stream is in the Data Sent
+ * state of RFC 9000 ch. 3.1, where "the endpoint only retransmits stream
+ * data as necessary", until all of it is acknowledged in Data Recvd. Both
+ * the retransmission and the ACKs find the stream by its ID, so a stream that
+ * the application closes in Data Sent keeps the reference of the application
+ * until then. The wait ends early when the stream is reset, as no STREAM
+ * frame is sent after a RESET_STREAM (ch. 19.4), and when the connection
+ * ends. Whoever ends the wait first drops the reference.
+ */
+
+/* Called with tx_lock held */
+static bool quic_stream_tx_done(const struct quic_stream *stream)
+{
+	return stream->tx_reset || (stream->tx_fin_acked && stream->tx_buf.len == 0U);
+}
+
+/* Returns true if the caller ends the wait and drops the reference */
+static bool quic_stream_kept_end(struct quic_stream *stream)
+{
+	return atomic_clear(&stream->tx_kept) != 0;
+}
+
+/* Called when the application closes the stream. Returns true if the stream
+ * keeps the reference of the application, which the caller then does not
+ * drop.
+ */
+static bool quic_stream_keep_until_acked(struct quic_stream *stream)
+{
+	bool fin_sent;
+	bool done;
+
+	k_mutex_lock(&stream->tx_lock, K_FOREVER);
+	fin_sent = stream->tx_fin_sent;
+	k_mutex_unlock(&stream->tx_lock);
+
+	if (!fin_sent) {
+		return false;
+	}
+
+	/* Nobody reads the stream any more */
+	stream->read_closed = true;
+
+	/* The end of the connection clears stream->ep under streams_lock
+	 * before it ends the wait, so a stream whose connection is gone, or
+	 * goes away later, is not left waiting. A stream that is released
+	 * already has no connection either. Closing the connection socket sets
+	 * app_closed under streams_lock before it ends the wait, so a stream
+	 * closed after its connection is not kept either.
+	 */
+	k_mutex_lock(&streams_lock, K_FOREVER);
+
+	if (stream->ep == NULL || stream->conn == NULL || stream->conn->app_closed) {
+		k_mutex_unlock(&streams_lock);
+		return false;
+	}
+
+	(void)atomic_set(&stream->tx_kept, 1);
+
+	k_mutex_unlock(&streams_lock);
+
+	NET_DBG("[ST:%p/%d] Stream %" PRIu64 " kept until its data is acknowledged",
+		stream, quic_get_by_stream(stream), stream->id);
+
+	/* The ACK path sets tx_fin_acked under tx_lock before it ends the
+	 * wait, so either it sees the flag set above, or the check below
+	 * sees everything acknowledged.
+	 */
+	k_mutex_lock(&stream->tx_lock, K_FOREVER);
+	done = quic_stream_tx_done(stream);
+	k_mutex_unlock(&stream->tx_lock);
+
+	return !(done && quic_stream_kept_end(stream));
+}
+
 static bool quic_endpoint_is_used(struct quic_endpoint *ep)
 {
 	return !!atomic_get(&ep->refcount);
@@ -3546,6 +3621,15 @@ ZTESTABLE_STATIC void quic_endpoint_notify_streams_closed(struct quic_endpoint *
 				k_poll_signal_raise(&stream->recv.signal, 0);
 
 				sys_slist_find_and_remove(&ctx->streams, &stream->node);
+
+				/* A stream the application closed waited for
+				 * ACKs that do not come any more. The locks
+				 * held here are taken by its release, which is
+				 * left to the work queue.
+				 */
+				if (quic_stream_kept_end(stream)) {
+					quic_stream_unref_deferred(stream);
+				}
 
 				ep->is_closing_notified = true;
 			}
@@ -4765,9 +4849,11 @@ unlock:
 static void quic_stream_advance_tx_acked(struct quic_endpoint *ep,
 					 uint64_t stream_id,
 					 uint64_t acked_start,
-					 uint64_t acked_end)
+					 uint64_t acked_end,
+					 bool fin)
 {
 	struct quic_stream *stream = quic_find_stream_by_id(ep, stream_id);
+	bool done;
 
 	if (stream == NULL) {
 		return;
@@ -4775,7 +4861,23 @@ static void quic_stream_advance_tx_acked(struct quic_endpoint *ep,
 
 	quic_stream_advance_tx_acked_for_stream(stream, acked_start, acked_end);
 
-	/* Called under ep->recovery.lock */
+	k_mutex_lock(&stream->tx_lock, K_FOREVER);
+
+	if (fin) {
+		stream->tx_fin_acked = true;
+	}
+
+	done = quic_stream_tx_done(stream);
+
+	k_mutex_unlock(&stream->tx_lock);
+
+	/* Called under ep->recovery.lock. A closed stream that waited for
+	 * this ACK is released, see quic_stream_keep_until_acked().
+	 */
+	if (done && quic_stream_kept_end(stream)) {
+		quic_stream_unref_deferred(stream);
+	}
+
 	quic_stream_unref_deferred(stream);
 }
 
@@ -5404,7 +5506,8 @@ ZTESTABLE_STATIC void quic_recovery_on_ack_received(struct quic_endpoint *ep,
 			quic_stream_advance_tx_acked(
 				ep, info->stream_id,
 				info->stream_offset,
-				info->stream_offset + info->stream_data_len);
+				info->stream_offset + info->stream_data_len,
+				info->stream_fin);
 		}
 
 		if (info->has_reset_stream) {
@@ -5724,8 +5827,6 @@ static void quic_endpoint_handshake_complete(struct quic_endpoint *ep)
 		quic_get_by_ep(ep), duration);
 }
 
-#define QUIC_DEFAULT_HANDSHAKE_TIMEOUT_MS (30 * MSEC_PER_SEC)  /* Default 30s handshake timeout */
-
 static uint16_t quic_clamp_udp_payload_size(uint64_t value)
 {
 	return (uint16_t)MIN(value, (uint64_t)UINT16_MAX);
@@ -5890,7 +5991,7 @@ static void quic_endpoint_init(struct quic_endpoint *ep)
 	quic_endpoint_init_idle_timeout(ep);
 
 	/* The handshake timeout starts with the handshake */
-	ep->handshake.timeout_ms = QUIC_DEFAULT_HANDSHAKE_TIMEOUT_MS;
+	ep->handshake.timeout_ms = CONFIG_QUIC_CONNECT_TIMEOUT;
 	ep->handshake.completed = false;
 	ep->handshake.started = false;
 
@@ -6490,6 +6591,7 @@ static struct quic_context *quic_context_init(struct quic_context *ctx)
 	 */
 	ctx->sock = -1;
 	ctx->accept_closed = false;
+	ctx->app_closed = false;
 	ctx->error_code = 0;
 	ctx->closed = false;
 	atomic_clear(&ctx->flags);
@@ -6572,8 +6674,13 @@ static struct quic_stream *quic_stream_init(struct quic_stream *stream)
 	stream->tx_reset = false;
 	stream->tx_final_size = 0;
 	stream->tx_reset_error_code = 0;
+	stream->tx_fin_sent = false;
+	stream->tx_fin_acked = false;
+	atomic_clear(&stream->tx_kept);
 	stream->peer_reset_error_code = 0;
 	atomic_clear(&stream->peer_reset_received);
+	stream->final_size_known = false;
+	stream->peer_final_size = 0;
 
 	return stream;
 }
@@ -7791,6 +7898,17 @@ ZTESTABLE_STATIC int parse_peer_transport_params(struct quic_endpoint *ep)
 			value = 0;
 		}
 
+		/* RFC 9000 ch. 4.6: a stream limit above 2^60 closes the
+		 * connection with TRANSPORT_PARAMETER_ERROR
+		 */
+		if ((param_id == QUIC_INITIAL_MAX_STREAMS_BIDI ||
+		     param_id == QUIC_INITIAL_MAX_STREAMS_UNI) &&
+		    value > QUIC_MAX_STREAMS_LIMIT) {
+			NET_ERR("[EP:%p/%d] Stream limit %" PRIu64 " too large",
+				ep, quic_get_by_ep(ep), value);
+			return -EINVAL;
+		}
+
 		switch (param_id) {
 		case QUIC_ORIGINAL_DESTINATION_CONNECTION_ID:
 			saw_original_dcid = true;
@@ -8347,6 +8465,30 @@ void quic_stream_foreach(quic_stream_cb_t cb, void *user_data)
 	k_mutex_unlock(&streams_lock);
 }
 
+/* Whether stream data ending at the given offset agrees with the final size
+ * of the stream (RFC 9000 ch. 4.5). Called with the stream mutex held.
+ */
+static bool quic_stream_data_fits_final_size(const struct quic_stream *stream,
+					     uint64_t end, bool is_fin)
+{
+	/* The final size cannot be below the data already received */
+	if (is_fin && end < stream->highest_offset_received) {
+		return false;
+	}
+
+	if (!stream->final_size_known) {
+		return true;
+	}
+
+	/* Once known, the final size cannot change */
+	if (is_fin) {
+		return end == stream->peer_final_size;
+	}
+
+	/* No data lies beyond the final size */
+	return end <= stream->peer_final_size;
+}
+
 /*
  * Deliver received data to a stream
  */
@@ -8364,6 +8506,41 @@ ZTESTABLE_STATIC int quic_stream_receive_data(struct quic_stream *stream,
 	size_t available;
 	int ret = 0;
 
+	if (len > UINT64_MAX - offset) {
+		NET_ERR("[ST:%p/%d] Stream offset overflow: offset=%" PRIu64
+			" len=%zu", stream, quic_get_by_stream(stream), offset, len);
+		ret = -EPROTO;
+		goto connection_error;
+	}
+
+	end = offset + len;
+
+	k_mutex_lock(&stream->cond.data_available, K_FOREVER);
+
+	/* Checked before anything is discarded, so that it holds after a
+	 * reset too.
+	 */
+	if (!quic_stream_data_fits_final_size(stream, end, is_fin)) {
+		NET_ERR("[ST:%p/%d] Stream data against the final size: "
+			"end=%" PRIu64 " received=%" PRIu64 " final=%" PRIu64,
+			stream, quic_get_by_stream(stream), end, stream->highest_offset_received,
+			stream->final_size_known ? stream->peer_final_size : 0U);
+		k_mutex_unlock(&stream->cond.data_available);
+
+		if (ep != NULL && ep->sock >= 0) {
+			quic_endpoint_send_connection_close(ep, QUIC_ERROR_FINAL_SIZE_ERROR,
+							    "stream data against the final size");
+		}
+
+		return -EPROTO;
+	}
+
+	/* Kept also when the data of the frame is discarded or held back */
+	if (is_fin) {
+		stream->peer_final_size = end;
+		stream->final_size_known = true;
+	}
+
 	/*
 	 * If the application shut down the read half (SHUT_RD), discard
 	 * incoming data silently. We have already sent STOP_SENDING so the
@@ -8374,19 +8551,9 @@ ZTESTABLE_STATIC int quic_stream_receive_data(struct quic_stream *stream,
 		NET_DBG("[ST:%p/%d] stream %" PRIu64 ": discarding %zu bytes "
 			"(read half closed)", stream, quic_get_by_stream(stream),
 			stream->id, len);
-		return 0;
+		goto unlock;
 	}
 
-	k_mutex_lock(&stream->cond.data_available, K_FOREVER);
-
-	if (len > UINT64_MAX - offset) {
-		NET_ERR("[ST:%p/%d] Stream offset overflow: offset=%" PRIu64
-			" len=%zu", stream, quic_get_by_stream(stream), offset, len);
-		ret = -EPROTO;
-		goto flow_control_error;
-	}
-
-	end = offset + len;
 	if (end > stream->local_max_data) {
 		NET_ERR("[ST:%p/%d] Stream data exceeds MAX_STREAM_DATA: "
 			"end=%" PRIu64 " limit=%" PRIu64,
@@ -8616,6 +8783,15 @@ unlock:
 flow_control_error:
 	k_mutex_unlock(&stream->cond.data_available);
 
+	if (ep != NULL && ep->sock >= 0) {
+		quic_endpoint_send_connection_close(ep,
+						    QUIC_ERROR_FLOW_CONTROL_ERROR,
+						    "stream data exceeds flow control");
+	}
+
+	return ret;
+
+connection_error:
 	if (ep != NULL && ep->sock >= 0) {
 		quic_endpoint_send_connection_close(ep,
 						    QUIC_ERROR_FLOW_CONTROL_ERROR,
@@ -9823,7 +9999,7 @@ ZTESTABLE_STATIC int process_long_header(struct quic_endpoint *ep,
 		created = new_ep;
 
 		/* The Initial that created the endpoint starts the handshake */
-		quic_endpoint_init_handshake_timeout(new_ep, QUIC_DEFAULT_HANDSHAKE_TIMEOUT_MS);
+		quic_endpoint_init_handshake_timeout(new_ep, CONFIG_QUIC_CONNECT_TIMEOUT);
 
 		/* Save the original DCID as it is used during handshake process */
 		if (new_ep->peer_orig_dcid_len == 0) {

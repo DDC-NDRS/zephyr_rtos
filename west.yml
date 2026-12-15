@@ -228,7 +228,7 @@ manifest:
     - name: hal_nxp
       remote: ddc@github
       repo-path: zephyr_hal_nxp
-      revision: 6c7f855776669d2abf370584ccc2ebc20f06d914
+      revision: 12126798e8eb8196d360991bfb73ad6d312f964d
       path: modules/hal/nxp
       groups:
         - hal
@@ -276,7 +276,7 @@ manifest:
     - name: hal_stm32
       remote: ddc@github
       repo-path: zephyr_hal_stm32
-      revision: f6ec066f075bad09223b8bfecbc110aebf72e661
+      revision: 93c6b53453810cc8e394414f88bf9c544eed3ff4
       path: modules/hal/stm32
       groups:
         - hal

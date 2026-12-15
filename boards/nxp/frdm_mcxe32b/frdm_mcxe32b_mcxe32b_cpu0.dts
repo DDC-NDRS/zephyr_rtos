@@ -26,7 +26,7 @@
 		rtc = &counter_rtc;
 		die-temp0 = &tempsense;
 		accel0 = &fxls8974;
-		i2s-node0 = &sai_0;
+		i2s-rxtx0 = &sai_0;
 		watchdog0 = &swt_0;
 	};
 
@@ -200,6 +200,8 @@
 	mux-0-dc-4-div = <4>;
 	mux-0-dc-5-div = <4>;
 	mux-0-dc-6-div = <1>;
+	mux-1-dc-0-div = <1>;
+	mux-2-dc-0-div = <1>;
 	status = "okay";
 };
 
@@ -359,5 +361,15 @@
 };
 
 &swt_0 {
+	status = "okay";
+};
+
+&stm_0 {
+	prescaler = <1>;
+	status = "okay";
+};
+
+&stm_1 {
+	prescaler = <1>;
 	status = "okay";
 };

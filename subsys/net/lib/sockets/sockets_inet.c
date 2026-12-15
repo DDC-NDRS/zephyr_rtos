@@ -306,8 +306,8 @@ static void zsock_accepted_cb(struct net_context *new_ctx,
 		k_condvar_init(&new_ctx->cond.recv);
 
 		/* This just installs a callback, so cannot fail. */
-		(void)net_context_recv(new_ctx, zsock_received_cb, K_NO_WAIT,
-				       NULL);
+		(void) net_context_recv(new_ctx, zsock_received_cb, K_NO_WAIT,
+				        NULL);
 
 		k_fifo_put(&parent->accept_q, new_ctx);
 
@@ -320,12 +320,12 @@ static void zsock_accepted_cb(struct net_context *new_ctx,
 		 */
 		net_context_ref(new_ctx);
 
-		(void)k_condvar_signal(&parent->cond.recv);
+		(void) k_condvar_signal(&parent->cond.recv);
 	} else if (status < 0) {
 		sock_set_error(parent, -status);
 
 		k_fifo_cancel_wait(&parent->recv_q);
-		(void)k_condvar_signal(&parent->cond.recv);
+		(void) k_condvar_signal(&parent->cond.recv);
 	}
 }
 
@@ -342,7 +342,7 @@ static void zsock_stream_buf_unshrink(struct net_buf *buf)
 	size_t max_size = net_buf_pool_get(buf->pool_id)->alloc->max_alloc_size;
 
 	if ((buf->flags & NET_BUF_EXTERNAL_DATA) == 0U && max_size > buf->size) {
-		buf->size = max_size;
+		buf->size = (uint16_t)max_size;
 	}
 }
 

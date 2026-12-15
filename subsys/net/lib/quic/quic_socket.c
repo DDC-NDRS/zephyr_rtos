@@ -638,6 +638,44 @@ static void quic_ctx_release_unaccepted(struct quic_context *ctx)
 	}
 }
 
+/* Release the streams of a connection that the application closed while they
+ * waited for the ACKs of their data, and keep the streams it closes later
+ * from waiting. Each holds a reference to the context, which would keep the
+ * connection open until they are acknowledged. "A CONNECTION_CLOSE frame
+ * causes all streams to immediately become closed" (RFC 9000 ch. 10.2), and an
+ * application that needs its data delivered agrees on the end with the peer
+ * before it closes the connection.
+ */
+static void quic_ctx_release_kept_streams(struct quic_context *ctx)
+{
+	struct quic_stream *stream;
+
+	do {
+		struct quic_stream *kept = NULL;
+
+		k_mutex_lock(&streams_lock, K_FOREVER);
+
+		ctx->app_closed = true;
+
+		SYS_SLIST_FOR_EACH_CONTAINER(&ctx->streams, stream, node) {
+			if (quic_stream_kept_end(stream)) {
+				kept = stream;
+				break;
+			}
+		}
+
+		k_mutex_unlock(&streams_lock);
+
+		stream = kept;
+		if (stream != NULL) {
+			NET_DBG("[ST:%p/%d] Releasing closed stream %" PRIu64
+				" with the connection", stream, quic_get_by_stream(stream),
+				stream->id);
+			(void)quic_stream_unref(stream);
+		}
+	} while (stream != NULL);
+}
+
 /* Queue a stream the peer opened for accept(). Returns false when nothing is
  * accepted on the context any more; the stream is released then, as the
  * release of the queue would have done. Otherwise a stream queued after that
@@ -694,6 +732,7 @@ static int quic_ctx_close_vmeth(void *obj)
 	ctx->sock = -1;
 
 	quic_ctx_release_unaccepted(ctx);
+	quic_ctx_release_kept_streams(ctx);
 
 	quic_context_unref(ctx);
 
@@ -1149,6 +1188,10 @@ static int quic_send_stream_fin(struct quic_stream *stream, struct quic_endpoint
 	quic_annotate_sent_stream(ep, level, sent_pn,
 				  stream->id, stream->bytes_sent,
 				  0 /* data_len */, true /* stream_fin */);
+
+	k_mutex_lock(&stream->tx_lock, K_FOREVER);
+	stream->tx_fin_sent = true;
+	k_mutex_unlock(&stream->tx_lock);
 
 	NET_DBG("[ST:%p/%d] Sent FIN for stream %" PRIu64 " at offset %" PRIu64,
 		stream, quic_get_by_stream(stream), stream->id, stream->bytes_sent);
@@ -1751,8 +1794,8 @@ static ssize_t quic_stream_send(struct quic_stream *stream, const uint8_t *buf,
 	return (ssize_t)to_send;
 }
 
-static int quic_stream_recv(struct quic_stream *stream, uint8_t *buf,
-			    size_t buf_len, int32_t timeout)
+ZTESTABLE_STATIC int quic_stream_recv(struct quic_stream *stream, uint8_t *buf,
+				      size_t buf_len, int32_t timeout)
 {
 	struct quic_stream_rx_buffer *rx = &stream->rx_buf;
 	struct quic_endpoint *ep;
@@ -1813,9 +1856,13 @@ static int quic_stream_recv(struct quic_stream *stream, uint8_t *buf,
 		}
 	}
 
-	/* Check for end of data */
+	/* End of data: what the peer sent is read. A stream the peer reset
+	 * is reported as an error once the data received before the reset
+	 * is read, so that it is not taken for a complete one (RFC 9000
+	 * ch. 3.2, the reset is read).
+	 */
 	if (quic_stream_is_eof(stream)) {
-		ret = 0;   /* EOF */
+		ret = atomic_get(&stream->peer_reset_received) != 0 ? -ECONNRESET : 0;
 		goto out;
 	}
 
@@ -2239,7 +2286,10 @@ static int quic_stream_getsockopt_ctx(void *obj, int level, int optname,
 				return -1;
 			}
 
-			*(int *)optval = 0; /* TODO: FIXME */
+			/* The connection is gone, or nothing is wrong: a reset
+			 * of the stream itself is read from it.
+			 */
+			*(int *)optval = stream->ep == NULL ? ECONNRESET : 0;
 			return 0;
 		}
 
@@ -2539,8 +2589,12 @@ static int quic_stream_close_vmeth(void *obj)
 	/* Dealloc the socket object core tracking */
 	(void)sock_obj_core_dealloc(sock);
 
-	/* Release the stream back to the pool */
-	(void)quic_stream_unref(stream);
+	/* Release the stream back to the pool, unless its data and FIN are
+	 * still sent until they are acknowledged
+	 */
+	if (!quic_stream_keep_until_acked(stream)) {
+		(void)quic_stream_unref(stream);
+	}
 
 	quic_stats_update_stream_closed();
 
@@ -2808,6 +2862,7 @@ int quic_connection_close(int sock)
 	 * pool slot occupied.
 	 */
 	quic_ctx_release_unaccepted(ctx);
+	quic_ctx_release_kept_streams(ctx);
 
 	(void)sock_obj_core_dealloc(ctx->sock);
 	quic_context_unref(ctx);
@@ -2888,8 +2943,7 @@ have_endpoint:
 			NET_DBG("[EP:%p/%d] Initiating client handshake on stream open",
 				ep, quic_get_by_ep(ep));
 
-			quic_endpoint_init_handshake_timeout(ep,
-							     QUIC_DEFAULT_HANDSHAKE_TIMEOUT_MS);
+			quic_endpoint_init_handshake_timeout(ep, CONFIG_QUIC_CONNECT_TIMEOUT);
 
 			/* The handshake timeout counts from here, so the
 			 * checker has to run from here on too
@@ -3069,15 +3123,13 @@ int quic_stream_close(int sock)
 		return -EINVAL;
 	}
 
-	/* Do NOT send FIN here. The caller must call shutdown(SHUT_WR) first
-	 * if it wants a clean half-close. zsock_close() without prior shutdown
-	 * is an abortive reset, which is the correct behaviour on error paths.
+	/* The same as zsock_close(), which ends the sending part with a FIN
+	 * through quic_stream_close_vmeth().
 	 */
+	if (zsock_close(sock) < 0) {
+		return -errno;
+	}
 
-	(void)sock_obj_core_dealloc(stream->sock);
-	(void)quic_stream_unref(stream);
-
-	quic_stats_update_stream_closed();
 	return 0;
 }
 
