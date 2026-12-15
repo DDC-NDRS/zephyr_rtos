@@ -62,6 +62,10 @@ Libraries / Subsystems
     :kconfig:option:`CONFIG_XTENSA_EMULATED_TLS`. Userspace is not supported in
     this mode.
 
+  * xtensa: :c:func:`barrier_dsync_fence_full` now emits ``EXTW`` and
+    :c:func:`barrier_isync_fence_full` ``ISYNC``, and the barrier API emits
+    fences with XCC too.
+
 * Bluetooth
 
   * Added a HID Service server (:kconfig:option:`CONFIG_BT_HIDS`), the service
@@ -274,6 +278,12 @@ Libraries / Subsystems
     whitepaper. Their ``AuthorizationKey`` configuration key is not implemented, see
     :ref:`ocpp_basic_auth`.
   * mDNS: Reverse lookups are now answered.
+  * CoAP server: a resource can require OSCORE on a service that also serves requests
+    without it, with :c:member:`coap_resource.oscore_required`. A resource handler gets the
+    OSCORE context of a protected request in :c:member:`coap_packet.oscore_ctx`. An OSCORE
+    request without ``kid context`` is matched to a context that has an ID Context.
+  * CoAP server: with :kconfig:option:`CONFIG_COAP_OSCORE`, a resource handler that returns
+    ``-EACCES`` is now answered with 4.01 (Unauthorized). Such a request got no reply before.
 
   * Ethernet bridge
 

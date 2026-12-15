@@ -371,7 +371,6 @@ static int spi_stm32_dma_tx_load(struct device const* dev, uint8_t const* buf, s
     SPI_TypeDef* spi = DEVICE_STM32_GET_SPI(dev);
     struct spi_stm32_data* data = dev->data;
     struct dma_block_config* blk_cfg;
-    int ret;
 
     /* remember active TX DMA channel (used in callback) */
     struct stream* stream = &data->dma_tx;
@@ -427,23 +426,13 @@ static int spi_stm32_dma_tx_load(struct device const* dev, uint8_t const* buf, s
     stream->dma_cfg.user_data = (void*)dev;
 
     /* pass our client origin to the dma: data->dma_tx.dma_channel */
-    ret = dma_config(data->dma_tx.dma_dev, data->dma_tx.channel, &stream->dma_cfg);
-    /* the channel is the actual stream from 0 */
-    if (ret != 0) {
-        return (ret);
-    }
-
-    /* gives the request ID to the dma mux */
-    ret = dma_start(data->dma_tx.dma_dev, data->dma_tx.channel);
-
-    return (ret);
+    return dma_config(data->dma_tx.dma_dev, data->dma_tx.channel, &stream->dma_cfg);
 }
 
 static int spi_stm32_dma_rx_load(struct device const* dev, uint8_t* buf, size_t len) {
     SPI_TypeDef* spi = DEVICE_STM32_GET_SPI(dev);
     struct spi_stm32_data* data = dev->data;
     struct dma_block_config* blk_cfg;
-    int ret;
 
     /* retrieve active RX DMA channel (used in callback) */
     struct stream* stream = &data->dma_rx;
@@ -493,16 +482,7 @@ static int spi_stm32_dma_rx_load(struct device const* dev, uint8_t* buf, size_t 
     stream->dma_cfg.user_data  = (void*)dev;
 
     /* pass our client origin to the dma: data->dma_rx.channel */
-    ret = dma_config(data->dma_rx.dma_dev, data->dma_rx.channel, &stream->dma_cfg);
-    /* the channel is the actual stream from 0 */
-    if (ret != 0) {
-        return (ret);
-    }
-
-    /* gives the request ID to the dma mux */
-    ret = dma_start(data->dma_rx.dma_dev, data->dma_rx.channel);
-
-    return (ret);
+    return dma_config(data->dma_rx.dma_dev, data->dma_rx.channel, &stream->dma_cfg);
 }
 
 static int spi_dma_move_rx_buffers(struct device const* dev, size_t len) {
@@ -949,6 +929,42 @@ static void spi_stm32_cs_control(struct device const* dev, bool on __maybe_unuse
     #endif /* DT_HAS_COMPAT_STATUS_OKAY(st_stm32_spi_subghz) */
 }
 
+#ifdef CONFIG_SPI_STM32_DMA
+/*
+ * Start the DMA channels configured by spi_dma_move_*_buffers() for this
+ * direction. With enable_spi, also set SPE and assert CS. The order is:
+ *
+ * 1. RX DMA: it only waits for received data, so it can start before SPE.
+ * 2. SPE: the SPI drives SCK and MOSI only while SPE is set.
+ * 3. CS: asserted once the target's lines are driven.
+ * 4. TX DMA: from SPE on, MOSI is driven whether or not a frame has arrived,
+ *    which stretches the first bit, so only this start is left after SPE.
+ */
+static int spi_dma_start(struct device const* dev, uint32_t transfer_dir, bool enable_spi) {
+    const struct spi_stm32_config* cfg = dev->config;
+    struct spi_stm32_data* data = dev->data;
+    int ret;
+
+    if ((transfer_dir == STM32_SPI_FULL_DUPLEX) || (transfer_dir == STM32_SPI_HALF_DUPLEX_RX)) {
+        ret = dma_start(data->dma_rx.dma_dev, data->dma_rx.channel);
+        if (ret != 0) {
+            return (ret);
+        }
+    }
+
+    if (enable_spi) {
+        LL_SPI_Enable(cfg->spi);
+        spi_stm32_cs_control(dev, true);
+    }
+
+    if ((transfer_dir == STM32_SPI_FULL_DUPLEX) || (transfer_dir == STM32_SPI_HALF_DUPLEX_TX)) {
+        return dma_start(data->dma_tx.dma_dev, data->dma_tx.channel);
+    }
+
+    return (0);
+}
+#endif /* CONFIG_SPI_STM32_DMA */
+
 static void spi_stm32_msg_start(struct device const* dev, bool is_rx_empty) {
     const struct spi_stm32_config* cfg = dev->config;
     SPI_TypeDef* spi = cfg->spi;
@@ -1131,13 +1147,11 @@ static void spi_stm32_iodev_msg_start(struct device const* dev, struct spi_confi
         tx_cfg->dest_data_size   = tx_cfg->dest_burst_length   = dfs;
 
         spi_dma_enable_requests(spi);
-        spi_stm32_cs_control(dev, true);
 
         data->status_flags = 0;
         data->tx_len = ctx->tx.len;
         data->rx_len = ctx->rx.len;
 
-        /* Arm the DMA, then enable the SPI, see transceive_dma() */
         if (transfer_dir == STM32_SPI_FULL_DUPLEX) {
             dma_len = spi_context_max_continuous_chunk(ctx);
             ret = spi_dma_move_buffers(dev, dma_len);
@@ -1152,12 +1166,18 @@ static void spi_stm32_iodev_msg_start(struct device const* dev, struct spi_confi
         }
 
         if (ret != 0) {
+            LOG_ERR("Failed to configure SPI DMA transfer");
+            spi_stm32_iodev_complete(dev, -EIO);
+            return;
+        }
+
+        ret = spi_dma_start(dev, transfer_dir, true);
+        if (ret != 0) {
             LOG_ERR("Failed to start SPI DMA transfer");
             spi_stm32_iodev_complete(dev, -EIO);
             return;
         }
 
-        LL_SPI_Enable(spi);
         #if DT_HAS_COMPAT_STATUS_OKAY(st_stm32h7_spi)
         if (SPI_OP_MODE_GET(config->operation) == SPI_OP_MODE_CONTROLLER) {
             LL_SPI_StartMasterTransfer(spi);
@@ -2595,10 +2615,16 @@ static void spi_stm32_dma_callback_async(const struct device* spi_dev, uint32_t 
             data->tx_len = data->ctx.tx.len;
             data->rx_len = data->ctx.rx.len;
             data->status_flags = 0U;
-            ret = spi_dma_move_buffers(spi_dev, dma_len);
 
+            ret = spi_dma_move_buffers(spi_dev, dma_len);
             if (ret != 0) {
                 LOG_ERR("spi_dma_move_buffers err %d", ret);
+                goto end;
+            }
+
+            ret = spi_dma_start(spi_dev, STM32_SPI_FULL_DUPLEX, false);
+            if (ret != 0) {
+                LOG_ERR("spi_dma_start err %d", ret);
                 goto end;
             }
 
@@ -2700,6 +2726,12 @@ static int spi_stm32_ll_transceive_dma(struct device const* dev,
     int ret;
     spi_operation_t operation = config->operation;
     size_t dfs = bits2bytes(operation);
+    /*
+     * Only the first chunk enables the SPI, asserts CS and issues CSTART.
+     * This cannot be read from SPE, which SPI_HOLD_ON_CS leaves set
+     * between transactions.
+     */
+    bool first_chunk = true;
 
     k_sem_reset(&data->status_sem);
 
@@ -2727,7 +2759,6 @@ static int spi_stm32_ll_transceive_dma(struct device const* dev,
 
     /* Set request before enabling (otherwise SPI CFG1 reg may be write protected) */
     spi_dma_enable_requests(spi);
-    spi_stm32_cs_control(dev, true);
 
     do {
         data->status_flags = 0;
@@ -2749,20 +2780,17 @@ static int spi_stm32_ll_transceive_dma(struct device const* dev,
             break;
         }
 
-        /*
-         * Set SPE only once the DMA is armed: once SPE is set, the
-         * controller drives MOSI whether or not a frame has arrived, which
-         * stretches the first bit on the wire. Later chunks find the SPI
-         * enabled.
-         */
-        if (!LL_SPI_IsEnabled(spi)) {
-            LL_SPI_Enable(spi);
-            #if DT_HAS_COMPAT_STATUS_OKAY(st_stm32h7_spi)
-            if (SPI_OP_MODE_GET(operation) == SPI_OP_MODE_CONTROLLER) {
-                LL_SPI_StartMasterTransfer(spi);
-            }
-            #endif /* st_stm32h7_spi */
+        ret = spi_dma_start(dev, transfer_dir, first_chunk);
+        if (ret != 0) {
+            break;
         }
+
+        #if DT_HAS_COMPAT_STATUS_OKAY(st_stm32h7_spi)
+        if (first_chunk && (SPI_OP_MODE_GET(operation) == SPI_OP_MODE_CONTROLLER)) {
+            LL_SPI_StartMasterTransfer(spi);
+        }
+        #endif /* st_stm32h7_spi */
+        first_chunk = false;
 
         #ifdef CONFIG_SPI_ASYNC
         if (ctx->asynchronous) {

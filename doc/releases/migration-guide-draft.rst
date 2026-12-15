@@ -751,6 +751,24 @@ PCIe
   mastering; dependent drivers such as NVMe, ivshmem and IGC fail to initialize. This is
   intentional: use a 64-bit MSI capability or a target address below 4 GiB. (:github:`124156`)
 
+Pin Control
+===========
+
+* The Renesas RZ ``pinctrl-rz*-common.h`` devicetree binding headers now only hold the helper
+  macros shared by an RZ series. The port and dedicated-pin definitions moved to a header per
+  SoC, which includes the common header. Out-of-tree boards must include the header of their
+  SoC instead:
+
+  * RZ/A3UL: :zephyr_file:`include/zephyr/dt-bindings/pinctrl/renesas/pinctrl-rza3ul.h`
+    instead of ``pinctrl-rza-common.h``.
+  * RZ/G2L, RZ/G2LC and RZ/G2UL:
+    :zephyr_file:`include/zephyr/dt-bindings/pinctrl/renesas/pinctrl-rzg2.h` instead of
+    ``pinctrl-rzg2-common.h``, which is removed.
+  * RZ/G3S: :zephyr_file:`include/zephyr/dt-bindings/pinctrl/renesas/pinctrl-rzg3s.h`
+    instead of ``pinctrl-rzg-common.h``.
+  * RZ/V2L: :zephyr_file:`include/zephyr/dt-bindings/pinctrl/renesas/pinctrl-rzv2l.h`
+    instead of ``pinctrl-rzv-common.h``.
+
 Power Management
 ================
 
@@ -922,6 +940,14 @@ Video
   ``menu``) are now set directly on the :c:struct:`video_ctrl` before registering it, usually at
   compile time in the driver data. (:github:`96393`)
 
+* The video pixel formats have moved to the shared pixel format headers
+  :zephyr_file:`include/zephyr/pixel/format_defs.h` and
+  :zephyr_file:`include/zephyr/pixel/formats.h`. The
+  ``VIDEO_PIX_FMT_*``, ``VIDEO_FOURCC*()``, ``VIDEO_FOREACH_*()`` and ``VIDEO_FMT_IS_*()`` macros
+  and :c:func:`video_bits_per_pixel` in :zephyr_file:`include/zephyr/video/formats.h` are
+  deprecated and map to their ``PIX_FMT_*``, ``PIX_FMT_FOURCC*()``, ``PIX_FMT_FOREACH_*()``,
+  ``PIX_FMT_IS_*()`` and ``pix_fmt_bits_per_pixel()`` replacements.
+
 W1
 ==
 
@@ -1023,6 +1049,12 @@ Bluetooth HCI
 
 Bluetooth Host
 ==============
+
+* :c:func:`bt_gatt_service_unregister` now returns ``-EBUSY`` and leaves the service registered
+  while the stack is calling back for an attribute of the service in another thread. Once it
+  returns 0, the memory of the service can be freed or reused, once the calling thread has returned
+  from any such callback that it is in itself, and unless the application still uses it. Applications
+  have to handle ``-EBUSY`` by trying again later, for instance from a work item.
 
 * The ATT prepare write buffers (:kconfig:option:`CONFIG_BT_ATT_PREPARE_COUNT`) are now shared
   equally between connections: a single connection holds at most

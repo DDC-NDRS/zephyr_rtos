@@ -1322,6 +1322,8 @@ static int i2c_infineon_init(struct device const* dev) {
 
 #ifdef CONFIG_PM_DEVICE
 static int i2c_infineon_pm_action(struct device const* dev, enum pm_device_action action) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct i2c_infineon_data* const data = dev->data;
     struct i2c_infineon_config const* const config = dev->config;
 
