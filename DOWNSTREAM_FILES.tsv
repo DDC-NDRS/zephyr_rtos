@@ -38,7 +38,7 @@ M	boards/st/nucleo_wl55jc/nucleo_wl55jc.dts	-	-	-
 M	doc/conf.py	-	-	-
 M	drivers/CMakeLists.txt	-	-	-
 M	drivers/Kconfig	-	-	-
-M	drivers/adc/adc_ads1119.c	code	-	-
+M	drivers/adc/adc_ads1119.c	code	bd21312a84ad	-
 M	drivers/adc/adc_context.h	format	-	-
 M	drivers/adc/adc_infineon_autanalog_sar.c	code	-	-
 M	drivers/adc/adc_nxp_s32_adc_sar.c	code	-	-
@@ -141,8 +141,8 @@ M	drivers/ethernet/phy/CMakeLists.txt	-	-	-
 M	drivers/ethernet/phy/Kconfig	-	-	-
 A	drivers/ethernet/phy/phy_marvell_88e1510.c	-	-	-
 A	drivers/ethernet/phy/phy_microchip_lan8710ai.c	-	-	-
-M	drivers/ethernet/phy/phy_microchip_lan8742.c	code	-	-
-M	drivers/ethernet/phy/phy_mii.c	code	-	-
+M	drivers/ethernet/phy/phy_microchip_lan8742.c	code	10ee5000dbb7	-
+M	drivers/ethernet/phy/phy_mii.c	code	d41b3f40ee25	-
 M	drivers/flash/CMakeLists.txt	-	-	-
 M	drivers/flash/Kconfig	-	-	-
 A	drivers/flash/Kconfig.infineon_fram_shim	-	-	-
@@ -175,7 +175,7 @@ M	drivers/gnss/gnss_nmea_generic.c	format	-	-
 M	drivers/gnss/gnss_quectel_lcx6g.c	code	-	-
 M	drivers/gpio/gpio_esp32.c	code	-	-
 M	drivers/gpio/gpio_infineon.c	code	-	-
-M	drivers/gpio/gpio_nxp_siul2.c	code	-	-
+M	drivers/gpio/gpio_nxp_siul2.c	code	13a6b51c65f4	-
 M	drivers/gpio/gpio_pca95xx.c	code	-	-
 M	drivers/gpio/gpio_renesas_ra_ioport.c	code	-	-
 M	drivers/gpio/gpio_sam0.c	code	-	-
@@ -192,7 +192,7 @@ M	drivers/i2c/i2c-priv.h	format	-	-
 M	drivers/i2c/i2c_common.c	format	-	-
 M	drivers/i2c/i2c_dw.c	code	-	-
 M	drivers/i2c/i2c_esp32.c	code	-	-
-M	drivers/i2c/i2c_infineon_pdl.c	code	-	-
+M	drivers/i2c/i2c_infineon_pdl.c	code	f484606cdb14	-
 M	drivers/i2c/i2c_sam0.c	code	-	-
 M	drivers/i2c/i2c_shell.c	code	-	-
 M	drivers/i2c/i2c_stm32.c	code	-	-
@@ -854,7 +854,7 @@ M	subsys/net/lib/shell/net_shell.c	format	-	-
 M	subsys/net/lib/shell/net_shell_private.h	code	-	-
 M	subsys/net/lib/shell/ping.c	code	-	-
 M	subsys/net/lib/shell/route.c	format	-	-
-M	subsys/net/lib/sntp/sntp.c	code	-	-
+M	subsys/net/lib/sntp/sntp.c	code	5cc6af3c9bc1	-
 M	subsys/net/lib/sockets/getaddrinfo.c	format	-	-
 M	subsys/net/lib/sockets/sockets.c	code	-	-
 M	subsys/net/lib/sockets/sockets_inet.c	format	-	-

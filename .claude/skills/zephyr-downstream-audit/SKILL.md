@@ -75,6 +75,25 @@ downstream file this task may change. After the report is written, run
 files that were read in full. Do not commit it; tell me it changed and ask me to approve the
 commit, so the next merge starts from a clean tree.
 
+## Fixing findings (only when I ask)
+The audit itself changes no downstream file. When I ask for a fix:
+- Change only the files the finding names. Build the affected boards (default and, for optional
+  features, with an overlay that enables them) and say which were not built or run.
+- State hardware facts (frame format, register, timing) only with the datasheet section; write
+  "assumed" when the document was not read.
+- Do not commit. Give me the commit message in this form (same as earlier audit commits):
+
+      audit: downstream vs upstream (SEQ-NNN)
+
+      - <file basename>: <what changed, the failure it fixes, what stays unchanged>.
+      <continuation lines unindented>
+
+      Assisted-by: Claude:<model-version> [tool ...]
+
+  Subject at most 75 columns, body wrapped at 72, SEQ-NNN of the audited merge. One bullet per root
+  cause. Never `Signed-off-by`, `Co-authored-by`, "Generated with", session links or emoji. Describe
+  the tree as it is: no mention of the audit report, prompts or sessions.
+
 ## Output
 Write `AUDIT_REPORT_YYYY-MM-DD.md` (date of the run; overwrite on a same-day rerun) in Markdown only,
 using the structure below. Then convert that file, without changing its content, into

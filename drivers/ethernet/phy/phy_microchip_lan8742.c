@@ -123,20 +123,6 @@ static int phy_lan8742_wr(struct device const* dev, uint8_t reg, uint16_t val) {
     return (mdio_write(cfg->mdio, cfg->phy_addr, reg, val));
 }
 
-static int phy_lan8742_rd45(struct device const* dev, uint8_t devad, uint16_t reg,
-                            uint16_t* val) {
-    struct phy_lan8742_dev_config const* const cfg = dev->config;
-
-    return (mdio_read_c45(cfg->mdio, cfg->phy_addr, devad, reg, val));
-}
-
-static int phy_lan8742_wr45(struct device const* dev, uint8_t devad, uint16_t reg,
-                            uint16_t val) {
-    struct phy_lan8742_dev_config const* const cfg = dev->config;
-
-    return (mdio_write_c45(cfg->mdio, cfg->phy_addr, devad, reg, val));
-}
-
 static int phy_lan8742_hw_reset(struct device const* dev) {
     struct phy_lan8742_dev_config const* const cfg = dev->config;
     int ret;
@@ -686,11 +672,11 @@ static int phy_lan8742_update_bits(struct device const* dev, uint8_t reg,
     return (ret);
 }
 
-/* Indirect MMD register update through the MMD Access Control and Address/Data
- * registers (13 and 14).
+/* MMD register update through the MMD Access Control and Address/Data registers (13 and 14).
+ * The PHY has no Clause 45 frame support, so this must not use mdio_read_c45/write_c45.
  */
-static int phy_lan8742_mmd_update_bits_indirect(struct device const* dev, uint8_t devad,
-                                                uint16_t addr, uint16_t mask, uint16_t val) {
+static int phy_lan8742_mmd_update_bits(struct device const* dev, uint8_t devad,
+                                       uint16_t addr, uint16_t mask, uint16_t val) {
     uint16_t reg_val;
     int ret;
 
@@ -716,30 +702,6 @@ static int phy_lan8742_mmd_update_bits_indirect(struct device const* dev, uint8_
     return (ret);
 }
 
-/* MMD register update: Clause 45 access if the MDIO driver has it, else indirect access */
-static int phy_lan8742_mmd_update_bits(struct device const* dev, uint8_t devad, uint16_t addr,
-                                       uint16_t mask, uint16_t val) {
-    uint16_t reg_val;
-    int ret;
-
-    ret = phy_lan8742_rd45(dev, devad, addr, &reg_val);
-    if (ret == 0) {
-        reg_val = (reg_val & ~mask) | (val & mask);
-
-        ret = phy_lan8742_wr45(dev, devad, addr, reg_val);
-    }
-
-    /* Either access may be missing on the controller: fall back to indirect access */
-    if (ret == -ENOSYS) {
-        ret = phy_lan8742_mmd_update_bits_indirect(dev, devad, addr, mask, val);
-    }
-    else {
-        /* Clause 45 access succeeded, or failed with another error: report the result */
-    }
-
-    return (ret);
-}
-
 /* Check the MODE[2:0] straps, which set the register defaults after reset */
 static int phy_lan8742_check_straps(struct device const* dev) {
     struct phy_lan8742_dev_config const* const cfg = dev->config;
@@ -748,7 +710,12 @@ static int phy_lan8742_check_straps(struct device const* dev) {
     int ret;
 
     ret = phy_lan8742_rd(dev, LAN8742_REG_SMR, &smr);
-    if (ret == 0) {
+    if (ret != 0) {
+        /* The check is diagnostic only, a failed read does not stop the init */
+        LOG_WRN("PHY (%d) failed to read MODE straps (%d)", cfg->phy_addr, ret);
+        ret = 0;
+    }
+    else {
         mode = FIELD_GET(LAN8742_SMR_MODE_MASK, smr);
 
         if (mode == LAN8742_SMR_MODE_PWRDOWN) {
@@ -882,6 +849,7 @@ static int phy_lan8742_init(struct device const* dev) {
     struct phy_lan8742_dev_config const* const cfg = dev->config;
     struct phy_lan8742_dev_data* const ctx = dev->data;
     int link_ret;
+    int err;
     int ret = 0;
 
     ctx->state.is_up = false;
@@ -907,29 +875,25 @@ static int phy_lan8742_init(struct device const* dev) {
     }
 
     if (ret == 0) {
-        ret = phy_lan8742_cfg_led(dev);
-        if (ret < 0) {
-            LOG_ERR("Failed to configure LED functions (%d)", ret);
+        /* From here on a failure is logged only: the monitor work must still run */
+        err = phy_lan8742_cfg_led(dev);
+        if (err < 0) {
+            LOG_ERR("Failed to configure LED functions (%d)", err);
         }
-    }
 
-    if (ret == 0) {
-        ret = phy_lan8742_cfg_mdix_edpd(dev);
-        if (ret < 0) {
-            LOG_ERR("Failed to configure auto-MDIX/EDPD (%d)", ret);
+        err = phy_lan8742_cfg_mdix_edpd(dev);
+        if (err < 0) {
+            LOG_ERR("Failed to configure auto-MDIX/EDPD (%d)", err);
         }
-    }
 
-    #if ANY_INT_GPIO
-    if (ret == 0) {
-        ret = phy_lan8742_cfg_int(dev);
-        if (ret < 0) {
-            LOG_ERR("Failed to configure interrupt (%d)", ret);
+        #if ANY_INT_GPIO
+        /* Without the interrupt, the periodic poll still detects link changes */
+        err = phy_lan8742_cfg_int(dev);
+        if (err < 0) {
+            LOG_ERR("Failed to configure interrupt (%d)", err);
         }
-    }
-    #endif /* ANY_INT_GPIO */
+        #endif /* ANY_INT_GPIO */
 
-    if (ret == 0) {
         /* Advertise default speeds */
         link_ret = phy_lan8742_cfg_link(dev, cfg->default_speeds, 0);
         if (link_ret == -EALREADY) {
@@ -938,14 +902,11 @@ static int phy_lan8742_init(struct device const* dev) {
         }
         else if (link_ret < 0) {
             LOG_ERR("PHY (%d) failed to configure link (%d)", cfg->phy_addr, link_ret);
-            ret = link_ret;
         }
         else {
             /* Auto-negotiation restarted by phy_lan8742_cfg_link() */
         }
-    }
 
-    if (ret == 0) {
         /* Schedule the monitor work, if not already scheduled by phy_lan8742_cfg_link(). */
         (void) k_work_schedule(&ctx->monitor_work, K_NO_WAIT);
     }

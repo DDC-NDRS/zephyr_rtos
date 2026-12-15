@@ -123,7 +123,7 @@ manifest:
     - name: cmsis
       remote: ddc@github
       repo-path: zephyr_cmsis
-      revision: a863984ece5a74a49ce3eb0f68cd0f44eef7b505
+      revision: 3cf997d63889d6ef8c0dd0fd960ef432aa08f611
       path: modules/hal/cmsis
       groups:
         - hal
