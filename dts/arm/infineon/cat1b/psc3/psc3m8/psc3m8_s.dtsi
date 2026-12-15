@@ -206,6 +206,7 @@
 			reg = <0x52820000 0xfe0>;
 			interrupts = <23 4>;
 			clk-dst = <0x300>;
+			scb-index = <0>;
 			status = "disabled";
 
 			scb0_uart: uart0 {
@@ -233,6 +234,7 @@
 			reg = <0x52840000 0xfe0>;
 			interrupts = <33 4>;
 			clk-dst = <0x302>;
+			scb-index = <1>;
 			status = "disabled";
 
 			scb1_uart: uart1 {
@@ -260,6 +262,7 @@
 			reg = <0x52850000 0xfe0>;
 			interrupts = <34 4>;
 			clk-dst = <0x304>;
+			scb-index = <2>;
 			status = "disabled";
 
 			scb2_uart: uart2 {
@@ -287,6 +290,7 @@
 			reg = <0x52860000 0xfe0>;
 			interrupts = <35 4>;
 			clk-dst = <0x306>;
+			scb-index = <3>;
 			status = "disabled";
 
 			scb3_uart: uart3 {
@@ -314,6 +318,7 @@
 			reg = <0x52870000 0xfe0>;
 			interrupts = <36 4>;
 			clk-dst = <0x308>;
+			scb-index = <4>;
 			status = "disabled";
 
 			scb4_uart: uart4 {
@@ -341,6 +346,7 @@
 			reg = <0x53800000 0xfe0>;
 			interrupts = <37 4>;
 			clk-dst = <0x500>;
+			scb-index = <5>;
 			status = "disabled";
 
 			scb5_uart: uart5 {
@@ -368,6 +374,7 @@
 			reg = <0x53810000 0xfe0>;
 			interrupts = <38 4>;
 			clk-dst = <0x502>;
+			scb-index = <6>;
 			status = "disabled";
 
 			scb6_uart: uart6 {

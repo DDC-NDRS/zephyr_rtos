@@ -646,6 +646,7 @@
 			#size-cells = <0>;
 			interrupts = <44 6>;
 			clk-dst = <0x3>;
+			scb-index = <3>;
 			status = "disabled";
 
 			scb3_uart: uart3 {
@@ -675,6 +676,7 @@
 			#size-cells = <0>;
 			interrupts = <45 6>;
 			clk-dst = <0x4>;
+			scb-index = <4>;
 			status = "disabled";
 
 			scb4_uart: uart4 {
@@ -704,6 +706,7 @@
 			#size-cells = <0>;
 			interrupts = <46 6>;
 			clk-dst = <0x5>;
+			scb-index = <5>;
 			status = "disabled";
 
 			scb5_uart: uart5 {
@@ -733,6 +736,7 @@
 			#size-cells = <0>;
 			interrupts = <47 6>;
 			clk-dst = <0x6>;
+			scb-index = <6>;
 			status = "disabled";
 
 			scb6_uart: uart6 {
@@ -762,6 +766,7 @@
 			#size-cells = <0>;
 			interrupts = <48 6>;
 			clk-dst = <0x7>;
+			scb-index = <7>;
 			status = "disabled";
 
 			scb7_uart: uart7 {
@@ -792,6 +797,7 @@
 			#size-cells = <0>;
 			interrupts = <18 6>;
 			clk-dst = <0x8>;
+			scb-index = <8>;
 			status = "disabled";
 
 			scb8_i2c: i2c8 {

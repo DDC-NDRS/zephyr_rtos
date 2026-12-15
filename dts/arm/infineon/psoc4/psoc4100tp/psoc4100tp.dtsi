@@ -317,7 +317,7 @@
 			reg = <0x40270000 0xfcc>;
 			interrupts = <9 3>;
 			clk-dst = <0x3>;
-			scb-index = <4>;
+			scb-index = <3>;
 			status = "disabled";
 
 			scb3_uart: uart3 {

@@ -957,7 +957,7 @@
 			reg = <0x52c00000 0xfd0>;
 			interrupts = <35 4>;
 			clk-dst = <0x600>;
-			scb-index = <0>;
+			scb-index = <5>;
 			zephyr,disabling-power-states = <&deepsleep &deepsleep_ram>;
 			status = "disabled";
 

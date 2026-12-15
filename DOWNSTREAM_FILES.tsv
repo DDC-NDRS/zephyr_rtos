@@ -199,7 +199,7 @@ M	drivers/i2c/i2c_stm32.c	code	-	-
 M	drivers/i2c/i2c_stm32.h	code	-	-
 M	drivers/i2c/i2c_stm32_common.c	code	-	-
 M	drivers/i2c/i2c_stm32_v2.c	code	-	-
-M	drivers/interrupt_controller/intc_exti_stm32.c	format	-	-
+M	drivers/interrupt_controller/intc_exti_stm32.c	format	822ddfd843a8	-
 M	drivers/interrupt_controller/intc_gpio_stm32.c	code	-	-
 M	drivers/interrupt_controller/intc_nxp_siul2_eirq.c	code	-	-
 M	drivers/interrupt_controller/intc_sam0_eic.c	code	-	-
@@ -359,6 +359,7 @@ M	dts/arm/infineon/cat1b/cyw20829/cyw20829.dtsi	-	-	-
 M	dts/arm/infineon/cat1b/psc3/psc3.dtsi	-	-	-
 M	dts/arm/infineon/cat1b/psc3/psc3_s.dtsi	-	-	-
 M	dts/arm/infineon/cat1b/psc3/psc3m6/psc3m6_s.dtsi	-	-	-
+M	dts/arm/infineon/cat1b/psc3/psc3m8/psc3m8_s.dtsi	-	-	-
 M	dts/arm/infineon/cat1c/traveo/cyt4dn/cyt4dn.dtsi	-	-	-
 M	dts/arm/infineon/cat1c/xmc7200/xmc7200.dtsi	-	-	-
 M	dts/arm/infineon/edge/pse84/pse84.bga-220.dtsi	-	-	-
@@ -367,8 +368,11 @@ M	dts/arm/infineon/edge/pse84/pse84.cm55.dtsi	-	-	-
 M	dts/arm/infineon/edge/pse84/pse84.dtsi	-	-	-
 M	dts/arm/infineon/edge/pse84/pse84_s.dtsi	-	-	-
 M	dts/arm/infineon/edge/pse84/system_clocks.dtsi	-	-	-
+M	dts/arm/infineon/psoc4/psoc4000t/psoc4000t.dtsi	-	-	-
 M	dts/arm/infineon/psoc4/psoc4100smax/psoc4100smax.dtsi	-	-	-
 M	dts/arm/infineon/psoc4/psoc4100tp/psoc4100tp.dtsi	-	-	-
+M	dts/arm/infineon/psoc4/psoc4hvms/128k/psoc4hvms128k.dtsi	-	-	-
+M	dts/arm/infineon/psoc4/psoc4hvms/64k/psoc4hvms64k.dtsi	-	-	-
 A	dts/arm/nxp/s32/nxp_s32k358_m7.dtsi	-	-	-
 M	dts/arm/st/h7/stm32h7.dtsi	-	-	-
 M	dts/bindings/adc/nxp,s32-adc-sar.yaml	-	-	-
@@ -444,7 +448,7 @@ M	include/zephyr/drivers/clock_control.h	format	-	-
 M	include/zephyr/drivers/clock_control/stm32_clock_control.h	code	-	-
 M	include/zephyr/drivers/counter.h	code	-	-
 M	include/zephyr/drivers/dac.h	format	-	-
-M	include/zephyr/drivers/dma.h	format	-	-
+M	include/zephyr/drivers/dma.h	format	f8f45873030f	-
 M	include/zephyr/drivers/eeprom.h	format	-	-
 M	include/zephyr/drivers/flash.h	format	-	-
 A	include/zephyr/drivers/fram.h	-	-	-
@@ -505,7 +509,7 @@ M	include/zephyr/net/net_if.h	code	-	-
 M	include/zephyr/net/net_ip.h	code	-	-
 M	include/zephyr/net/net_l2.h	code	-	-
 M	include/zephyr/net/net_mgmt.h	code	-	-
-M	include/zephyr/net/net_pkt.h	code	-	-
+M	include/zephyr/net/net_pkt.h	code	8f2be378bac6	-
 M	include/zephyr/net/offloaded_netdev.h	format	-	-
 M	include/zephyr/net/phy.h	code	-	-
 M	include/zephyr/net/ppp.h	code	-	-
@@ -807,7 +811,7 @@ M	subsys/net/ip/ipv6_nbr.c	code	-	-
 M	subsys/net/ip/nbr.h	code	-	-
 M	subsys/net/ip/net_context.c	code	-	-
 M	subsys/net/ip/net_if.c	code	-	-
-M	subsys/net/ip/net_mgmt.c	code	-	-
+M	subsys/net/ip/net_mgmt.c	code	686e2f70ba19	-
 M	subsys/net/ip/net_pkt.c	code	-	-
 M	subsys/net/ip/net_private.h	code	-	-
 M	subsys/net/ip/net_tc.c	code	-	-
@@ -859,7 +863,7 @@ M	subsys/net/lib/shell/route.c	format	-	-
 M	subsys/net/lib/sntp/sntp.c	code	5cc6af3c9bc1	-
 M	subsys/net/lib/sockets/getaddrinfo.c	format	-	-
 M	subsys/net/lib/sockets/sockets.c	code	-	-
-M	subsys/net/lib/sockets/sockets_inet.c	format	-	-
+M	subsys/net/lib/sockets/sockets_inet.c	code	-	-
 M	subsys/net/lib/sockets/sockets_service.c	code	-	-
 M	subsys/net/lib/sockets/sockets_tls.c	code	-	-
 M	subsys/net/lib/wifi_credentials/wifi_credentials.c	code	-	-
