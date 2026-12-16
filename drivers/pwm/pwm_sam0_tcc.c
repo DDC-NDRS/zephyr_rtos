@@ -138,7 +138,13 @@ static DEVICE_API(pwm, pwm_sam0_driver_api) = {
 #define ASSIGNED_CLOCKS_CELL_BY_NAME        \
     ATMEL_SAM0_DT_INST_ASSIGNED_CLOCKS_CELL_BY_NAME
 
-/* #CUSTOM@NDRS : Use GCLK1 as clock source instead of GCLK0 */
+/* #CUSTOM@NDRS : SAM C21 clocks the TCCs from GCLK1 (see samc2x.dtsi) */
+#if defined(CONFIG_SOC_SERIES_SAMC21)
+#define PWM_SAM0_TCC_SRC_FREQ_HZ SOC_ATMEL_SAM0_GCLK1_FREQ_HZ
+#else
+#define PWM_SAM0_TCC_SRC_FREQ_HZ SOC_ATMEL_SAM0_GCLK0_FREQ_HZ
+#endif
+
 #define PWM_SAM0_INIT(inst)                                             \
     PINCTRL_DT_INST_DEFINE(inst);                                       \
     static const struct pwm_sam0_config pwm_sam0_config_##inst = {      \
@@ -148,7 +154,7 @@ static DEVICE_API(pwm, pwm_sam0_driver_api) = {
         .counter_size = DT_INST_PROP(inst, counter_size),               \
         .prescaler    = UTIL_CAT(TCC_CTRLA_PRESCALER_DIV,               \
                                  DT_INST_PROP(inst, prescaler)),        \
-        .freq         = SOC_ATMEL_SAM0_GCLK1_FREQ_HZ /                  \
+        .freq         = PWM_SAM0_TCC_SRC_FREQ_HZ /                      \
                         DT_INST_PROP(inst, prescaler),                  \
         .gclk_gen     = ASSIGNED_CLOCKS_CELL_BY_NAME(inst, gclk, gen),  \
         .gclk_id      = DT_INST_CLOCKS_CELL_BY_NAME(inst, gclk, id),    \

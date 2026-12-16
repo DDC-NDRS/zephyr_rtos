@@ -668,6 +668,8 @@ static int ifx_cat1_uart_err_check(struct device const* dev) {
 static int ifx_cat1_uart_configure(struct device const* dev, struct uart_config const* cfg) {
     DEVICE_DT_INST_ASSUME_ANY(dev);
 
+    __ASSERT_NO_MSG(cfg != NULL);
+
     struct ifx_cat1_uart_data* data = dev->data;
     struct ifx_cat1_uart_config const* const config = dev->config;
     CySCB_Type* base = config->reg_addr;

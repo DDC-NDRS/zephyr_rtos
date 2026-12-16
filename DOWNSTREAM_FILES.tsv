@@ -88,7 +88,7 @@ M	drivers/counter/CMakeLists.txt	-	-	-
 M	drivers/counter/Kconfig.sam0	-	-	-
 M	drivers/counter/counter_mcux_qtmr.c	format	-	-
 M	drivers/counter/counter_nxp_mrt.c	code	-	-
-M	drivers/counter/counter_nxp_s32_sys_timer.c	code	-	-
+M	drivers/counter/counter_nxp_s32_sys_timer.c	code	7638f29b3126	-
 A	drivers/counter/counter_sam0_rtc.c	-	-	-
 M	drivers/counter/counter_sam0_tc32.c	code	-	-
 M	drivers/counter/counter_stm32_rtc.c	code	-	-
@@ -126,7 +126,7 @@ M	drivers/ethernet/CMakeLists.txt	-	-	-
 M	drivers/ethernet/Kconfig	-	-	-
 A	drivers/ethernet/Kconfig.infineon_pdl	-	-	-
 A	drivers/ethernet/eth_infineon_pdl.c	-	-	-
-M	drivers/ethernet/eth_nxp_s32_gmac.c	code	-	-
+M	drivers/ethernet/eth_nxp_s32_gmac.c	code	f9a659d1ecc0	-
 M	drivers/ethernet/eth_stm32_hal_common.c	code	-	-
 M	drivers/ethernet/eth_stm32_hal_priv.h	format	-	-
 M	drivers/ethernet/eth_stm32_hal_v2.c	code	-	-
@@ -232,10 +232,10 @@ M	drivers/pwm/Kconfig.infineon_tcpwm	-	-	-
 M	drivers/pwm/pwm_capture.c	format	-	-
 M	drivers/pwm/pwm_infineon_tcpwm.c	code	-	-
 M	drivers/pwm/pwm_nxp_s32_emios.c	code	-	-
-M	drivers/pwm/pwm_sam0_tc.c	code	-	-
-M	drivers/pwm/pwm_sam0_tcc.c	code	-	-
+M	drivers/pwm/pwm_sam0_tc.c	code	945f24b268a1	-
+M	drivers/pwm/pwm_sam0_tcc.c	code	f1521b9ff91f	-
 M	drivers/pwm/pwm_shell.c	code	-	-
-M	drivers/pwm/pwm_stm32.c	code	-	-
+M	drivers/pwm/pwm_stm32.c	code	83b204fb737b	-
 M	drivers/reset/reset_stm32.c	code	-	-
 M	drivers/rtc/CMakeLists.txt	-	-	-
 M	drivers/rtc/Kconfig	-	-	-
@@ -263,11 +263,11 @@ M	drivers/serial/uart_mcux_lpuart.c	code	-	-
 M	drivers/serial/uart_ns16550.c	code	-	-
 M	drivers/serial/uart_pl011.c	code	-	-
 M	drivers/serial/uart_pl011_registers.h	code	-	-
-M	drivers/serial/uart_sam.c	format	-	-
+M	drivers/serial/uart_sam.c	format	be056f8c1ace	-
 M	drivers/serial/uart_sam0.c	code	-	-
 M	drivers/serial/uart_stm32.c	code	-	-
 M	drivers/serial/uart_stm32.h	format	-	-
-M	drivers/serial/usart_sam.c	format	-	-
+M	drivers/serial/usart_sam.c	format	c2aba8350193	-
 M	drivers/spi/Kconfig.stm32	-	-	-
 M	drivers/spi/spi_ambiq_bleif.c	code	-	-
 M	drivers/spi/spi_ambiq_spic.c	code	-	-
