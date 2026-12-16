@@ -363,8 +363,7 @@ static DEVICE_API(counter, nxp_s32_sys_timer_driver_api) = {
     static int nxp_s32_sys_timer_##n##_init(const struct device* dev) { \
         IRQ_CONNECT(DT_INST_IRQN(n), DT_INST_IRQ(n, priority),          \
                     nxp_s32_stm_isr, DEVICE_DT_INST_GET(n),             \
-                    COND_CODE_1(DT_INST_IRQ_HAS_CELL(n, flags),         \
-                                (DT_INST_IRQ(n, flags)), (0)));         \
+                    DT_INST_IRQ_OR(n, flags, 0));                       \
         irq_enable(DT_INST_IRQN(n));                                    \
                                                                         \
         return nxp_s32_sys_timer_init(dev);                             \

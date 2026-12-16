@@ -29,6 +29,7 @@ struct quic_reply_budget {
 uint16_t quic_test_reply_budget_spent;
 uint64_t quic_test_reset_final_size;
 uint64_t quic_test_reset_error_code;
+uint64_t quic_test_crypto_close_code;
 #endif
 
 static bool quic_reply_budget_take(struct quic_reply_budget *budget)
@@ -77,11 +78,18 @@ static int quic_handle_crypto_frame_error(struct quic_endpoint *ep, int ret)
 
 	switch (ret) {
 	/* Transport-level errors kept as-is. -EPROTO covers a CRYPTO overlap
-	 * mismatch and a prohibited TLS KeyUpdate (RFC 9001 Section 6).
+	 * mismatch.
 	 */
 	case -EPROTO:
 		error_code = QUIC_ERROR_PROTOCOL_VIOLATION;
 		reason = "CRYPTO protocol violation";
+		break;
+	/* -ENOMSG is a handshake message that must not arrive, such as a
+	 * TLS KeyUpdate (RFC 9001 Section 6).
+	 */
+	case -ENOMSG:
+		error_code = QUIC_ERROR_CRYPTO_BASE + QUIC_CRYPTO_ERROR_UNEXPECTED_MESSAGE;
+		reason = "unexpected message";
 		break;
 	case -ENOMEM:
 		error_code = QUIC_ERROR_CRYPTO_BUFFER_EXCEEDED;
@@ -125,6 +133,10 @@ static int quic_handle_crypto_frame_error(struct quic_endpoint *ep, int ret)
 		 */
 		return ret;
 	}
+
+#if defined(CONFIG_NET_TEST)
+	quic_test_crypto_close_code = error_code;
+#endif
 
 	return quic_send_frame_close(ep, QUIC_FRAME_TYPE_CRYPTO, error_code, reason);
 }
@@ -1197,10 +1209,18 @@ static int handle_max_streams_frame(struct quic_endpoint *ep, int frame_type,
 
 	if (frame_type == QUIC_FRAME_TYPE_MAX_STREAMS_BIDI) {
 		if (max_streams > ep->peer_params.max_streams_bidi) {
+			struct quic_context *ctx;
+
 			NET_DBG("[EP:%p/%d] MAX_STREAMS_BIDI: %" PRIu64 " -> %" PRIu64,
 				ep, quic_get_by_ep(ep), ep->peer_params.max_streams_bidi,
 				max_streams);
 			ep->peer_params.max_streams_bidi = max_streams;
+
+			/* Wake a poll() that waits for a stream to open */
+			ctx = quic_find_context(ep);
+			if (ctx != NULL) {
+				k_poll_signal_raise(&ctx->stream_credit, 0);
+			}
 		} else {
 			NET_DBG("[EP:%p/%d] MAX_STREAMS_BIDI: %" PRIu64 " (no change)",
 				ep, quic_get_by_ep(ep), max_streams);

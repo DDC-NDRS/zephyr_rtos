@@ -651,6 +651,8 @@ static void set_baud_rate(const struct device *dev, uint32_t baud_rate, uint32_t
 static int ns16550_configure(const struct device *dev, const struct uart_config *cfg,
 			     bool keep_ier)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data * const dev_data = dev->data;
 	const struct uart_ns16550_dev_config * const dev_cfg = dev->config;
 	uint8_t ier = 0U;
@@ -847,6 +849,8 @@ static int uart_ns16550_configure(const struct device *dev,
 static int uart_ns16550_config_get(const struct device *dev,
 				   struct uart_config *cfg)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 
 	cfg->baudrate = data->uart_config.baudrate;
@@ -900,6 +904,8 @@ static inline void async_timer_start(struct k_work_delayable *work, size_t timeo
 
 static int uart_ns16550_pm_action(const struct device *dev, enum pm_device_action action)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_ns16550_dev_config * const dev_cfg = dev->config;
 	struct uart_ns16550_dev_data *data = dev->data;
 	struct uart_config *uart_cfg = &data->uart_config;
@@ -938,6 +944,8 @@ static int uart_ns16550_pm_action(const struct device *dev, enum pm_device_actio
  */
 static int uart_ns16550_init(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	__maybe_unused struct uart_ns16550_dev_data *data = dev->data;
 	const struct uart_ns16550_dev_config *dev_cfg = dev->config;
 	__maybe_unused int ret;
@@ -1031,6 +1039,8 @@ static int uart_ns16550_init(const struct device *dev)
  */
 static int uart_ns16550_poll_in(const struct device *dev, unsigned char *c)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	int ret = -1;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
@@ -1057,6 +1067,8 @@ static int uart_ns16550_poll_in(const struct device *dev, unsigned char *c)
 static void uart_ns16550_poll_out(const struct device *dev,
 					   unsigned char c)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
 
@@ -1082,6 +1094,8 @@ static void uart_ns16550_poll_out(const struct device *dev,
  */
 static int uart_ns16550_err_check(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
 	int check = (ns16550_inbyte(dev, REG_LSR) & LSR_EOB_MASK);
@@ -1106,6 +1120,8 @@ static int uart_ns16550_fifo_fill(const struct device *dev,
 				  const uint8_t *tx_data,
 				  int size)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	int i;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
@@ -1147,6 +1163,8 @@ static int uart_ns16550_fifo_fill(const struct device *dev,
 static int uart_ns16550_fifo_read(const struct device *dev, uint8_t *rx_data,
 				  const int size)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	int i;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
@@ -1167,6 +1185,8 @@ static int uart_ns16550_fifo_read(const struct device *dev, uint8_t *rx_data,
  */
 static void uart_ns16550_irq_tx_enable(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
 
@@ -1222,6 +1242,8 @@ static void uart_ns16550_irq_tx_enable(const struct device *dev)
  */
 static void uart_ns16550_irq_tx_disable(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
 
@@ -1264,6 +1286,8 @@ static void uart_ns16550_irq_tx_disable(const struct device *dev)
  */
 static int uart_ns16550_irq_tx_ready(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
 
@@ -1298,6 +1322,8 @@ static int uart_ns16550_irq_tx_ready(const struct device *dev)
  */
 static int uart_ns16550_irq_tx_complete(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
 
@@ -1316,6 +1342,8 @@ static int uart_ns16550_irq_tx_complete(const struct device *dev)
  */
 static void uart_ns16550_irq_rx_enable(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
 
@@ -1331,6 +1359,8 @@ static void uart_ns16550_irq_rx_enable(const struct device *dev)
  */
 static void uart_ns16550_irq_rx_disable(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
 
@@ -1349,6 +1379,8 @@ static void uart_ns16550_irq_rx_disable(const struct device *dev)
  */
 static int uart_ns16550_irq_rx_ready(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
 
@@ -1372,6 +1404,8 @@ static int uart_ns16550_irq_rx_ready(const struct device *dev)
  */
 static void uart_ns16550_irq_err_enable(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
 
@@ -1390,6 +1424,8 @@ static void uart_ns16550_irq_err_enable(const struct device *dev)
  */
 static void uart_ns16550_irq_err_disable(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
 
@@ -1408,6 +1444,8 @@ static void uart_ns16550_irq_err_disable(const struct device *dev)
  */
 static int uart_ns16550_irq_is_pending(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
 
@@ -1434,6 +1472,8 @@ static int uart_ns16550_irq_is_pending(const struct device *dev)
  */
 static void uart_ns16550_irq_update(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
 
@@ -1452,6 +1492,8 @@ static void uart_ns16550_irq_callback_set(const struct device *dev,
 					  uart_irq_callback_user_data_t cb,
 					  void *cb_data)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data * const dev_data = dev->data;
 	k_spinlock_key_t key = k_spin_lock(&dev_data->lock);
 
@@ -1470,6 +1512,8 @@ static void uart_ns16550_irq_callback_set(const struct device *dev,
  */
 static void uart_ns16550_isr(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data * const dev_data = dev->data;
 
 	if (dev_data->cb) {
@@ -1532,6 +1576,8 @@ static void uart_ns16550_isr(const struct device *dev)
 static int uart_ns16550_line_ctrl_set(const struct device *dev,
 				      uint32_t ctrl, uint32_t val)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	const struct uart_ns16550_dev_config *const dev_cfg = dev->config;
 	uint32_t mdc, chg, pclk = 0U;
@@ -1590,6 +1636,8 @@ static int uart_ns16550_line_ctrl_set(const struct device *dev,
 static int uart_ns16550_drv_cmd(const struct device *dev, uint32_t cmd,
 				uint32_t p)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 #if UART_NS16550_DLF_ENABLED
 	if (cmd == CMD_SET_DLF) {
 		struct uart_ns16550_dev_data * const dev_data = dev->data;
@@ -1701,6 +1749,8 @@ static void uart_ns16550_async_rx_flush(const struct device *dev)
 
 static int uart_ns16550_rx_disable(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = (struct uart_ns16550_dev_data *)dev->data;
 	struct uart_ns16550_rx_dma_params *dma_params = &data->async.rx_dma_params;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
@@ -1792,6 +1842,8 @@ static void dma_callback(const struct device *dev, void *user_data, uint32_t cha
 static int uart_ns16550_callback_set(const struct device *dev, uart_callback_t callback,
 				    void *user_data)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 
 	data->async.user_callback = callback;
@@ -1803,6 +1855,8 @@ static int uart_ns16550_callback_set(const struct device *dev, uart_callback_t c
 static int uart_ns16550_tx(const struct device *dev, const uint8_t *buf, size_t len,
 			  int32_t timeout_us)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	struct uart_ns16550_tx_dma_params *tx_params = &data->async.tx_dma_params;
 	k_spinlock_key_t key = k_spin_lock(&data->lock);
@@ -1841,6 +1895,8 @@ out:
 
 static int uart_ns16550_tx_abort(const struct device *dev)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	struct uart_ns16550_tx_dma_params *tx_params = &data->async.tx_dma_params;
 	struct dma_status status;
@@ -1878,6 +1934,8 @@ out:
 static int uart_ns16550_rx_enable(const struct device *dev, uint8_t *buf, const size_t len,
 				  const int32_t timeout_us)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 	struct uart_ns16550_rx_dma_params *rx_dma_params = &data->async.rx_dma_params;
 	int ret = 0;
@@ -1912,6 +1970,8 @@ out:
 
 static int uart_ns16550_rx_buf_rsp(const struct device *dev, uint8_t *buf, size_t len)
 {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_ns16550_dev_data *data = dev->data;
 
 	assert(data->async.next_rx_buffer == NULL);
@@ -1998,24 +2058,14 @@ static DEVICE_API(uart, uart_ns16550_driver_api) = {
 #endif
 };
 
-#define UART_NS16550_IRQ_FLAGS(n) \
-	COND_CODE_1(DT_INST_IRQ_HAS_CELL(n, flags),                           \
-		    (DT_INST_IRQ(n, flags)),                                  \
-		    (0))
-
-#define UART_NS16550_IRQ_PRIORITY(n) \
-	COND_CODE_1(DT_INST_IRQ_HAS_CELL(n, priority),                        \
-		    (DT_INST_IRQ(n, priority)),                               \
-		    (0))
-
 /* IO-port or MMIO based UART */
 #define UART_NS16550_IRQ_CONFIG(n)                                            \
 	static void uart_ns16550_irq_config_func##n(const struct device *dev) \
 	{                                                                     \
 		ARG_UNUSED(dev);                                              \
-		IRQ_CONNECT(DT_INST_IRQN(n), UART_NS16550_IRQ_PRIORITY(n),    \
+		IRQ_CONNECT(DT_INST_IRQN(n), DT_INST_IRQ_OR(n, priority, 0),  \
 			    uart_ns16550_isr, DEVICE_DT_INST_GET(n),	      \
-			    UART_NS16550_IRQ_FLAGS(n));			      \
+			    DT_INST_IRQ_OR(n, flags, 0));                     \
 		irq_enable(DT_INST_IRQN(n));                                  \
 	}
 
@@ -2031,10 +2081,10 @@ static DEVICE_API(uart, uart_ns16550_driver_api) = {
 			return;                                               \
 		}                                                             \
 		pcie_connect_dynamic_irq(dev_cfg->pcie->bdf, irq,	      \
-				     UART_NS16550_IRQ_PRIORITY(n),	      \
+				     DT_INST_IRQ_OR(n, priority, 0),          \
 				    (void (*)(const void *))uart_ns16550_isr, \
 				    DEVICE_DT_INST_GET(n),                    \
-				    UART_NS16550_IRQ_FLAGS(n));               \
+				    DT_INST_IRQ_OR(n, flags, 0));            \
 		pcie_irq_enable(dev_cfg->pcie->bdf, irq);                    \
 	}
 

@@ -43,6 +43,8 @@ struct uart_sam_dev_data {
 };
 
 static int uart_sam_poll_in(const struct device* dev, unsigned char* c) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	Uart * const uart = cfg->regs;
 
@@ -57,6 +59,8 @@ static int uart_sam_poll_in(const struct device* dev, unsigned char* c) {
 }
 
 static void uart_sam_poll_out(const struct device* dev, unsigned char c) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	Uart * const uart = cfg->regs;
 
@@ -70,6 +74,8 @@ static void uart_sam_poll_out(const struct device* dev, unsigned char c) {
 }
 
 static int uart_sam_err_check(const struct device* dev) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	volatile Uart * const uart = cfg->regs;
 	int errors = 0;
@@ -156,6 +162,8 @@ static uint8_t uart_sam_get_parity(const struct device* dev) {
 
 static int uart_sam_configure(const struct device *dev,
 			      const struct uart_config* cfg) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	int retval;
 	const struct uart_sam_dev_cfg *const config = dev->config;
 	volatile Uart * const uart = config->regs;
@@ -190,6 +198,8 @@ static int uart_sam_configure(const struct device *dev,
 }
 
 static int uart_sam_config_get(const struct device* dev, struct uart_config* cfg) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_sam_dev_data *const dev_data = dev->data;
 
 	cfg->baudrate = dev_data->baud_rate;
@@ -207,6 +217,8 @@ static int uart_sam_config_get(const struct device* dev, struct uart_config* cfg
 static int uart_sam_fifo_fill(const struct device *dev,
 			      const uint8_t *tx_data,
 			      int size) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	volatile Uart * const uart = cfg->regs;
 
@@ -222,6 +234,8 @@ static int uart_sam_fifo_fill(const struct device *dev,
 
 static int uart_sam_fifo_read(const struct device *dev, uint8_t *rx_data,
 			      const int size) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	volatile Uart * const uart = cfg->regs;
 	int bytes_read;
@@ -241,6 +255,8 @@ static int uart_sam_fifo_read(const struct device *dev, uint8_t *rx_data,
 }
 
 static void uart_sam_irq_tx_enable(const struct device* dev) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	volatile Uart * const uart = cfg->regs;
 
@@ -248,6 +264,8 @@ static void uart_sam_irq_tx_enable(const struct device* dev) {
 }
 
 static void uart_sam_irq_tx_disable(const struct device* dev) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	volatile Uart * const uart = cfg->regs;
 
@@ -255,6 +273,8 @@ static void uart_sam_irq_tx_disable(const struct device* dev) {
 }
 
 static int uart_sam_irq_tx_ready(const struct device* dev) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 
 	volatile Uart * const uart = cfg->regs;
@@ -266,6 +286,8 @@ static int uart_sam_irq_tx_ready(const struct device* dev) {
 }
 
 static void uart_sam_irq_rx_enable(const struct device* dev) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	volatile Uart * const uart = cfg->regs;
 
@@ -273,6 +295,8 @@ static void uart_sam_irq_rx_enable(const struct device* dev) {
 }
 
 static void uart_sam_irq_rx_disable(const struct device* dev) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	volatile Uart * const uart = cfg->regs;
 
@@ -280,6 +304,8 @@ static void uart_sam_irq_rx_disable(const struct device* dev) {
 }
 
 static int uart_sam_irq_tx_complete(const struct device* dev) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	volatile Uart * const uart = cfg->regs;
 
@@ -287,6 +313,8 @@ static int uart_sam_irq_tx_complete(const struct device* dev) {
 }
 
 static int uart_sam_irq_rx_ready(const struct device* dev) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	volatile Uart * const uart = cfg->regs;
 
@@ -294,6 +322,8 @@ static int uart_sam_irq_rx_ready(const struct device* dev) {
 }
 
 static void uart_sam_irq_err_enable(const struct device* dev) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	volatile Uart * const uart = cfg->regs;
 
@@ -301,6 +331,8 @@ static void uart_sam_irq_err_enable(const struct device* dev) {
 }
 
 static void uart_sam_irq_err_disable(const struct device* dev) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	volatile Uart * const uart = cfg->regs;
 
@@ -308,6 +340,8 @@ static void uart_sam_irq_err_disable(const struct device* dev) {
 }
 
 static int uart_sam_irq_is_pending(const struct device* dev) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	volatile Uart * const uart = cfg->regs;
 
@@ -318,6 +352,8 @@ static int uart_sam_irq_is_pending(const struct device* dev) {
 static void uart_sam_irq_callback_set(const struct device *dev,
 				      uart_irq_callback_user_data_t cb,
 				      void* cb_data) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_sam_dev_data *const dev_data = dev->data;
 
 	dev_data->irq_cb = cb;
@@ -325,6 +361,8 @@ static void uart_sam_irq_callback_set(const struct device *dev,
 }
 
 static void uart_sam_isr(const struct device* dev) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct uart_sam_dev_data *const dev_data = dev->data;
 
 	if (dev_data->irq_cb) {
@@ -335,6 +373,8 @@ static void uart_sam_isr(const struct device* dev) {
 #endif /* CONFIG_UART_INTERRUPT_DRIVEN */
 
 static int uart_sam_init(const struct device* dev) {
+	DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	int retval;
 	const struct uart_sam_dev_cfg *const cfg = dev->config;
 	struct uart_sam_dev_data *const dev_data = dev->data;

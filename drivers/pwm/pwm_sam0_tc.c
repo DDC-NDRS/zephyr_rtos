@@ -232,7 +232,7 @@ static DEVICE_API(pwm, pwm_sam0_tc_driver_api) = {
 		.mclk_mask = ATMEL_SAM0_DT_INST_MCLK_PM_PERIPH_MASK(inst, bit),	\
 	};									\
 										\
-	DEVICE_DT_INST_DEFINE(inst, &pwm_sam0_tc_init, NULL,			\
+	DEVICE_DT_INST_DEFINE(inst, pwm_sam0_tc_init, NULL,			\
 			      NULL, &pwm_sam0_tc_config_##inst,			\
 			      POST_KERNEL, CONFIG_PWM_TC_INIT_PRIORITY,		\
 			      &pwm_sam0_tc_driver_api);

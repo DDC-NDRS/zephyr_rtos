@@ -725,6 +725,8 @@ static int uart_stm32_parameters_set(struct device const* dev,
 #ifdef CONFIG_UART_USE_RUNTIME_CONFIGURE
 static int uart_stm32_configure(struct device const* dev,
                                 struct uart_config const* cfg) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
     struct uart_stm32_data* data = dev->data;
     struct uart_config* uart_cfg = data->uart_cfg;
@@ -794,6 +796,8 @@ static int uart_stm32_configure(struct device const* dev,
 
 static int uart_stm32_config_get(struct device const* dev,
                                  struct uart_config* cfg) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef const* usart = DEVICE_STM32_GET_USART(dev);
     struct uart_stm32_data const* data = dev->data;
     struct uart_config const* uart_cfg = data->uart_cfg;
@@ -893,10 +897,14 @@ static void poll_out_u8(USART_TypeDef* usart, uint16_t out) {
 }
 
 static int uart_stm32_poll_in(struct device const* dev, unsigned char* c) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     return uart_stm32_poll_in_visitor(dev, (void*)c, poll_in_u8);
 }
 
 static void uart_stm32_poll_out(struct device const* dev, unsigned char c) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     uart_stm32_poll_out_visitor(dev, c, poll_out_u8);
 }
 
@@ -911,16 +919,22 @@ static void poll_in_u9(USART_TypeDef const* usart, void* in) {
 }
 
 static int uart_stm32_poll_in_u16(struct device const* dev, uint16_t* in_u16) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     return uart_stm32_poll_in_visitor(dev, (void*)in_u16, poll_in_u9);
 }
 
 static void uart_stm32_poll_out_u16(struct device const* dev, uint16_t out_u16) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     uart_stm32_poll_out_visitor(dev, out_u16, poll_out_u9);
 }
 
 #endif
 
 static int uart_stm32_err_check(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
     uint32_t err = 0U;
 
@@ -1017,6 +1031,8 @@ static void fifo_fill_with_u8(USART_TypeDef* usart,
 }
 
 static int uart_stm32_fifo_fill(struct device const* dev, uint8_t const* tx_data, int size) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
     enum uart_config_data_bits data_bits;
 
@@ -1063,6 +1079,8 @@ static void fifo_read_with_u8(USART_TypeDef const* usart, void* rx_data,
 }
 
 static int uart_stm32_fifo_read(struct device const* dev, uint8_t* rx_data, int const size) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
     enum uart_config_data_bits data_bits;
 
@@ -1087,6 +1105,8 @@ static void fifo_fill_with_u16(USART_TypeDef* usart,
 }
 
 static int uart_stm32_fifo_fill_u16(struct device const* dev, uint16_t const* tx_data, int size) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
     enum uart_config_data_bits data_bits;
 
@@ -1108,6 +1128,8 @@ static void fifo_read_with_u16(USART_TypeDef const* usart, void* rx_data,
 }
 
 static int uart_stm32_fifo_read_u16(struct device const* dev, uint16_t* rx_data, int const size) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
     enum uart_config_data_bits data_bits;
 
@@ -1124,6 +1146,8 @@ static int uart_stm32_fifo_read_u16(struct device const* dev, uint16_t* rx_data,
 #endif
 
 static void uart_stm32_irq_tx_enable(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
     #ifdef CONFIG_PM
     struct uart_stm32_data* data = dev->data;
@@ -1144,6 +1168,8 @@ static void uart_stm32_irq_tx_enable(struct device const* dev) {
 }
 
 static void uart_stm32_irq_tx_disable(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
     #ifdef CONFIG_PM
     struct uart_stm32_data* data = dev->data;
@@ -1165,6 +1191,8 @@ static void uart_stm32_irq_tx_disable(struct device const* dev) {
 }
 
 static int uart_stm32_irq_tx_ready(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef const* usart = DEVICE_STM32_GET_USART(dev);
 
     return (ll_usart_is_active_txe(usart) &&
@@ -1172,12 +1200,16 @@ static int uart_stm32_irq_tx_ready(struct device const* dev) {
 }
 
 static int uart_stm32_irq_tx_complete(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef const* usart = DEVICE_STM32_GET_USART(dev);
 
     return LL_USART_IsActiveFlag_TC(usart);
 }
 
 static void uart_stm32_irq_rx_enable(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
 
     #if defined(CONFIG_UART_STM32_ABNORMAL_RTS_ERRATUM_WORKAROUND)
@@ -1192,6 +1224,8 @@ static void uart_stm32_irq_rx_enable(struct device const* dev) {
 }
 
 static void uart_stm32_irq_rx_disable(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
 
     #if defined(CONFIG_UART_STM32_ABNORMAL_RTS_ERRATUM_WORKAROUND)
@@ -1206,6 +1240,8 @@ static void uart_stm32_irq_rx_disable(struct device const* dev) {
 }
 
 static int uart_stm32_irq_rx_ready(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef const* usart = DEVICE_STM32_GET_USART(dev);
     /*
      * On stm32 F4X, F1X, and F2X, the RXNE flag is affected (cleared) by
@@ -1215,6 +1251,8 @@ static int uart_stm32_irq_rx_ready(struct device const* dev) {
 }
 
 static void uart_stm32_irq_err_enable(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
 
     /* Enable FE, ORE interruptions */
@@ -1232,6 +1270,8 @@ static void uart_stm32_irq_err_enable(struct device const* dev) {
 }
 
 static void uart_stm32_irq_err_disable(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
 
     /* Disable FE, ORE interruptions */
@@ -1249,6 +1289,8 @@ static void uart_stm32_irq_err_disable(struct device const* dev) {
 }
 
 static int uart_stm32_irq_is_pending(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef const* usart = DEVICE_STM32_GET_USART(dev);
 
     return ((ll_usart_is_active_rxne(usart) &&
@@ -1260,6 +1302,8 @@ static int uart_stm32_irq_is_pending(struct device const* dev) {
 static void uart_stm32_irq_callback_set(struct device const* dev,
                                         uart_irq_callback_user_data_t cb,
                                         void* cb_data) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct uart_stm32_data* data = dev->data;
     unsigned int key = irq_lock();
 
@@ -1447,6 +1491,8 @@ static void uart_stm32_dma_rx_flush(const struct device* dev) {
      defined(CONFIG_PM))
 
 static void uart_stm32_isr(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct uart_stm32_data* data = dev->data;
     #if defined(CONFIG_PM) || defined(CONFIG_UART_ASYNC_API)
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
@@ -1606,6 +1652,8 @@ static void uart_stm32_isr(struct device const* dev) {
 static int uart_stm32_async_callback_set(struct device const* dev,
                                          uart_callback_t callback,
                                          void* user_data) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct uart_stm32_data* data = dev->data;
     unsigned int key = irq_lock();
 
@@ -1679,6 +1727,8 @@ static inline void uart_stm32_dma_rx_disable(struct device const* dev) {
 }
 
 static int uart_stm32_async_rx_disable(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
     struct uart_stm32_data* data = dev->data;
     struct uart_dma_stream* dma_rx = &data->dma_rx;
@@ -1861,6 +1911,8 @@ void uart_stm32_dma_rx_cb(const struct device* dma_dev, void* user_data,
 
 static int uart_stm32_async_tx(struct device const* dev,
                                uint8_t const* tx_data, size_t buf_size, int32_t timeout) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
     struct uart_stm32_data* data = dev->data;
     struct uart_dma_stream* dma_tx = &data->dma_tx;
@@ -2045,6 +2097,8 @@ enable_idle_itr :
 
 static int uart_stm32_async_rx_enable(struct device const* dev,
                                       uint8_t* rx_buf, size_t buf_size, int32_t timeout) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     USART_TypeDef* usart = DEVICE_STM32_GET_USART(dev);
     struct uart_stm32_data* data = dev->data;
     struct uart_dma_stream* dma_rx = &data->dma_rx;
@@ -2132,6 +2186,8 @@ static int uart_stm32_async_rx_enable(struct device const* dev,
 }
 
 static int uart_stm32_async_tx_abort(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct uart_stm32_data* data = dev->data;
     struct uart_dma_stream* dma_tx = &data->dma_tx;
     size_t tx_buffer_length = dma_tx->buffer_length;
@@ -2211,6 +2267,8 @@ static void uart_stm32_async_tx_timeout(struct k_work* work) {
 
 static int uart_stm32_async_rx_buf_rsp(struct device const* dev, uint8_t* buf,
                                        size_t len) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     struct uart_stm32_data* data = dev->data;
     int ret;
 
@@ -2357,15 +2415,21 @@ static int uart_stm32_async_init(struct device const* dev) {
 
 static int uart_stm32_async_tx_u16(struct device const* dev, uint16_t const* tx_data,
                                    size_t buf_size, int32_t timeout) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     return uart_stm32_async_tx(dev, (uint8_t const*)tx_data, (buf_size * 2), timeout);
 }
 
 static int uart_stm32_async_rx_enable_u16(struct device const* dev, uint16_t* buf, size_t len,
                                           int32_t timeout) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     return uart_stm32_async_rx_enable(dev, (uint8_t*)buf, (len * 2), timeout);
 }
 
 static int uart_stm32_async_rx_buf_rsp_u16(struct device const* dev, uint16_t* buf, size_t len) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     return uart_stm32_async_rx_buf_rsp(dev, (uint8_t*)buf, len * 2);
 }
 
@@ -2579,6 +2643,8 @@ static int uart_stm32_registers_configure(struct device const* dev) {
  * @return 0
  */
 static int uart_stm32_init(struct device const* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     const struct uart_stm32_config* config = dev->config;
     int ret;
 
@@ -2666,6 +2732,8 @@ static int uart_stm32_suspend_setup(struct device const* dev) {
 
 static int uart_stm32_pm_action(struct device const* dev,
                                 enum pm_device_action action) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
     const struct uart_stm32_config* config = dev->config;
     int ret;
 

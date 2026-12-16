@@ -2124,9 +2124,7 @@ Documentation Infrastructure:
     - sample.drivers.fpga_controller
 
 "Drivers: Firmware":
-  status: maintained
-  maintainers:
-    - LaurentiuM1234
+  status: odd fixes
   collaborators:
     - yongxu-wang15
   files:
@@ -3161,6 +3159,7 @@ Documentation Infrastructure:
   collaborators:
     - loicpoulain
     - avolmat-st
+    - zacck
   files:
     - drivers/video/
     - include/zephyr/drivers/video.h
@@ -3620,6 +3619,7 @@ Hexagon arch:
     - cmake/compiler/clang/target_hexagon.cmake
     - cmake/toolchain/hexagon/
     - doc/develop/toolchains/hexagon_llvm.rst
+    - doc/hardware/arch/hexagon.rst
     - drivers/*/hexagon_*.c
     - drivers/*/hexagon_*.h
     - soc/qemu/hexagon/
@@ -5425,6 +5425,8 @@ Nuvoton NPCM Platforms:
   status: maintained
   maintainers:
     - maxdog988
+  collaborators:
+    - kevinwang821020
   files:
     - soc/nuvoton/npcm/
     - boards/nuvoton/npcm*/

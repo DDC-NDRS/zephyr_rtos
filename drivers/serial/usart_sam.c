@@ -96,6 +96,8 @@ struct usart_sam_dev_data {
 };
 
 static int usart_sam_poll_in(const struct device* dev, unsigned char* c) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 	Usart * const usart = config->regs;
 
@@ -118,6 +120,8 @@ static int usart_sam_poll_in(const struct device* dev, unsigned char* c) {
 }
 
 static void usart_sam_poll_out(const struct device* dev, unsigned char c) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 	Usart * const usart = config->regs;
 
@@ -131,6 +135,8 @@ static void usart_sam_poll_out(const struct device* dev, unsigned char c) {
 }
 
 static int usart_sam_err_check(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 	volatile Usart * const usart = config->regs;
 	int errors = 0;
@@ -325,6 +331,8 @@ static uint8_t usart_sam_get_flow_ctrl(const struct device* dev) {
 
 static int usart_sam_configure(const struct device *dev,
 			       const struct uart_config* cfg) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	int retval;
 	const struct usart_sam_dev_cfg *const config = dev->config;
 	volatile Usart * const usart = config->regs;
@@ -373,6 +381,8 @@ static int usart_sam_configure(const struct device *dev,
 
 static int usart_sam_config_get(const struct device *dev,
 				struct uart_config* cfg) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct usart_sam_dev_data *const dev_data = dev->data;
 
 	cfg->baudrate = dev_data->baud_rate;
@@ -389,6 +399,8 @@ static int usart_sam_config_get(const struct device *dev,
 static int usart_sam_fifo_fill(const struct device *dev,
 			       const uint8_t *tx_data,
 			       int size) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 	volatile Usart * const usart = config->regs;
 
@@ -405,6 +417,8 @@ static int usart_sam_fifo_fill(const struct device *dev,
 static int usart_sam_fifo_read(const struct device* dev,
 			       uint8_t* rx_data,
 			       const int size) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 	volatile Usart * const usart = config->regs;
 	int bytes_read;
@@ -424,6 +438,8 @@ static int usart_sam_fifo_read(const struct device* dev,
 }
 
 static void usart_sam_irq_tx_enable(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 	volatile Usart * const usart = config->regs;
 
@@ -431,6 +447,8 @@ static void usart_sam_irq_tx_enable(const struct device* dev) {
 }
 
 static void usart_sam_irq_tx_disable(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 	volatile Usart * const usart = config->regs;
 
@@ -438,6 +456,8 @@ static void usart_sam_irq_tx_disable(const struct device* dev) {
 }
 
 static int usart_sam_irq_tx_ready(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 
 	volatile Usart * const usart = config->regs;
@@ -450,6 +470,8 @@ static int usart_sam_irq_tx_ready(const struct device* dev) {
 }
 
 static void usart_sam_irq_rx_enable(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 	volatile Usart * const usart = config->regs;
 
@@ -457,6 +479,8 @@ static void usart_sam_irq_rx_enable(const struct device* dev) {
 }
 
 static void usart_sam_irq_rx_disable(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 	volatile Usart * const usart = config->regs;
 
@@ -464,6 +488,8 @@ static void usart_sam_irq_rx_disable(const struct device* dev) {
 }
 
 static int usart_sam_irq_tx_complete(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 
 	volatile Usart * const usart = config->regs;
@@ -473,6 +499,8 @@ static int usart_sam_irq_tx_complete(const struct device* dev) {
 }
 
 static int usart_sam_irq_rx_ready(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 	volatile Usart * const usart = config->regs;
 
@@ -480,6 +508,8 @@ static int usart_sam_irq_rx_ready(const struct device* dev) {
 }
 
 static void usart_sam_irq_err_enable(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 	volatile Usart * const usart = config->regs;
 
@@ -487,6 +517,8 @@ static void usart_sam_irq_err_enable(const struct device* dev) {
 }
 
 static void usart_sam_irq_err_disable(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 	volatile Usart * const usart = config->regs;
 
@@ -494,6 +526,8 @@ static void usart_sam_irq_err_disable(const struct device* dev) {
 }
 
 static int usart_sam_irq_is_pending(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *config = dev->config;
 	volatile Usart * const usart = config->regs;
 
@@ -504,6 +538,8 @@ static int usart_sam_irq_is_pending(const struct device* dev) {
 static void usart_sam_irq_callback_set(const struct device *dev,
 				       uart_irq_callback_user_data_t cb,
 				       void* cb_data) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct usart_sam_dev_data *const dev_data = dev->data;
 
 	dev_data->irq_cb = cb;
@@ -529,6 +565,8 @@ static void usart_sam_async_evt(const struct device* dev, struct uart_event* evt
 
 static int usart_sam_callback_set(const struct device* dev, uart_callback_t callback,
 				  void* user_data) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct usart_sam_dev_data *const dev_data = dev->data;
 
 	dev_data->async_cb = callback;
@@ -589,6 +627,8 @@ static void usart_sam_tx_chunk(const struct device* dev) {
 }
 
 static int usart_sam_tx(const struct device* dev, const uint8_t* buf, size_t len, int32_t timeout) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *const config = dev->config;
 	struct usart_sam_dev_data *const dev_data = dev->data;
 	unsigned int key;
@@ -633,6 +673,8 @@ static int usart_sam_tx(const struct device* dev, const uint8_t* buf, size_t len
 }
 
 static int usart_sam_tx_abort(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct usart_sam_dev_data *const dev_data = dev->data;
 	unsigned int key;
 
@@ -873,6 +915,8 @@ static void usart_sam_rx_error(const struct device* dev, uint32_t csr) {
 }
 
 static int usart_sam_rx_enable(const struct device* dev, uint8_t* buf, size_t len, int32_t timeout) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *const config = dev->config;
 	struct usart_sam_dev_data *const dev_data = dev->data;
 	uint32_t ier = USART_SAM_RX_ERRORS;
@@ -943,6 +987,8 @@ static int usart_sam_rx_enable(const struct device* dev, uint8_t* buf, size_t le
 }
 
 static int usart_sam_rx_buf_rsp(const struct device* dev, uint8_t* buf, size_t len) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	const struct usart_sam_dev_cfg *const config = dev->config;
 	struct usart_sam_dev_data *const dev_data = dev->data;
 	unsigned int key;
@@ -989,6 +1035,8 @@ static int usart_sam_rx_buf_rsp(const struct device* dev, uint8_t* buf, size_t l
 }
 
 static int usart_sam_rx_disable(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	struct usart_sam_dev_data *const dev_data = dev->data;
 	unsigned int key;
 
@@ -1064,6 +1112,8 @@ static void usart_sam_async_isr(const struct device* dev) {
 #ifdef USART_SAM_HAS_IRQ
 
 static void usart_sam_isr(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 #ifdef CONFIG_UART_INTERRUPT_DRIVEN
 	struct usart_sam_dev_data *const dev_data = dev->data;
 
@@ -1080,6 +1130,8 @@ static void usart_sam_isr(const struct device* dev) {
 #endif /* USART_SAM_HAS_IRQ */
 
 static int usart_sam_init(const struct device* dev) {
+    DEVICE_DT_INST_ASSUME_ANY(dev);
+
 	int retval;
 	const struct usart_sam_dev_cfg *const cfg = dev->config;
 	struct usart_sam_dev_data *const dev_data = dev->data;

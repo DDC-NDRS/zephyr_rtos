@@ -1570,6 +1570,14 @@ Task Watchdog
   returns the error without leaving a channel allocated. Applications must check
   the returned errors and avoid requesting pause options their backend does not support.
 
+ZVFS
+====
+
+* ``zvfs_open()`` takes the ``ZVFS_O_*`` flags and file mode of ``open()`` again, as it did
+  before Zephyr 4.4, instead of ``FS_O_*`` flags and a ``struct fd_op_vtable`` pointer. It binds
+  the opened file to the default file operations, which
+  :kconfig:option:`CONFIG_ZVFS_DEFAULT_FILE_VMETHODS` provides along with ``zvfs_open()``.
+
 Tools
 *****
 
@@ -1635,6 +1643,13 @@ HostAP
   :kconfig:option:`CONFIG_MBEDTLS_X509_CRT_PARSE_C`,
   :kconfig:option:`CONFIG_MBEDTLS_CIPHERSUITE_TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256` and
   :kconfig:option:`CONFIG_PSA_WANT_KEY_TYPE_RSA_PUBLIC_KEY`.
+
+Mbed TLS
+========
+
+* The decryption operation of the AES, ARIA and Camellia block ciphers is now removed by
+  :kconfig:option:`CONFIG_MBEDTLS_BLOCK_CIPHER_NO_DECRYPT`, which is enabled by default unless
+  ECB, CBC or NIST-KW is enabled.
 
 Nanopb
 ======

@@ -1,4 +1,4 @@
-# Files that differ from upstream 4de97358bcb46f2d7b6eba68aa8c3521b018ab60
+# Files that differ from upstream edc0fe45e251586fb28caba052f9cc74e1615115
 status	path	check	audited	follows
 M	VERSION	-	-	-
 M	arch/arm/core/cortex_a_r/thread.c	code	-	-
@@ -406,7 +406,9 @@ A	dts/bindings/sbc/nxp,mc33903.yaml	-	-	-
 M	dts/bindings/sdhc/infineon,sdhc-sdio.yaml	-	-	-
 A	dts/bindings/sensor/st,stpm3x-spi.yaml	-	-	-
 M	dts/bindings/serial/arm,pl011.yaml	-	-	-
+M	dts/bindings/serial/infineon,scb-uart.yaml	-	-	-
 M	dts/bindings/serial/infineon,uart.yaml	-	-	-
+M	dts/bindings/spi/infineon,scb-spi.yaml	-	-	-
 M	dts/bindings/spi/infineon,spi.yaml	-	-	-
 M	dts/bindings/spi/nxp,lpspi.yaml	-	-	-
 M	dts/bindings/spi/st,stm32h7-spi.yaml	-	-	-
