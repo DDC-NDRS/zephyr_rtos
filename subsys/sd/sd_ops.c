@@ -259,16 +259,12 @@ static int sdmmc_read_cxd(struct sd_card *card, uint32_t opcode, uint32_t rca, u
 		return ret;
 	}
 
-	/* CSD/CID is 16 bytes */ /* #CUSTOM@NDRS swap order of card status according to underlying MCU */
-#if defined(CONFIG_SDHC_EMUL)
-	/* #CUSTOM@NDRS the emulator answers in Zephyr's order: response[3] holds bits 127:96 */
+	/* CSD/CID is 16 bytes */
+	/* #CUSTOM@NDRS no swap: every host answers in Zephyr's order,
+         * response[3] holds bits 127:96, the STM32 host since
+         * "drivers: sdhc: stm32: Fix R2 response data order"
+	 */
 	memcpy(cxd, cmd.response, sizeof(cmd.response));
-#else
-	cxd[0] = cmd.response[3];
-	cxd[1] = cmd.response[2];
-	cxd[2] = cmd.response[1];
-	cxd[3] = cmd.response[0];
-#endif
 
 	return 0;
 }
