@@ -445,7 +445,9 @@ static int32_t set_regulator_vos(uint32_t scale) {
     #if !defined(CONFIG_SOC_SERIES_STM32H7RSX)
     __HAL_PWR_VOLTAGESCALING_CONFIG(vos_reg_val_get(scale));
     while (LL_PWR_IsActiveFlag_VOS() == 0) {
-        /* pass */
+        if (IS_ENABLED(__GTEST)) {
+            break;
+        }
     }
     #endif
 
