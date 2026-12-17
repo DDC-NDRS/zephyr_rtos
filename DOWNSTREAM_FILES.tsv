@@ -106,14 +106,14 @@ M	drivers/dma/dma_mcux_edma.c	code	-	-
 M	drivers/dma/dma_rpi_pico.c	code	-	-
 M	drivers/dma/dma_sam0.c	code	-	-
 M	drivers/dma/dma_sam_xdmac.c	format	-	-
-M	drivers/dma/dma_stm32.c	code	-	-
+M	drivers/dma/dma_stm32.c	code	db9dbc9c27b5	-
 M	drivers/dma/dma_stm32.h	code	-	-
 M	drivers/dma/dma_stm32_bdma.c	code	-	-
 A	drivers/dma/dma_stm32_mdma.c	-	-	-
 A	drivers/dma/dma_stm32_mdma.h	-	-	-
 M	drivers/dma/dma_stm32_v1.c	code	-	-
 M	drivers/dma/dma_stm32_v2.c	format	-	-
-M	drivers/dma/dma_stm32u5.c	code	-	-
+M	drivers/dma/dma_stm32u5.c	code	e00156008728	-
 M	drivers/dma/dmamux_stm32.c	code	-	-
 M	drivers/eeprom/eeprom_at2x.c	code	-	-
 M	drivers/eeprom/eeprom_shell.c	code	-	-
@@ -278,7 +278,7 @@ M	drivers/spi/spi_bitbang.c	code	-	-
 M	drivers/spi/spi_context.h	code	-	-
 M	drivers/spi/spi_dw.c	code	-	-
 M	drivers/spi/spi_egis_et171.c	code	-	-
-M	drivers/spi/spi_esp32_spim.c	code	-	-
+M	drivers/spi/spi_esp32_spim.c	code	e8fe64a47461	-
 M	drivers/spi/spi_esp32_spim.h	format	-	-
 M	drivers/spi/spi_infineon_pdl.c	code	-	-
 M	drivers/spi/spi_it51xxx.c	code	-	-
@@ -442,7 +442,7 @@ M	include/zephyr/bluetooth/l2cap.h	code	-	-
 M	include/zephyr/bluetooth/uuid.h	code	-	-
 M	include/zephyr/data/json.h	code	-	-
 M	include/zephyr/debug/stack.h	code	-	-
-M	include/zephyr/device.h	code	-	-
+M	include/zephyr/device.h	code	4dddf1f74e33	-
 M	include/zephyr/drivers/adc.h	code	-	-
 M	include/zephyr/drivers/can.h	format	-	-
 M	include/zephyr/drivers/cellular.h	format	-	-
