@@ -194,6 +194,11 @@ Libraries / Subsystems
     to a given alignment. The data of heap pool buffers is now aligned for any type
     (``max_align_t``), which costs a few bytes of heap per buffer.
 
+* Memory Management
+
+  * The memref API provides reference counted memory allocations that can have several
+    simultaneous owners (see :ref:`memref`).
+
 * Networking
 
   * ARP: the number of packets queued for an unresolved neighbour is now bounded by
@@ -413,7 +418,9 @@ Libraries / Subsystems
   * SNMP
 
     * New :ref:`SNMPv1 and SNMPv2c agent <snmp_interface>` (:kconfig:option:`CONFIG_SNMP`)
-      with build-time registration of managed objects.
+      with build-time registration of managed objects. It implements the MIB-2 system and snmp
+      groups of :rfc:`3418`, the SNMP-MPD-MIB of :rfc:`3412` and, with
+      :kconfig:option:`CONFIG_SNMP_FRAMEWORK_MIB`, the SNMP-FRAMEWORK-MIB of :rfc:`3411`.
 
 * PTP Clock
 
@@ -545,6 +552,9 @@ Other notable changes
     :kconfig:option:`CONFIG_SCHED_CPU_MASK_DEFAULT_SINGLE_CPU`. A thread's mask can be widened with
     :c:func:`k_thread_cpu_mask_enable` while it is not runnable (before it is started, or while
     it is blocked or suspended).
+  * Added :kconfig:option:`CONFIG_TIMER_SINGLE_OWNER` (supported by
+    :kconfig:option:`CONFIG_RISCV_MACHINE_TIMER`) to pin system timer interrupt handling to the boot
+    CPU in SMP mode and avoid timeout blackouts when secondary CPUs mask local interrupts.
 
 * NXP
 

@@ -498,6 +498,17 @@ Display
   dithering helper must add ``COLOR_DITHER_SUPPORTED_FORMATS`` to their supported pixel format
   table, before the terminating ``0``.
 
+DMA
+===
+
+* The STM32 DMA drivers (:dtcompatible:`st,stm32-dma-v1`, :dtcompatible:`st,stm32-dma-v2`,
+  :dtcompatible:`st,stm32-dma-v2bis`, :dtcompatible:`st,stm32u5-dma` and
+  :dtcompatible:`st,stm32-bdma`) no longer start the transfer in :c:func:`dma_reload`, which now
+  only reprograms the source and destination addresses and the size. Call :c:func:`dma_start`
+  after :c:func:`dma_reload` to run the reloaded transfer, as with most other DMA drivers. Code
+  that relied on :c:func:`dma_reload` starting the transfer no longer transfers anything and
+  waits for a completion callback that never comes.
+
 Entropy
 =======
 
@@ -651,6 +662,32 @@ I2S
   ``i2s_tx0: i2s@e000b000``, replacing the ``i2s_rx`` and ``i2s_tx`` node labels and node
   names. Use the new labels with :c:macro:`DEVICE_DT_GET` instead of the old device names.
 
+Input
+=====
+
+* The ``timeout`` parameter has been removed from :c:func:`input_report_key`,
+  :c:func:`input_report_rel`, :c:func:`input_report_abs`, and
+  :c:func:`input_touchscreen_report_pos`. These helpers now default to :c:macro:`K_FOREVER`.
+  Callers that require an explicit timeout must use :c:func:`input_report`.
+
+* Synchronization is now reported as a separate event (:c:macro:`INPUT_EV_SYN` with code
+  :c:macro:`INPUT_SYN_REPORT`) instead of a ``sync`` field on :c:struct:`input_event`:
+
+  * The ``sync`` field has been removed from :c:struct:`input_event`. Callbacks that wait for
+    synchronization must check ``evt->type == INPUT_EV_SYN && evt->code == INPUT_SYN_REPORT``,
+    and callbacks that switch on ``evt->code`` must check ``evt->type`` first because
+    :c:macro:`INPUT_SYN_REPORT` shares numeric value ``0`` with codes such as
+    :c:macro:`INPUT_ABS_X` and :c:macro:`INPUT_REL_X`.
+  * The ``sync`` parameter has been removed from :c:func:`input_report`,
+    :c:func:`input_report_key`, :c:func:`input_report_rel`, and :c:func:`input_report_abs`.
+    Drivers must call :c:func:`input_sync` after reporting a batch of events, and input drivers
+    with a device data structure must place :c:struct:`input_common_data` as its first member so
+    that :c:func:`input_sync` can automatically skip emitting a sync event when no event has been
+    reported since the last sync. Applications that only use single-event inputs such as buttons
+    can disable :kconfig:option:`CONFIG_INPUT_SYNC` to make :c:func:`input_sync` a no-op.
+  * In the input shell, ``input report`` no longer accepts the optional ``[sync]`` argument; use
+    the new ``input sync`` command instead. The event dump log no longer prints a ``SYN`` column.
+
 Interrupt Controllers
 =====================
 
@@ -715,6 +752,22 @@ Interrupt Controllers
   be confirmed, potentially mapped INTIDs and EventIDs remain reserved. These INTIDs reduce
   the capacity available to later requests, and retrying the same EventIDs returns ``-EBUSY``.
   Published indirect Device table pages also remain reserved after failed device setup.
+
+LoRa
+====
+
+* The native SX126x driver no longer puts the radio to sleep on its own, and
+  ``CONFIG_LORA_SX126X_NATIVE_SLEEP`` has been removed. The radio now sleeps between operations
+  through :ref:`device runtime power management <pm-device-runtime>`, which the driver enables
+  on the radio. Applications that relied on the radio sleeping must set
+  :kconfig:option:`CONFIG_PM_DEVICE` and :kconfig:option:`CONFIG_PM_DEVICE_RUNTIME`, otherwise
+  the radio stays in standby. System-managed device power management alone is not enough: it
+  no longer acts on the radio, RF switch GPIOs included. Setting
+  :kconfig:option:`CONFIG_PM_DEVICE_RUNTIME` also changes the default of
+  :kconfig:option:`CONFIG_PM_DEVICE_SYSTEM_MANAGED` to ``n``.
+  Applications that disabled the removed option to keep the radio in standby need no change
+  unless they use device runtime power management, in which case they can hold a reference on
+  the radio with :c:func:`pm_device_runtime_get`.
 
 MFD
 ===
@@ -1125,6 +1178,11 @@ USB
 Video
 =====
 
+* The Arducam Mega driver (``arducam,mega``) now takes :c:macro:`VIDEO_CID_AUTO_EXPOSURE_BIAS` in
+  0.001 EV units, as the control documents, from -3000 (-3 EV) to 3000 (+3 EV) in steps of 1000.
+  Values written for its former 0 to 6 range now round to 0 EV: use multiples of 1000 instead.
+  (:github:`122622`)
+
 * The driver-side control helpers ``video_init_ctrl()``, ``video_init_menu_ctrl()`` and
   ``video_init_int_menu_ctrl()`` are replaced by ``video_register_ctrl()`` and
   ``video_register_ctrls()``. The control fields (``id``, ``type``, ``flags``, ``range``,
@@ -1138,6 +1196,12 @@ Video
   and :c:func:`video_bits_per_pixel` in :zephyr_file:`include/zephyr/video/formats.h` are
   deprecated and map to their ``PIX_FMT_*``, ``PIX_FMT_FOURCC*()``, ``PIX_FMT_FOREACH_*()``,
   ``PIX_FMT_IS_*()`` and ``pix_fmt_bits_per_pixel()`` replacements.
+
+* The Arducam Mega driver (``arducam,mega``) now turns the camera's automatic exposure on when
+  :c:macro:`VIDEO_CID_EXPOSURE_AUTO` is ``VIDEO_EXPOSURE_AUTO`` and off when it is
+  ``VIDEO_EXPOSURE_MANUAL``, the reverse of what it did. Applications that set
+  ``VIDEO_EXPOSURE_AUTO`` to apply a manual :c:macro:`VIDEO_CID_EXPOSURE` must set
+  ``VIDEO_EXPOSURE_MANUAL`` instead. (:github:`122623`)
 
 W1
 ==
@@ -1497,6 +1561,28 @@ Networking
   HTTP server and the multiprotocol HTTP client. A non-zero value of the old
   option is still used as the default of the new one.
 
+* The DNS resolver sends the first query of a lookup from the networking work queue, or from the
+  system work queue if :kconfig:option:`CONFIG_NET_DEDICATED_WORKQUEUE` is disabled, after
+  :c:func:`dns_resolve_name` and :c:func:`dns_get_addr_info` have returned. A query that cannot
+  be sent is no longer reported by their return value, which was ``-ENOENT``; the callback is
+  called with ``DNS_EAI_SYSTEM`` instead, from that work queue. Callers that only check the
+  return value and wait for the callback with a timeout of their own now wait for it on a failed
+  send. A name that no configured server takes is still refused synchronously with ``-ENOENT``.
+* :c:func:`zsock_getaddrinfo` allocates the list it returns from the C library heap with
+  ``calloc()``, and :c:func:`zsock_freeaddrinfo` frees it with ``free()``, instead of the kernel
+  heap. An image that resolves names needs a C library heap: with
+  :kconfig:option:`CONFIG_MINIMAL_LIBC` its size, :kconfig:option:`CONFIG_COMMON_LIBC_MALLOC_ARENA_SIZE`,
+  defaults to ``0``, and every :c:func:`zsock_getaddrinfo` call then fails with ``DNS_EAI_MEMORY``,
+  numeric hosts included. The kernel heap no longer grows by
+  ``HEAP_MEM_POOL_ADD_SIZE_GETADDRINFO`` for the list; it does so only with
+  :kconfig:option:`CONFIG_USERSPACE`, for the copy of the results the system call collects for a
+  user thread. An image with IP networking used to get a kernel heap of at least 280 bytes from
+  that option alone. One that sets no :kconfig:option:`CONFIG_HEAP_MEM_POOL_SIZE` and enables
+  nothing else that adds to the kernel heap now has none, and code that calls ``k_malloc()``
+  regardless, such as the websocket client without
+  :kconfig:option:`CONFIG_WEBSOCKET_DEDICATED_HEAP`, fails to link. Such applications need to set
+  :kconfig:option:`CONFIG_HEAP_MEM_POOL_SIZE`.
+
 Ethernet
 ========
 
@@ -1547,6 +1633,14 @@ WiFi
 
 Other subsystems
 ****************
+
+C++
+===
+
+* On targets using :kconfig:option:`CONFIG_ATOMIC_OPERATIONS_C`, Zephyr now provides
+  ``__atomic_exchange_N`` and ``__atomic_fetch_<op>_N`` for 1, 2 and 4 byte types.
+  Applications that define these functions themselves must remove their definitions
+  to avoid multiple definition link errors.
 
 Modbus
 ======

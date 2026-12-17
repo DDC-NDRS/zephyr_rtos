@@ -146,6 +146,13 @@ static const uint8_t as923_dl_dwell_rx1_dr[AS923_DR_COUNT][AS923_MAX_RX1_DR_OFFS
 
 static int64_t as923_available_at;
 
+#if defined(CONFIG_ZTEST)
+static void as923_reset(void)
+{
+	as923_available_at = 0;
+}
+#endif /* CONFIG_ZTEST */
+
 static bool as923_band_available(void)
 {
 	return as923_available_at <= k_uptime_get();
@@ -564,13 +571,14 @@ static int as923_select_join_channel(const struct lwan_channel *ch, size_t count
 	 */
 	ret = as923_select_channel(ch, count, AS923_DEFAULT_CH_COUNT, AS923_JOIN_DR, freq,
 				   delay_ms);
-	if (ret != 0) {
+	if (ret != 0 && ret != -ENOBUFS) {
 		return ret;
 	}
 
+	/* The datarate is reported while the band is in its off-time too */
 	*dr = AS923_JOIN_DR;
 
-	return 0;
+	return ret;
 }
 
 static void as923_record_tx(uint32_t freq, uint32_t airtime_ms)
@@ -602,4 +610,7 @@ const struct lwan_region_ops as923_ops = {
 	.select_join_channel = as923_select_join_channel,
 	.select_data_channel = as923_select_data_channel,
 	.record_tx = as923_record_tx,
+#if defined(CONFIG_ZTEST)
+	.reset = as923_reset,
+#endif /* CONFIG_ZTEST */
 };

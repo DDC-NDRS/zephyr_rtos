@@ -994,8 +994,6 @@ static int dma_stm32_configure(struct device const* dev,
     return (ret);
 }
 
-static int dma_stm32_start(struct device const* dev, uint32_t id);
-
 static int dma_stm32_reload(struct device const* dev, uint32_t id,
                             uint32_t src, uint32_t dst,
                             size_t size) {
@@ -1040,9 +1038,6 @@ static int dma_stm32_reload(struct device const* dev, uint32_t id,
         LL_DMA_SetDataLength(dma, dma_stm32_id_to_stream(id),
                              size / stream->dst_size);
     }
-
-    /* STM32-specific historical quirk: reload() implies start() */
-    dma_stm32_start(dev, id + STM32_DMA_STREAM_OFFSET);
 
     return (0);
 }

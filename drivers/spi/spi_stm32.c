@@ -324,7 +324,13 @@ static void spi_stm32_pm_policy_state_lock_put(struct device const* dev) {
 
         if (data->pm_policy_state_on) {
             data->pm_policy_state_on = false;
-            pm_device_runtime_put(dev);
+            if (k_is_in_isr()) {
+                /* Not ISR safe: let the PM work queue suspend the device */
+                (void)pm_device_runtime_put_async(dev, K_NO_WAIT);
+            }
+            else {
+                pm_device_runtime_put(dev);
+            }
             pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_IDLE, PM_ALL_SUBSTATES);
             if (IS_ENABLED(CONFIG_PM_S2RAM)) {
                 pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_RAM, PM_ALL_SUBSTATES);
@@ -1578,6 +1584,12 @@ static void spi_stm32_complete(struct device const* dev, int status) {
         spi_stm32_half_duplex_switch_direction(dev);
     }
     else {
+        #if defined(CONFIG_SPI_ASYNC) && !defined(CONFIG_SPI_RTIO)
+        /* transceive() leaves the lock of a successful async transfer to this path */
+        if (data->ctx.asynchronous) {
+            spi_stm32_pm_policy_state_lock_put(dev);
+        }
+        #endif /* CONFIG_SPI_ASYNC && !CONFIG_SPI_RTIO */
         spi_context_complete(&data->ctx, dev, status);
     }
 }
