@@ -1792,7 +1792,9 @@ static int spi_nor_configure(const struct device* dev) {
     #endif /* ANY_INST_HAS_MXICY_MX25R_POWER_MODE */
 
     if (cfg->infineon_s25hl512_exist) {
+        acquire_device(dev);
         rc = spi_nor_configure_semper_flash(dev);
+        release_device(dev);
     }
 
     return ((rc < 0) ? rc : 0);
