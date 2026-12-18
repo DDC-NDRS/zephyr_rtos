@@ -6792,7 +6792,7 @@ void net_if_call_link_cb(struct net_if* iface, struct net_linkaddr* lladdr,
     k_mutex_unlock(&global_lock);
 }
 
-#if defined(CONFIG_NET_CHECKSUM_OFFLOAD)
+#if defined(CONFIG_NET_RX_CHECKSUM_OFFLOAD) || defined(CONFIG_NET_TX_CHECKSUM_OFFLOAD)
 static bool need_calc_checksum(struct net_if* iface, enum ethernet_hw_caps caps,
                                enum net_if_checksum_type chksum_type) {
     struct ethernet_config config;
@@ -6834,14 +6834,19 @@ static bool need_calc_checksum(struct net_if* iface, enum ethernet_hw_caps caps,
     return !(((uint32_t)config.chksum_support & (uint32_t)chksum_type) == (uint32_t)chksum_type);
 }
 
+#endif /* CONFIG_NET_RX_CHECKSUM_OFFLOAD || CONFIG_NET_TX_CHECKSUM_OFFLOAD */
+
+#if defined(CONFIG_NET_TX_CHECKSUM_OFFLOAD)
 bool net_if_need_calc_tx_checksum(struct net_if* iface, enum net_if_checksum_type chksum_type) {
     return need_calc_checksum(iface, ETHERNET_HW_TX_CHKSUM_OFFLOAD, chksum_type);
 }
+#endif /* CONFIG_NET_TX_CHECKSUM_OFFLOAD */
 
+#if defined(CONFIG_NET_RX_CHECKSUM_OFFLOAD)
 bool net_if_need_calc_rx_checksum(struct net_if* iface, enum net_if_checksum_type chksum_type) {
     return need_calc_checksum(iface, ETHERNET_HW_RX_CHKSUM_OFFLOAD, chksum_type);
 }
-#endif /* CONFIG_NET_CHECKSUM_OFFLOAD */
+#endif /* CONFIG_NET_RX_CHECKSUM_OFFLOAD */
 
 int net_if_get_by_iface(struct net_if* iface) {
     if (!((iface >= _net_if_list_start) &&

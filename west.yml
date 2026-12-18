@@ -365,7 +365,7 @@ manifest:
       revision: 2de40e37c89e5bef88f92639e309860f0239ac26
       path: modules/lib/nanopb
     - name: net-tools
-      revision: b3eae79a7546b369b3b8475323b6653c14c89ba8
+      revision: 3ba567b0519bbb3e395d65349d2f1f9f6b6854d4
       path: tools/net-tools
       groups:
         - tools
@@ -440,7 +440,7 @@ manifest:
       revision: 8f04c66d92dc662a843b43ee162ffa2d43208d46
       path: modules/lib/zcbor
     - name: zephyr-xenlib
-      revision: 41960c80282d4cf86600bdd43f20cf1b13ed5001
+      revision: da54b29abe8997ca6d89c5795f562e805e21e98c
       path: modules/lib/zephyr-xenlib
   # zephyr-keep-sorted-stop
     - name: thingset

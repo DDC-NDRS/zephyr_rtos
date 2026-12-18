@@ -430,6 +430,8 @@ Allwinner Platforms:
   status: maintained
   maintainers:
     - khaidox
+  collaborators:
+    - zhenbaii
   files:
     - boards/luckfox/luckfox_lume/
     - boards/xunlong/opi_zero2w/
@@ -556,7 +558,7 @@ Base OS:
     - include/zephyr/sys/
     - include/zephyr/zvfs/eventfd.h
     - lib/os/
-    - tests/misc/print_format/
+    - tests/lib/printk/
     - tests/lib/p4workq/
     - tests/lib/fdtable/
   files-exclude:
@@ -572,7 +574,7 @@ Base OS:
   labels:
     - "area: Base OS"
   tests:
-    - printk
+    - libraries.printk
     - libraries.fdtable.fdtable
     - libraries.p4wq
     - utilities
@@ -757,6 +759,7 @@ Bluetooth HCI:
     - HoZHel
     - cvinayak
     - MerinMGeorge
+    - sreeramIfx
   files:
     - include/zephyr/drivers/bluetooth/
     - include/zephyr/drivers/bluetooth.h
@@ -783,6 +786,7 @@ Bluetooth Host:
     - KyraLengfeld
     - alxelax
     - lylezhu2012
+    - sreeramIfx
   files:
     - doc/services/connectivity/bluetooth/
     - include/zephyr/bluetooth/
@@ -3404,6 +3408,8 @@ Espressif Platforms:
     - dts/bindings/*/*esp32*
     - samples/boards/espressif/
     - tests/boards/espressif/
+    - arch/riscv/custom/espressif/
+    - tests/arch/riscv/espressif/
     - drivers/*/*esp32*/
     - drivers/wifi/esp_hosted/
     - drivers/wifi/esp_hosted_mcu/
@@ -5755,6 +5761,7 @@ RAKwireless Platforms:
   status: maintained
   maintainers:
     - juanjin-dev
+    - flwb-li
   files:
     - boards/rakwireless/
     - boards/shields/rakwireless_*/
@@ -6805,11 +6812,12 @@ TI Sensors:
 TI SimpleLink Platforms:
   status: maintained
   maintainers:
-    - vaishnavachath
+    - glneo
+    - soumya-TI
   collaborators:
     - bogdanovs
     - jpanisbl
-    - glneo
+    - vaishnavachath
   files:
     - boards/ti/cc*/
     - boards/ti/msp*/

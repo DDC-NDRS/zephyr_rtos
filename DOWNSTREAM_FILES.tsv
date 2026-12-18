@@ -1,4 +1,4 @@
-# Files that differ from upstream d136fb1bb1c5f45e6706904bc9ded9aa8d9f03cb
+# Files that differ from upstream 6543a95724734992ab2337b0827d181f6b800035
 status	path	check	audited	follows
 M	VERSION	-	-	-
 M	arch/arm/core/cortex_a_r/thread.c	code	-	-
@@ -260,6 +260,7 @@ M	drivers/serial/Kconfig.pl011	-	-	-
 M	drivers/serial/uart_esp32.c	code	-	-
 M	drivers/serial/uart_infineon_pdl.c	code	-	-
 M	drivers/serial/uart_mcux_lpuart.c	code	-	-
+M	drivers/serial/uart_npcm.c	code	-	-
 M	drivers/serial/uart_ns16550.c	code	-	-
 M	drivers/serial/uart_pl011.c	code	-	-
 M	drivers/serial/uart_pl011_registers.h	code	-	-

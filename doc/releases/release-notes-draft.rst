@@ -57,6 +57,11 @@ Libraries / Subsystems
     its version and supported extensions, including when using Zephyr's
     built-in machine-mode runtime.
 
+  * riscv: On ESP32-P4 v3.x, several threads can use the PIE vector registers and the
+    hardware loop registers when
+    :kconfig:option:`CONFIG_RISCV_CUSTOM_ESPRESSIF_PIE_SHARING` is enabled. Both are enabled
+    for a thread on its first use, and PIE registers are switched lazily between threads.
+
   * xtensa: Thread-local storage can now be used on cores without a THREADPTR
     register, such as sample_controller32, by enabling
     :kconfig:option:`CONFIG_XTENSA_EMULATED_TLS`. Userspace is not supported in
@@ -118,6 +123,15 @@ Libraries / Subsystems
 
   * Display timings can be read and set at runtime with
     :c:func:`display_get_timing` and :c:func:`display_set_timing`.
+
+* DFU
+
+  * Added :kconfig:option:`CONFIG_MCUBOOT_ACTIVE_SLOT_FROM_BLINFO` to determine the active image
+    slot at runtime via MCUboot blinfo retention data. This option is required (and enabled by
+    default) for RAM_LOAD bootloader modes. (:github:`120323`)
+
+  * Deprecated :c:func:`boot_fetch_active_slot` in favor of :c:func:`boot_fetch_active_slot_area_id`
+    (:github:`120323`).
 
 * FIDO2
 
@@ -356,6 +370,15 @@ Libraries / Subsystems
       :c:macro:`NPF_ICMPV4_TYPE_MATCH`, :c:macro:`NPF_ICMPV6_TYPE_MATCH` and
       :c:macro:`NPF_IGMP_MATCH`, for example to drop echo requests or router advertisements on
       an interface.
+    * The rules can tell the packets that the IP stack has reassembled from fragments from the
+      other ones with the new conditions :c:macro:`NPF_IP_REASSEMBLED_MATCH` and
+      :c:macro:`NPF_IP_REASSEMBLED_UNMATCH`.
+    * The rules can tell the fragments of an IP packet from the other packets with the new
+      conditions :c:macro:`NPF_IP_FRAGMENT_MATCH` and :c:macro:`NPF_IP_FRAGMENT_UNMATCH`, for
+      example to drop them or to get each packet once, whether it was fragmented or not.
+    * The rules of all rule lists can limit the rate of the packets they match with the new
+      conditions :c:macro:`NPF_RATE_LIMIT` and :c:macro:`NPF_RATE_LIMIT_OVER`, for example to
+      answer a limited number of ping requests per second only.
 
     See :ref:`net_pkt_filter_interface`.
 

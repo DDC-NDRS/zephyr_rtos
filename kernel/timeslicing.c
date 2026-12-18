@@ -69,7 +69,7 @@ static void slice_timeout(struct _timeout const *timeout)
 	intptr_t cpu;
 
 	cpu = (intptr_t)ARRAY_INDEX_WITH_TYPE(slice_timeouts, struct _timeout, timeout);
-	atomic_set(&slice_expired[cpu], 1);
+	(void) atomic_set(&slice_expired[cpu], 1);
 
 	/* We need an IPI if we just handled a timeslice expiration
 	 * for a different CPU.
@@ -96,10 +96,11 @@ static void slice_reset(int slice_size)
 		 */
 		int delay = atomic_get(&slice_expired[cpu]) ? slice_size - 1 : slice_size;
 
-		z_add_timeout(&slice_timeouts[cpu], slice_timeout,
-			      K_TICKS(delay));
+		(void) z_add_timeout(&slice_timeouts[cpu], slice_timeout,
+				     K_TICKS(delay));
 	}
-	atomic_clear(&slice_expired[cpu]);
+
+	(void) atomic_clear(&slice_expired[cpu]);
 }
 
 void z_time_slice_reset(struct k_thread *thread)

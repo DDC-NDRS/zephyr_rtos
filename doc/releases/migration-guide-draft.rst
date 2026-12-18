@@ -486,6 +486,16 @@ Display
 * The ``enum display_pixel_format`` type has been removed and display pixel formats are now typed
   as ``pixel_format_t``.
 
+* Display pixel formats are now the FourCC pixel format identifiers shared with the video
+  subsystem, defined in :zephyr_file:`include/zephyr/pixel/format_defs.h`. The
+  ``PIXEL_FORMAT_*`` names and ``DISPLAY_BITS_PER_PIXEL()`` are kept for compatibility and
+  now expand to ``PIX_FMT_*`` values and to ``PIX_FMT_BITS_PER_PIXEL()``; new code should use the
+  ``PIX_FMT_*`` names directly. The values are no longer single bits, so code combining or
+  testing formats with bitwise operators, or iterating over bit positions, must be rewritten.
+  Note that the display names describe the components from the most significant bit while the
+  ``PIX_FMT_*`` names describe them in memory order, so for instance ``PIXEL_FORMAT_RGB_888`` is
+  ``PIX_FMT_BGR24`` and ``PIXEL_FORMAT_ARGB_8888`` is ``PIX_FMT_BGRA32``.
+
 * :c:member:`display_capabilities.supported_pixel_formats` is no longer a bitmask but a pointer
   to a zero-terminated, constant table of ``pixel_format_t`` with static storage duration.
   Applications can use :c:func:`display_is_pixel_format_supported` to test for a format
@@ -497,6 +507,58 @@ Display
   only updates the current pixel format while the helper is converting. Drivers using the color
   dithering helper must add ``COLOR_DITHER_SUPPORTED_FORMATS`` to their supported pixel format
   table, before the terminating ``0``.
+
+* The ``PANEL_PIXEL_FORMAT_*`` macros have been removed from
+  :zephyr_file:`include/zephyr/dt-bindings/display/panel.h`, and the ``pixel-format``,
+  ``input-pixel-format`` and ``output-pixel-format`` devicetree properties of display bindings
+  changed from ``int`` to ``string`` except for MIPI-DSI panels whose bindings remain ``int``.
+  The value is the lowercase suffix of the matching ``PIX_FMT_*`` definition.
+
+  Drivers read ``pixel-format`` with ``PIX_FMT_DT()`` or ``PIX_FMT_DT_INST()``, and other pixel
+  format properties with ``PIX_FMT_DT_PROP()`` or ``PIX_FMT_DT_INST_PROP()``, instead of
+  ``DT_PROP()`` or ``DT_INST_PROP()``.
+
+  The table below maps each removed ``PANEL_PIXEL_FORMAT_*`` macro to its string value:
+
+  .. list-table::
+     :header-rows: 1
+
+     * - Removed macro
+       - Devicetree string
+     * - ``PANEL_PIXEL_FORMAT_RGB_888``
+       - ``"bgr24"``
+     * - ``PANEL_PIXEL_FORMAT_MONO01``
+       - ``"mono01"``
+     * - ``PANEL_PIXEL_FORMAT_MONO10``
+       - ``"mono10"``
+     * - ``PANEL_PIXEL_FORMAT_ARGB_8888``
+       - ``"bgra32"``
+     * - ``PANEL_PIXEL_FORMAT_RGB_565``
+       - ``"rgb565"``
+     * - ``PANEL_PIXEL_FORMAT_RGB_565X``
+       - ``"rgb565x"``
+     * - ``PANEL_PIXEL_FORMAT_L_8``
+       - ``"grey"``
+     * - ``PANEL_PIXEL_FORMAT_AL_88``
+       - ``"al88"``
+     * - ``PANEL_PIXEL_FORMAT_XRGB_8888``
+       - ``"bgrx32"``
+     * - ``PANEL_PIXEL_FORMAT_BGR_888``
+       - ``"rgb24"``
+     * - ``PANEL_PIXEL_FORMAT_ABGR_8888``
+       - ``"rgba32"``
+     * - ``PANEL_PIXEL_FORMAT_RGBA_8888``
+       - ``"abgr32"``
+     * - ``PANEL_PIXEL_FORMAT_BGRA_8888``
+       - ``"argb32"``
+     * - ``PANEL_PIXEL_FORMAT_I_4``
+       - ``"i4"``
+     * - ``PANEL_PIXEL_FORMAT_L_4``
+       - ``"l4"``
+     * - ``PANEL_PIXEL_FORMAT_YUYV``
+       - ``"yuyv"``
+     * - ``PANEL_PIXEL_FORMAT_NV12``
+       - ``"nv12"``
 
 DMA
 ===
@@ -556,6 +618,13 @@ Ethernet
 * gPTP now drops received event messages (Sync, Pdelay_Req, Pdelay_Resp) for which the driver
   has not called :c:func:`net_pkt_set_rx_timestamping`. Out-of-tree Ethernet drivers that
   only populate ``pkt->timestamp`` must set the flag, or gPTP will not synchronize.
+
+* :c:macro:`NET_REQUEST_ETHERNET_SET_MAC_ADDRESS` is no longer rejected while the interface is
+  administratively up, only while it is running. The ``set_config()`` callback with
+  ``ETHERNET_CONFIG_TYPE_MAC_ADDRESS`` can therefore now be called while the driver is started.
+  Out-of-tree Ethernet drivers that only apply the MAC address when they are started must reject
+  the request themselves, for example with ``-EACCES`` if the interface is administratively up.
+  (:github:`128754`)
 
 Flash
 =====
@@ -1604,6 +1673,21 @@ Ethernet
   * ``ETHERNET_CHECKSUM_SUPPORT_IPV6_HEADER`` together with ``ETHERNET_CHECKSUM_SUPPORT_TCP`` or
     ``ETHERNET_CHECKSUM_SUPPORT_UDP`` becomes :c:enumerator:`ETHERNET_CHECKSUM_SUPPORT_IPV6_TCP`
     or :c:enumerator:`ETHERNET_CHECKSUM_SUPPORT_IPV6_UDP`.
+
+* ``CONFIG_NET_CHECKSUM_OFFLOAD`` has been split into
+  :kconfig:option:`CONFIG_NET_RX_CHECKSUM_OFFLOAD` and
+  :kconfig:option:`CONFIG_NET_TX_CHECKSUM_OFFLOAD`, and ``CONFIG_NET_CHECKSUM_OFFLOAD_SUPPORTED``
+  into :kconfig:option:`CONFIG_NET_RX_CHECKSUM_OFFLOAD_SUPPORTED` and
+  :kconfig:option:`CONFIG_NET_TX_CHECKSUM_OFFLOAD_SUPPORTED`. (:github:`129013`)
+
+  * An application that set ``CONFIG_NET_CHECKSUM_OFFLOAD=n`` now sets
+    ``CONFIG_NET_RX_CHECKSUM_OFFLOAD=n`` and ``CONFIG_NET_TX_CHECKSUM_OFFLOAD=n``, or only one of
+    them to keep offloading the other direction.
+  * A driver that selected ``CONFIG_NET_CHECKSUM_OFFLOAD_SUPPORTED`` now selects the supported
+    symbol of each direction its controller offloads, and a driver option that enables the
+    hardware checksum engine depends on :kconfig:option:`CONFIG_NET_RX_CHECKSUM_OFFLOAD` or
+    :kconfig:option:`CONFIG_NET_TX_CHECKSUM_OFFLOAD` instead of ``CONFIG_NET_CHECKSUM_OFFLOAD``,
+    according to the direction it covers.
 
 * The HTTP server no longer writes into the application's resource details, so static, static fs
   and websocket resource details can be declared ``const`` and placed in flash. Dynamic resource

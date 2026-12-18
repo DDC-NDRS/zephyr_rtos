@@ -1025,8 +1025,8 @@ k_tid_t z_impl_k_thread_create(struct k_thread* new_thread,
                                int prio, uint32_t options, k_timeout_t delay) {
     __ASSERT(!arch_is_in_isr(), "Threads may not be created in ISRs");
 
-    z_setup_new_thread(new_thread, stack, stack_size, entry, p1, p2, p3,
-                       prio, options, NULL);
+    (void) z_setup_new_thread(new_thread, stack, stack_size, entry, p1, p2, p3,
+                              prio, options, NULL);
 
     thread_schedule_new(new_thread, delay);
 
@@ -1090,8 +1090,8 @@ k_tid_t z_vrfy_k_thread_create(struct k_thread* new_thread,
     K_OOPS(K_SYSCALL_VERIFY(z_is_prio_lower_or_equal(prio,
                                                      _current->base.prio)));
 
-    z_setup_new_thread(new_thread, stack, stack_size,
-                       entry, p1, p2, p3, prio, options, NULL);
+    (void) z_setup_new_thread(new_thread, stack, stack_size,
+                              entry, p1, p2, p3, prio, options, NULL);
 
     thread_schedule_new(new_thread, delay);
 
@@ -1440,7 +1440,7 @@ static void unmap_thread_stack(void* addr, size_t sz) {
 }
 #endif /* CONFIG_THREAD_STACK_MEM_MAPPED */
 
-void defer_thread_cleanup(struct k_thread* thread) {
+static void defer_thread_cleanup(struct k_thread* thread) {
     /* Note when adding new deferred cleanup steps:
      * - The thread object may have been overwritten by the time
      *   the actual cleanup is being done (e.g. thread object
@@ -1471,7 +1471,7 @@ void defer_thread_cleanup(struct k_thread* thread) {
     #endif /* CONFIG_THREAD_STACK_MEM_MAPPED */
 }
 
-void do_deferred_thread_cleanup(void) {
+static void do_deferred_thread_cleanup(void) {
     /* Note when adding new actual cleanup steps:
      * - The thread object may have been overwritten when this is
      *   called. So only data stashed by defer_thread_cleanup() can
@@ -1486,7 +1486,7 @@ void do_deferred_thread_cleanup(void) {
     #endif /* CONFIG_THREAD_STACK_MEM_MAPPED */
 }
 
-void do_thread_cleanup(struct k_thread* thread) {
+static void do_thread_cleanup(struct k_thread* thread) {
     /* This is only for threads which are no longer running and are not
      * the current thread, so the thread object is still valid here and
      * the cleanup can be driven from it directly.
@@ -1771,7 +1771,7 @@ int z_impl_k_thread_join(struct k_thread* thread, k_timeout_t timeout) {
     else {
         __ASSERT(!arch_is_in_isr(), "cannot join in ISR");
         z_sched_add_to_waitq_locked(_current, &thread->join_queue);
-        z_add_thread_timeout(_current, z_thread_timeout, timeout);
+        (void) z_add_thread_timeout(_current, z_thread_timeout, timeout);
 
         SYS_PORT_TRACING_OBJ_FUNC_BLOCKING(k_thread, join, thread, timeout);
         ret = z_swap_locked(key);
