@@ -303,12 +303,13 @@ config BT_LIM_ADV
 	default y
 	depends on BT_BROADCASTER
 	help
-	  Stop advertising that bt_le_adv_start() started with the
-	  BT_LE_AD_LIMITED flag in its advertising data after
-	  BT_LIM_ADV_TIMEOUT seconds, as the limited discoverable mode
-	  requires. Without this option bt_le_adv_start() rejects such
-	  advertising data with -ENOTSUP, and each advertising set does
-	  without the timer for it.
+	  Stop advertising BT_LIM_ADV_TIMEOUT seconds after bt_le_adv_start()
+	  or bt_le_adv_update_data() gave its advertising data the
+	  BT_LE_AD_LIMITED flag, as the limited discoverable mode requires.
+	  Without this option both functions reject such advertising data
+	  with -ENOTSUP, and each advertising set does without the timer for
+	  it. The bt_le_ext_adv_*() functions do not use the timer: their
+	  limit is the timeout or event count given to bt_le_ext_adv_start().
 
 config BT_LIM_ADV_TIMEOUT
 	int "Timeout for limited advertising in 1s units"
@@ -903,6 +904,10 @@ config BT_PRIVACY
 	  Enable privacy for the local device. This makes the device use Resolvable
 	  Private Addresses (RPAs) by default.
 
+	  How the RPAs are rotated is described in the "Resolvable Private Address
+	  rotation" section of
+	  https://docs.zephyrproject.org/latest/services/connectivity/bluetooth/api/gap.html
+
 	  Note:
 	  Establishing connections as a directed advertiser, or to a directed
 	  advertiser is only possible if the controller also supports privacy.
@@ -971,6 +976,10 @@ config BT_RPA_TIMEOUT
 	help
 	  This option defines how often resolvable private address is rotated.
 	  Value is provided in seconds and defaults to 900 seconds (15 minutes).
+
+	  How the RPAs are rotated is described in the "Resolvable Private Address
+	  rotation" section of
+	  https://docs.zephyrproject.org/latest/services/connectivity/bluetooth/api/gap.html
 
 config BT_RPA_TIMEOUT_DYNAMIC
 	bool "Support setting the Resolvable Private Address timeout at runtime"

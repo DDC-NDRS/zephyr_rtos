@@ -2780,11 +2780,6 @@ static int adc_sub_stm32_init(const struct device *dev)
 	return adc_sub_stm32_init_internal(dev, false);
 }
 
-static inline int adc_sub_stm32_resume(const struct device *dev)
-{
-	return adc_sub_stm32_init_internal(dev, true);
-}
-
 static int adc_stm32_init(const struct device *dev)
 {
 	__maybe_unused const struct adc_stm32_cfg *config = dev->config;
@@ -2812,6 +2807,11 @@ static int adc_stm32_init(const struct device *dev)
 }
 
 #ifdef CONFIG_PM_DEVICE
+static inline int adc_sub_stm32_resume(const struct device *dev)
+{
+	return adc_sub_stm32_init_internal(dev, true);
+}
+
 static int adc_stm32_suspend_setup(const struct device *dev)
 {
 	const struct adc_sub_stm32_cfg *config = dev->config;

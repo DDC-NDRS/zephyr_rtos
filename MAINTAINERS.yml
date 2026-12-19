@@ -721,6 +721,7 @@ Bluetooth Controller:
     - erbr-ot
     - Tronil
     - Thalley
+    - jhedberg
   files:
     - doc/services/connectivity/bluetooth/bluetooth-ctlr-arch.rst
     - doc/services/connectivity/bluetooth/img/ctlr*
@@ -787,6 +788,7 @@ Bluetooth Host:
     - alxelax
     - lylezhu2012
     - sreeramIfx
+    - zhongzhijie1
   files:
     - doc/services/connectivity/bluetooth/
     - include/zephyr/bluetooth/
@@ -2917,6 +2919,7 @@ Documentation Infrastructure:
     - danieldegrasse
   collaborators:
     - lucien-nxp
+    - yangbolu1991
   files:
     - drivers/sdhc/
     - tests/drivers/sdhc/
@@ -6520,6 +6523,7 @@ SiFli SF32LB Platforms:
   collaborators:
     - cameled
     - ck-telecom
+    - jialonghao
   files:
     - boards/sifli/
     - drivers/*/*sf32lb*
@@ -7789,6 +7793,7 @@ West:
   collaborators:
     - cameled
     - ck-telecom
+    - jialonghao
   files:
     - modules/hal_sifli/
   labels:
@@ -7895,6 +7900,7 @@ West:
   collaborators:
     - andyross
     - nashif
+    - mark-inderhees
   files:
     - modules/Kconfig.xtensa
   labels:
@@ -8387,6 +8393,7 @@ Xtensa arch:
     - andyross
     - nashif
     - ceolin
+    - mark-inderhees
   files:
     - arch/xtensa/
     - include/zephyr/arch/xtensa/
