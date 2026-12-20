@@ -730,7 +730,7 @@ M	subsys/crc/crc8_sw.c	code	-	-
 M	subsys/crc/crc_shell.c	code	-	-
 M	subsys/dfu/boot/mcuboot.c	format	-	-
 M	subsys/dfu/boot/mcuboot_shell.c	format	-	-
-M	subsys/dfu/img_util/flash_img.c	code	-	-
+M	subsys/dfu/img_util/flash_img.c	code	a856da5cc98f	-
 M	subsys/fs/fcb/fcb.c	code	-	-
 M	subsys/fs/fcb/fcb_append.c	code	-	-
 M	subsys/fs/fcb/fcb_elem_info.c	format	-	-
@@ -811,7 +811,7 @@ M	subsys/net/ip/ipv6.c	code	-	-
 M	subsys/net/ip/ipv6.h	code	-	-
 M	subsys/net/ip/ipv6_mld.c	code	-	-
 M	subsys/net/ip/ipv6_nbr.c	code	-	-
-M	subsys/net/ip/nbr.h	code	-	-
+M	subsys/net/ip/nbr.h	code	8495108cdab6	-
 M	subsys/net/ip/net_context.c	code	-	-
 M	subsys/net/ip/net_if.c	code	-	-
 M	subsys/net/ip/net_mgmt.c	code	686e2f70ba19	-
