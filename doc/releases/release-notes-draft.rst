@@ -49,6 +49,10 @@ Libraries / Subsystems
     architecture block, version 3, when
     :kconfig:option:`CONFIG_EXTRA_EXCEPTION_INFO` is enabled. The gdbstub
     coredump decoder was updated accordingly.
+  * xtensa: on cores with an MPU, the reset vector programs the MPU from an
+    ``__xt_mpu_init_table`` / ``__xt_mpu_init_table_size`` table when the SoC or
+    application provides one, as the Cadence XTOS reset vector does, instead of
+    always setting up the default map.
 
   * RV64 RAM images can carry a :ref:`RISC-V boot Image header <riscv-boot-image>`
     for loaders such as Xen.
@@ -65,11 +69,15 @@ Libraries / Subsystems
   * xtensa: Thread-local storage can now be used on cores without a THREADPTR
     register, such as sample_controller32, by enabling
     :kconfig:option:`CONFIG_XTENSA_EMULATED_TLS`. Userspace is not supported in
-    this mode.
+    this mode. The option also enables thread-local storage with xt-clang, which
+    only supports emulated TLS.
 
   * xtensa: :c:func:`barrier_dsync_fence_full` now emits ``EXTW`` and
     :c:func:`barrier_isync_fence_full` ``ISYNC``, and the barrier API emits
     fences with XCC too.
+
+  * xtensa: Suspend-to-RAM (:kconfig:option:`CONFIG_PM_S2RAM`) is now supported on
+    single-core Xtensa targets that build the Zephyr reset vector.
 
 * Bluetooth
 
@@ -108,6 +116,12 @@ Libraries / Subsystems
     server can respond to a read or write request after the attribute method has
     returned, for an attribute whose value it cannot produce right away, see
     :ref:`bt_gatt`.
+  * With :kconfig:option:`CONFIG_BT_LE_ENCRYPTION_KEY_SCHEDULE` (experimental) the Host uses the
+    encryption commands and events of Bluetooth Core Specification 7.0 when the Controller
+    supports them, which report the MIC length and the use of the Encryption Key Schedule. The
+    Host reports the MIC length of a connection in :c:member:`bt_security_info.mic_length`, which
+    only exists with this option. With a Controller in the same build, the option needs that
+    Controller to support the Encryption Key Schedule.
   * The ``bt_mcp_media_control_server_`` API controls the local media player and
     replaces the removed ``media_proxy_`` API, see the :ref:`migration guide
     <migration_4.6>`.
@@ -446,8 +460,9 @@ Libraries / Subsystems
     * Added an experimental native driver for the Infineon AIROC CYW43439 and CYW55500, enabled
       with :kconfig:option:`CONFIG_WIFI_AIROC_NATIVE`. It talks to the device over SDIO or gSPI
       itself instead of through the Wi-Fi Host Driver library, and is a station with open,
-      WPA-PSK and WPA2-PSK security, and WPA3-SAE on CYW43439. The driver based on the library
-      stays the default.
+      WPA-PSK and WPA2-PSK security, and WPA3-SAE on CYW43439. Optionally, a WPA auto personal
+      join scans for the network and uses the security it offers, and a connect request can
+      name the access point and channel. The driver based on the library stays the default.
 
   * SNMP
 

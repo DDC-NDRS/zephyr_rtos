@@ -2682,7 +2682,6 @@ static int esp32_wifi_status(const struct device* dev __unused,
             wifi_phy_mode_t phy_mode;
             esp_err_t err;
 
-            esp_wifi_get_config(ESP_IF_WIFI_STA, &conf);
             esp_wifi_sta_get_ap_info(&ap_info);
 
             status->iface_mode = WIFI_MODE_INFRA;
@@ -2710,8 +2709,6 @@ static int esp32_wifi_status(const struct device* dev __unused,
                     /* pass */
                 }
             }
-
-            status->beacon_interval = conf.sta.listen_interval;
         }
         else if (mode == ESP32_WIFI_MODE_AP) {
             esp_wifi_get_config(ESP_IF_WIFI_AP, &conf);
@@ -2720,6 +2717,7 @@ static int esp32_wifi_status(const struct device* dev __unused,
             status->channel    = conf.ap.channel;
             status->band       = wifi_utils_chan_to_band(status->channel);
             status->beacon_interval = conf.ap.beacon_interval;
+            status->dtim_period = conf.ap.dtim_period;
         }
         else {
             status->iface_mode = WIFI_MODE_UNKNOWN;

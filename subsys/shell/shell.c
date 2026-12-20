@@ -1053,7 +1053,7 @@ static int execute(struct shell const* sh) {
     char const* argv[CONFIG_SHELL_ARGC_MAX + 1] = {0}; /* +1 reserved for NULL */
     const struct shell_static_entry* parent = selected_cmd_get(sh);
     const struct shell_static_entry* entry  = NULL;
-    struct shell_static_entry help_entry;
+    struct shell_static_entry help_entry = {.help = NULL};
     size_t cmd_lvl = 0;
     size_t cmd_with_handler_lvl = 0;
     bool   wildcard_found = false;
@@ -1112,7 +1112,6 @@ static int execute(struct shell const* sh) {
         cmd_lvl++;
     }
     else {
-        help_entry.help = NULL;
         argvp = &argv[0];
     }
 

@@ -49,6 +49,7 @@ extern "C" {
  */
 #if defined(_MSC_VER) /* #CUSTOM@NDRS re-arrange `__in_section` declaration sequence */
 #define TYPE_SECTION_ITERABLE(type, varname, secname, section_postfix) \
+	__pragma(section(Z_STRINGIFY(._##secname.static), read, write)) \
 	__in_section(_##secname, static, Z_CONCAT(section_postfix, _)) __used __noasan \
 	Z_DECL_ALIGN(type) varname
 #else

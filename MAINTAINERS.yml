@@ -2368,6 +2368,7 @@ Documentation Infrastructure:
     - include/zephyr/drivers/i3c/
     - doc/hardware/peripherals/i3c.rst
     - tests/drivers/build_all/i3c/
+    - tests/drivers/i3c/
   file-groups:
     - name: I3C driver
       defer-to-other-areas: true
@@ -3516,6 +3517,7 @@ GD32 Platforms:
   status: maintained
   maintainers:
     - soburi
+    - jianpingwu1
   collaborators:
     - cameled
   files:
@@ -3636,6 +3638,13 @@ Hexagon arch:
     - include/zephyr/arch/hexagon/
     - boards/qemu/hexagon/
 
+IAR Platforms:
+  status: maintained
+  maintainers:
+    - felipe-iar
+  files:
+    - boards/iar/
+
 ID8 Platforms:
   status: maintained
   maintainers:
@@ -3698,6 +3707,8 @@ Infineon AURIX Platforms:
     - go2sh
     - parthitce
     - ssekar15
+  collaborators:
+    - sivaifx
   files:
     - soc/qemu/tricore/
     - boards/qemu/tricore/
@@ -3730,6 +3741,7 @@ Infineon Platforms:
     - Alex9360
     - SanjayyyV
     - karthi012
+    - sivaifx
   files:
     - boards/cypress/
     - boards/infineon/
@@ -6729,6 +6741,7 @@ TI AM13 Platforms:
     - soumya-TI
     - Aman-Lachhiramka-ti
     - natto1784
+    - fcooperti
   files:
     - boards/ti/*am13*/
     - dts/arm/ti/am13*/
@@ -6793,6 +6806,7 @@ TI MSPM Platforms:
     - soumya-TI
     - Sunil-Hegde
     - natto1784
+    - fcooperti
   files:
     - soc/ti/mspm/
     - soc/ti/mspm_am13/
@@ -7055,6 +7069,8 @@ TriCore arch:
     - go2sh
     - parthitce
     - ssekar15
+  collaborators:
+    - sivaifx
   files:
     - arch/tricore/
     - cmake/compiler/*/target_tricore.cmake
@@ -7607,6 +7623,7 @@ West:
   status: maintained
   maintainers:
     - soburi
+    - jianpingwu1
   files:
     - modules/hal_gigadevice/
   labels:

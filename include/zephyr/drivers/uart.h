@@ -148,7 +148,7 @@ typedef void (*uart_irq_callback_user_data_t)(struct device const* dev,
  *
  * @defgroup uart_async Async UART API
  * @since 1.14
- * @version 1.0.0
+ * @version 1.0.1
  * @{
  */
 

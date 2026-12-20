@@ -42,8 +42,8 @@ struct net_nbr_lladdr {
  */
 #define __net_nbr_align sizeof(int64_t)
 
-/* The neighbor node generic data. There can be sub-system specific
- * data at the end of the node.
+/* The neighbor node generic data. The sub-system specific data of the
+ * node is kept in a separate data storage, see NET_NBR_POOL_INIT().
  */
 struct net_nbr {
 	/** Reference count. */
@@ -65,7 +65,9 @@ struct net_nbr {
 	/** Interface this neighbor is found */
 	struct net_if *iface;
 
-	/** Pointer to the start of data in the neighbor table. */
+	/** Pointer to the start of the data of this neighbor in the data
+	 * storage of the neighbor pool. Set by net_nbr_get().
+	 */
 	uint8_t *data;
 
 	/** Function to be called when the neighbor is removed. */
@@ -74,48 +76,49 @@ struct net_nbr {
 	#else
 	void (*const remove)(struct net_nbr *nbr);
 	#endif
-
-	/** Start of the data storage. Not to be accessed directly
-	 *  (the data pointer should be used instead).
-	 */
-	#if defined(_MSC_VER) /* #CUSTOM@NDRS */
-	uint8_t __nbr[1] __aligned(__net_nbr_align);
-	#else
-	uint8_t __nbr[] __aligned(__net_nbr_align);
-	#endif
 };
 
-/* This is an array of struct net_nbr + some additional data */
+/* This is an array of struct net_nbr and a separate data storage, which
+ * holds _size bytes (rounded up to __net_nbr_align) of additional data for
+ * each neighbor. Only the array has initial values, the data storage is
+ * zero initialized and thus does not need to be stored in ROM.
+ */
 #if defined(_MSC_VER) /* #CUSTOM@NDRS */
 #define NET_NBR_POOL_INIT(_name, _count, _size, _remove)		\
-	struct _name##_t {						\
-		struct net_nbr nbr;					\
-		uint8_t data[ROUND_UP(_size, 4)] __aligned(__net_nbr_align);	\
-	} _name[_count];						\
-	void _name##_init(struct _name##_t* obj, uint16_t count, uint16_t sz, void (* fp)(struct net_nbr *nbr)) { \
+	uint8_t _name##_data[(_count) *					\
+			     ROUND_UP(_size, __net_nbr_align)]		\
+		__aligned(__net_nbr_align);				\
+	struct net_nbr _name[_count];					\
+	void _name##_init(struct net_nbr* obj, uint16_t count, uint16_t sz, void (* fp)(struct net_nbr *nbr)) { \
 		for (int i = 0; i < count; i++) {			\
-			obj[i].nbr.idx    = NET_NBR_LLADDR_UNKNOWN;	\
-			obj[i].nbr.remove = fp;				\
-			obj[i].nbr.size   = ROUND_UP(sz, 4);		\
+			obj[i].idx    = NET_NBR_LLADDR_UNKNOWN;		\
+			obj[i].remove = fp;				\
+			obj[i].size   = ROUND_UP(sz, __net_nbr_align);	\
 		}							\
 	}
 #else
 #define NET_NBR_POOL_INIT(_name, _count, _size, _remove)		\
-	struct {							\
-		struct net_nbr nbr;					\
-		uint8_t data[ROUND_UP(_size, __net_nbr_align)]		\
-			__aligned(__net_nbr_align);			\
-	} _name[_count] = {						\
-		[0 ... (_count - 1)] = { .nbr = {			\
+	uint8_t _name##_data[(_count) *					\
+			     ROUND_UP(_size, __net_nbr_align)]		\
+		__aligned(__net_nbr_align);				\
+	struct net_nbr _name[_count] = {				\
+		[0 ... ((_count) - 1)] = {				\
 			.idx = NET_NBR_LLADDR_UNKNOWN,			\
 			.remove = _remove,				\
-			.size = ROUND_UP(_size, __net_nbr_align) } },	\
+			.size = ROUND_UP(_size, __net_nbr_align) },	\
 	}
 #endif
 
 struct net_nbr_table {
 	/** Link to a neighbor pool */
 	struct net_nbr *nbr;
+
+	/** Link to the data storage of the neighbor pool */
+	#if defined(_MSC_VER) /* #CUSTOM@NDRS */
+	uint8_t* data;
+	#else
+	uint8_t *const data;
+	#endif
 
 	/** Function to be called when the table is cleared. */
 	#if defined(_MSC_VER) /* #CUSTOM@NDRS */
@@ -135,7 +138,8 @@ struct net_nbr_table {
 #define NET_NBR_LOCAL static
 #define NET_NBR_GLOBAL
 
-/* Type of the table can be NET_NBR_LOCAL or NET_NBR_GLOBAL
+/* Type of the table can be NET_NBR_LOCAL or NET_NBR_GLOBAL. The pool is
+ * the name that was given to NET_NBR_POOL_INIT().
  */
 #define NET_NBR_TABLE_INIT(_type, _name, _pool, _clear)			\
 	_type struct net_nbr_table_##_name {				\
@@ -143,7 +147,8 @@ struct net_nbr_table {
 	} net_##_name __used = {					\
 		.table = {						\
 			.clear = _clear,				\
-			.nbr = (struct net_nbr *)_pool,			\
+			.nbr = _pool,					\
+			.data = _pool##_data,				\
 			.nbr_count = ARRAY_SIZE(_pool),			\
 		}							\
 	}

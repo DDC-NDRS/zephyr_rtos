@@ -1974,6 +1974,7 @@ typedef void (*k_timer_stop_t)(struct k_timer* timer);
  * @param stop_fn   Function to invoke if the timer is stopped while running.
  */
 #define K_TIMER_DEFINE(name, expiry_fn, stop_fn) \
+    MSC_DECLARE_SECTION("._k_timer.static") \
     STRUCT_SECTION_ITERABLE(k_timer, name) = \
         Z_TIMER_INITIALIZER(name, expiry_fn, stop_fn)
 

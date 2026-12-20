@@ -104,7 +104,7 @@
     (((__GNUC__ > 4) || ((__GNUC__ == 4) && (__GNUC_MINOR__ >= 6))) ||  \
      (__STDC_VERSION__) >= 201100)
 #if defined(_MSC_VER)                       /* #CUSTOM@NDRS */
-#define BUILD_ASSERT(EXPR, MSG)    _Static_assert(EXPR, MSG)
+#define BUILD_ASSERT(EXPR, ...)    _Static_assert(EXPR, "" __VA_ARGS__)
 #else
 #define BUILD_ASSERT(EXPR, MSG...) _Static_assert((EXPR), "" MSG)
 #endif
