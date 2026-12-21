@@ -228,7 +228,7 @@ manifest:
     - name: hal_nxp
       remote: ddc@github
       repo-path: zephyr_hal_nxp
-      revision: 12126798e8eb8196d360991bfb73ad6d312f964d
+      revision: 8c7268ca54a8e904bf3d958835defb2fb433909d
       path: modules/hal/nxp
       groups:
         - hal
@@ -343,7 +343,7 @@ manifest:
       revision: 220328016723d7138374c6da2e8626f1847cc7cb
       path: modules/lib/loramac-node
     - name: lvgl
-      revision: c9ffd4692de246eb911c7ba49b78a331b2c63c74
+      revision: 5d030c2abd872af3f3278ce45074f18f3cdc8880
       path: modules/lib/gui/lvgl
     - name: mbedtls
       revision: d050aa11d42a21906d099d4facbe771fadd14dcb
@@ -432,7 +432,7 @@ manifest:
       groups:
         - tee
     - name: uoscore-uedhoc
-      revision: 0dd5a4a9c85f0d71f9b4f604f812174af949a551
+      revision: 7098f42a98ff89d6860f8a6e9a92dddbb433c53b
       path: modules/lib/uoscore-uedhoc
     - name: zcbor
       remote: ddc@github

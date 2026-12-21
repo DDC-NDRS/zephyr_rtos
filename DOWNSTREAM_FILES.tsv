@@ -1,4 +1,4 @@
-# Files that differ from upstream 0b2eef3fa26e079cbc33f09088ba6bdafaa8abfd
+# Files that differ from upstream MERGE_HEAD
 status	path	check	audited	follows
 M	VERSION	-	-	-
 M	arch/arm/core/cortex_a_r/thread.c	code	-	-
