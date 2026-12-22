@@ -1,4 +1,4 @@
-# Files that differ from upstream MERGE_HEAD
+# Files that differ from upstream 27f5012693fe7be417e59b01b244e97332b3818e
 status	path	check	audited	follows
 M	VERSION	-	-	-
 M	arch/arm/core/cortex_a_r/thread.c	code	-	-
@@ -74,8 +74,8 @@ M	drivers/can/can_sja1000.c	code	-	-
 M	drivers/can/can_stm32_fdcan.c	code	-	-
 M	drivers/can/can_stm32h7_fdcan.c	code	-	-
 M	drivers/can/transceiver/can_transceiver_gpio.c	code	-	-
-M	drivers/clock_control/clock_control_infineon_fixed_clock.c	code	-	-
-M	drivers/clock_control/clock_control_infineon_fixed_factor_clock.c	code	-	-
+M	drivers/clock_control/clock_control_infineon_fixed_clock.c	code	f35f0e55dbbc	-
+M	drivers/clock_control/clock_control_infineon_fixed_factor_clock.c	code	502fa7974b69	-
 M	drivers/clock_control/clock_control_infineon_peri_clock.c	code	-	-
 M	drivers/clock_control/clock_control_nxp_s32.c	code	-	-
 M	drivers/clock_control/clock_stm32_ll_common.c	code	-	-
@@ -180,7 +180,7 @@ M	drivers/gpio/gpio_pca95xx.c	code	-	-
 M	drivers/gpio/gpio_renesas_ra_ioport.c	code	-	-
 M	drivers/gpio/gpio_sam0.c	code	-	-
 M	drivers/gpio/gpio_shell.c	code	-	-
-M	drivers/gpio/gpio_stm32.c	code	-	-
+M	drivers/gpio/gpio_stm32.c	code	ff4a76527edf	-
 M	drivers/gpio/gpio_stm32.h	format	-	-
 M	drivers/hwinfo/CMakeLists.txt	-	-	-
 M	drivers/hwinfo/Kconfig	-	-	-
@@ -212,7 +212,7 @@ M	drivers/lora/loramac-node/sx126x_stm32wl.c	code	-	-
 M	drivers/lora/loramac-node/sx127x.c	code	-	-
 M	drivers/mbox/mbox_infineon.c	code	-	-
 M	drivers/modem/modem_at_user_pipe.c	code	-	-
-M	drivers/modem/modem_cellular.c	code	-	-
+M	drivers/modem/modem_cellular.c	code	9beaac194ba6	-
 M	drivers/modem/modem_cmd_handler.c	code	-	-
 M	drivers/modem/modem_cmd_handler.h	format	-	-
 M	drivers/modem/modem_context.c	code	-	-
@@ -274,7 +274,7 @@ M	drivers/spi/spi_ambiq_bleif.c	code	-	-
 M	drivers/spi/spi_ambiq_spic.c	code	-	-
 M	drivers/spi/spi_ambiq_spid.c	code	-	-
 M	drivers/spi/spi_andes_atcspi200.c	code	-	-
-M	drivers/spi/spi_b_renesas_ra8.c	code	-	-
+M	drivers/spi/spi_b_renesas_ra8.c	code	0439722f0539	-
 M	drivers/spi/spi_bitbang.c	code	-	-
 M	drivers/spi/spi_context.h	code	-	-
 M	drivers/spi/spi_dw.c	code	-	-
@@ -301,7 +301,7 @@ M	drivers/spi/spi_opentitan.c	code	-	-
 M	drivers/spi/spi_pl022.c	code	-	-
 M	drivers/spi/spi_psoc6.c	code	-	-
 M	drivers/spi/spi_pw.c	code	-	-
-M	drivers/spi/spi_renesas_ra.c	code	-	-
+M	drivers/spi/spi_renesas_ra.c	code	0439722f0539	-
 M	drivers/spi/spi_renesas_ra_sci_b.c	code	-	-
 M	drivers/spi/spi_renesas_rx.c	code	-	-
 M	drivers/spi/spi_renesas_rz.c	code	-	-
@@ -331,9 +331,9 @@ M	drivers/watchdog/wdt_nxp_fs26.h	format	-	-
 M	drivers/watchdog/wdt_nxp_s32.c	code	-	-
 M	drivers/watchdog/wdt_sam0.c	code	-	-
 M	drivers/wifi/esp32/src/esp_wifi_drv.c	code	-	-
-M	drivers/wifi/esp_at/esp.c	code	-	-
-M	drivers/wifi/esp_at/esp.h	code	-	-
-M	drivers/wifi/esp_at/esp_offload.c	code	-	-
+M	drivers/wifi/esp_at/esp.c	code	d6925b9b54d4	-
+M	drivers/wifi/esp_at/esp.h	code	f334997746b9	-
+M	drivers/wifi/esp_at/esp_offload.c	code	acde3f15aace	-
 M	drivers/wifi/esp_at/esp_socket.c	code	-	-
 M	drivers/wifi/eswifi/eswifi.h	code	-	-
 M	drivers/wifi/eswifi/eswifi_bus_uart.c	code	-	-
@@ -374,6 +374,7 @@ M	dts/arm/infineon/psoc4/psoc4100smax/psoc4100smax.dtsi	-	-	-
 M	dts/arm/infineon/psoc4/psoc4100tp/psoc4100tp.dtsi	-	-	-
 M	dts/arm/infineon/psoc4/psoc4hvms/128k/psoc4hvms128k.dtsi	-	-	-
 M	dts/arm/infineon/psoc4/psoc4hvms/64k/psoc4hvms64k.dtsi	-	-	-
+M	dts/arm/infineon/psoc4/psoc4hvpa144k/psoc4hvpa144k.dtsi	-	-	-
 A	dts/arm/nxp/s32/nxp_s32k358_m7.dtsi	-	-	-
 M	dts/arm/st/h7/stm32h7.dtsi	-	-	-
 M	dts/bindings/adc/nxp,s32-adc-sar.yaml	-	-	-
@@ -606,7 +607,7 @@ M	kernel/sys/CMakeLists.txt	-	-	-
 M	kernel/sys/thread_entry.c	code	-	-
 M	kernel/system_work_q.c	code	-	-
 M	kernel/thread.c	code	-	-
-M	kernel/timeout.c	code	-	-
+M	kernel/timeout.c	code	db2d6071c4ef	-
 M	kernel/timer.c	code	-	-
 M	kernel/timeslicing.c	code	-	-
 M	kernel/usage.c	format	-	-
@@ -804,7 +805,7 @@ M	subsys/net/ip/icmpv4.c	code	-	-
 M	subsys/net/ip/icmpv6.c	code	-	-
 M	subsys/net/ip/icmpv6.h	code	-	-
 M	subsys/net/ip/igmp.c	format	-	-
-M	subsys/net/ip/ipv4.c	code	-	-
+M	subsys/net/ip/ipv4.c	code	1dffe3a8e637	-
 M	subsys/net/ip/ipv4.h	format	-	-
 M	subsys/net/ip/ipv4_acd.c	code	-	-
 M	subsys/net/ip/ipv6.c	code	-	-
@@ -813,7 +814,7 @@ M	subsys/net/ip/ipv6_mld.c	code	-	-
 M	subsys/net/ip/ipv6_nbr.c	code	-	-
 M	subsys/net/ip/nbr.h	code	8495108cdab6	-
 M	subsys/net/ip/net_context.c	code	-	-
-M	subsys/net/ip/net_if.c	code	-	-
+M	subsys/net/ip/net_if.c	code	150470ef2a97	-
 M	subsys/net/ip/net_mgmt.c	code	686e2f70ba19	-
 M	subsys/net/ip/net_pkt.c	code	-	-
 M	subsys/net/ip/net_private.h	code	-	-
@@ -886,8 +887,8 @@ M	subsys/rtio/rtio_workq.c	format	-	-
 M	subsys/sd/mmc.c	format	-	-
 M	subsys/sd/sd.c	code	-	-
 M	subsys/sd/sd_ops.c	code	-	-
-M	subsys/sd/sdio.c	format	-	-
-M	subsys/sd/sdmmc.c	code	-	-
+M	subsys/sd/sdio.c	format	6b99d3c3186c	-
+M	subsys/sd/sdmmc.c	code	f1d8e7b4a0c6	-
 M	subsys/sensing/sensing.c	code	-	-
 M	subsys/settings/include/settings/settings_fcb.h	format	-	-
 M	subsys/settings/include/settings/settings_nvs.h	format	-	-

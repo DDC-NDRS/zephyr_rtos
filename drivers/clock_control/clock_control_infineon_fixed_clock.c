@@ -252,7 +252,9 @@ static int fixed_rate_clk_init(const struct device* dev) {
 
         #if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_ext))
         case IFX_EXT :
-           (void) Cy_GPIO_Pin_SecFastInit(GPIO_PRT7, 4, CY_GPIO_DM_HIGHZ, 0UL, P7_4_SRSS_EXT_CLK);
+            #if defined(CONFIG_SOC_SERIES_PSE84)
+            (void) Cy_GPIO_Pin_SecFastInit(GPIO_PRT7, 4, CY_GPIO_DM_HIGHZ, 0UL, P7_4_SRSS_EXT_CLK);
+            #endif
             Cy_SysClk_ExtClkSetFrequency(config->rate);
             break;
         #endif

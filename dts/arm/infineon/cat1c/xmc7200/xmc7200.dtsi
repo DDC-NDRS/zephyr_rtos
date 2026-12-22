@@ -621,7 +621,6 @@
 			gpio-controller;
 			ngpios = <8>;
 			#gpio-cells = <2>;
-			scb-index = <0>;
 			status = "disabled";
 		};
 
@@ -630,7 +629,6 @@
 			reg = <0x40380000 0x80>;
 			system-interrupts = <519 6>;
 			resolution = <16>;
-			scb-index = <1>;
 			status = "disabled";
 		};
 

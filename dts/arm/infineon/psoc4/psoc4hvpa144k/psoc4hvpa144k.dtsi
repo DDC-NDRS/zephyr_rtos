@@ -146,6 +146,7 @@
 			reg = <0x40240000 0xfd0>;
 			interrupts = <7 3>;
 			clk-dst = <0x0>;
+			scb-index = <0>;
 			status = "disabled";
 
 			scb0_uart: uart0 {

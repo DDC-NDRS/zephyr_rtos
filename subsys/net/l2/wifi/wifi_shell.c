@@ -22,7 +22,9 @@ LOG_MODULE_REGISTER(net_wifi_shell, LOG_LEVEL_INF);
 #include <zephyr/shell/shell.h>
 #include <zephyr/shell/shell_uart.h>
 #include <zephyr/shell/shell_rtt.h>
+#if defined(CONFIG_SHELL_BACKEND_TELNET)
 #include <zephyr/shell/shell_telnet.h>
+#endif
 #include <zephyr/sys/sys_getopt.h>
 #include <zephyr/sys/printk.h>
 #include <zephyr/init.h>

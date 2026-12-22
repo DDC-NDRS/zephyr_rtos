@@ -276,7 +276,7 @@ manifest:
     - name: hal_stm32
       remote: ddc@github
       repo-path: zephyr_hal_stm32
-      revision: 93c6b53453810cc8e394414f88bf9c544eed3ff4
+      revision: 7ae3e24e0f2e3367d89cbf5130b6a3f8b7da27e7
       path: modules/hal/stm32
       groups:
         - hal
