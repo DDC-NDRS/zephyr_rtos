@@ -16,8 +16,8 @@
  *   init/clock failure; check spi_context_cs_configure_all() in spi_ifx_init();
  *   abort RX DMA errors via spi_ifx_finish() to release PM locks.
  * - spi_init_hw() returns void (Cy_SCB_SPI_Init() is assumed not to fail).
- * - Added #if (__GTEST == 1) host unit-test stub at EOF; it covers the legacy
- *   "infineon,spi" nodes only.
+ * - Added #if (__GTEST == 1) host unit-test stub at EOF; it covers the
+ *   "infineon,scb-spi" child and the legacy "infineon,spi" form.
  * - Reads scb-index from the SCB node (IFX_SCB_INST_HW_NODE()) so it works for both the
  *   "infineon,scb-spi" child and the legacy "infineon,spi" form.
  */
@@ -1552,9 +1552,9 @@ static void spi_ifx_cb_wrapper(const struct device* dev, uint32_t event) {
 #if (__GTEST == 1) /* #CUSTOM@NDRS */
 #include "mcu_reg_stub.h"
 
-#define SPI_IFX_CFG_REG_INIT(n) \
+#define SPI_IFX_CFG_REG_INIT(n, t) \
     zephyr_gtest_spi_ifx_reg_init(DEVICE_DT_GET(DT_DRV_INST(n)), \
-                                  &spi_ifx_data_dep_##n, &spi_ifx_config_dep_##n);
+                                  &spi_ifx_data_##t##_##n, &spi_ifx_config_##t##_##n);
 
 static void zephyr_gtest_spi_ifx_reg_init(const struct device* dev,
                                           struct spi_ifx_data* data,
@@ -1636,6 +1636,9 @@ static void zephyr_gtest_spi_ifx_reg_init(const struct device* dev,
 }
 
 void zephyr_gtest_spi_ifx(void) {
-    DT_INST_FOREACH_STATUS_OKAY(SPI_IFX_CFG_REG_INIT)
+    DT_INST_FOREACH_STATUS_OKAY_VARGS(SPI_IFX_CFG_REG_INIT, dep)
+#undef DT_DRV_COMPAT
+#define DT_DRV_COMPAT infineon_scb_spi
+    DT_INST_FOREACH_STATUS_OKAY_VARGS(IFX_SCB_INST_IF_CHILD, SPI_IFX_CFG_REG_INIT, scb)
 }
 #endif
