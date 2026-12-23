@@ -104,7 +104,7 @@ static int _sock_connect(struct esp_data* dev, struct esp_socket* sock) {
                       dst_addr_str, sizeof(dst_addr_str));
     }
     else {
-        strcpy(dst_addr_str, "0.0.0.0");
+        strlcpy(dst_addr_str, "0.0.0.0", sizeof(dst_addr_str));
     }
 
     if (esp_socket_ip_proto(sock) == NET_IPPROTO_TCP) {

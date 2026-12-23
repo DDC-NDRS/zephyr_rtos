@@ -462,7 +462,7 @@ MODEM_CMD_DIRECT_DEFINE(on_cmd_cwjap_status) {
         return (err);
     }
 
-    strncpy(status->ssid, ssid, sizeof(status->ssid));
+    strlcpy(status->ssid, ssid, sizeof(status->ssid));
     status->ssid_len = strnlen(status->ssid, sizeof(status->ssid));
 
     err = net_bytes_from_str(status->bssid, sizeof(status->bssid), bssid);
