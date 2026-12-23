@@ -388,7 +388,7 @@ static int quectel_lcx6g_get_fix_rate(const struct device* dev, uint32_t* fix_in
         goto unlock_return;
     }
 
-    strncpy(data->pair_match_buf, "$PAIR051,", sizeof(data->pair_match_buf));
+    strlcpy(data->pair_match_buf, "$PAIR051,", sizeof(data->pair_match_buf));
     ret = modem_chat_match_set_match(&data->pair_match, data->pair_match_buf);
     if (ret < 0) {
         goto unlock_return;
@@ -520,7 +520,7 @@ static int quectel_lcx6g_get_navigation_mode(const struct device* dev,
         goto unlock_return;
     }
 
-    strncpy(data->pair_match_buf, "$PAIR081,", sizeof(data->pair_match_buf));
+    strlcpy(data->pair_match_buf, "$PAIR081,", sizeof(data->pair_match_buf));
     ret = modem_chat_match_set_match(&data->pair_match, data->pair_match_buf);
     if (ret < 0) {
         goto unlock_return;
@@ -665,7 +665,7 @@ static int quectel_lcx6g_get_enabled_systems(const struct device* dev, gnss_syst
         goto unlock_return;
     }
 
-    strncpy(data->pair_match_buf, "$PAIR067,", sizeof(data->pair_match_buf));
+    strlcpy(data->pair_match_buf, "$PAIR067,", sizeof(data->pair_match_buf));
     ret = modem_chat_match_set_match(&data->pair_match, data->pair_match_buf);
     if (ret < 0) {
         goto unlock_return;
@@ -689,7 +689,7 @@ static int quectel_lcx6g_get_enabled_systems(const struct device* dev, gnss_syst
         goto unlock_return;
     }
 
-    strncpy(data->pair_match_buf, "$PAIR411,", sizeof(data->pair_match_buf));
+    strlcpy(data->pair_match_buf, "$PAIR411,", sizeof(data->pair_match_buf));
     ret = modem_chat_match_set_match(&data->pair_match, data->pair_match_buf);
     if (ret < 0) {
         goto unlock_return;
