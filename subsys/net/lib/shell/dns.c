@@ -75,7 +75,7 @@ static void dns_result_cb(enum dns_resolve_status status,
 
 			__fallthrough;
 		default:
-			strncpy(str, "Invalid proto family", MAX_STR_LEN + 1);
+			strlcpy(str, "Invalid proto family", sizeof(str));
 			break;
 		}
 

@@ -84,9 +84,10 @@ void net_eth_ipv6_mcast_to_mac_addr(const struct net_in6_addr *ipv6_addr,
 	if (CONFIG_NET_L2_ETHERNET_LOG_LEVEL >= LOG_LEVEL_DBG) {	   \
 		char out[sizeof("xx:xx:xx:xx:xx:xx")];			   \
 									   \
-		snprintk(out, sizeof(out), "%s",			   \
-			 net_sprint_ll_addr((src)->addr,		   \
-					    sizeof(struct net_eth_addr))); \
+		strlcpy(out,						   \
+			net_sprint_ll_addr((src)->addr,			   \
+					   sizeof(struct net_eth_addr)),   \
+			sizeof(out));					   \
 									   \
 		NET_DBG("iface %d (%p) src %s dst %s type 0x%x len %zu",   \
 			net_if_get_by_iface(net_pkt_iface(pkt)),	   \
@@ -101,9 +102,10 @@ void net_eth_ipv6_mcast_to_mac_addr(const struct net_in6_addr *ipv6_addr,
 	if (CONFIG_NET_L2_ETHERNET_LOG_LEVEL >= LOG_LEVEL_DBG) {	   \
 		char out[sizeof("xx:xx:xx:xx:xx:xx")];			   \
 									   \
-		snprintk(out, sizeof(out), "%s",			   \
-			 net_sprint_ll_addr((src)->addr,		   \
-					    sizeof(struct net_eth_addr))); \
+		strlcpy(out,						   \
+			net_sprint_ll_addr((src)->addr,			   \
+					   sizeof(struct net_eth_addr)),   \
+			sizeof(out));					   \
 									   \
 		NET_DBG("iface %d (%p) src %s dst %s type 0x%x "	   \
 			"tag %d %spri %d len %zu",			   \

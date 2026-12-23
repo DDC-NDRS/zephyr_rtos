@@ -75,33 +75,33 @@ void conn_register_debug(struct net_conn *conn,
 	if (conn->flags & NET_CONN_REMOTE_ADDR_SET) {
 		if (IS_ENABLED(CONFIG_NET_IPV6) &&
 		    conn->family == NET_AF_INET6) {
-			snprintk(dst, sizeof(dst), "%s",
-				 net_sprint_ipv6_addr(&net_sin6(remote_addr)->sin6_addr));
+			strlcpy(dst, net_sprint_ipv6_addr(&net_sin6(remote_addr)->sin6_addr),
+				sizeof(dst));
 		} else if (IS_ENABLED(CONFIG_NET_IPV4) &&
 			   conn->family == NET_AF_INET) {
-			snprintk(dst, sizeof(dst), "%s",
-				 net_sprint_ipv4_addr(&net_sin(remote_addr)->sin_addr));
+			strlcpy(dst, net_sprint_ipv4_addr(&net_sin(remote_addr)->sin_addr),
+				sizeof(dst));
 		} else {
-			snprintk(dst, sizeof(dst), "%s", "?");
+			strlcpy(dst, "?", sizeof(dst));
 		}
 	} else {
-		snprintk(dst, sizeof(dst), "%s", "-");
+		strlcpy(dst, "-", sizeof(dst));
 	}
 
 	if (conn->flags & NET_CONN_LOCAL_ADDR_SET) {
 		if (IS_ENABLED(CONFIG_NET_IPV6) &&
 		    conn->family == NET_AF_INET6) {
-			snprintk(src, sizeof(src), "%s",
-				 net_sprint_ipv6_addr(&net_sin6(local_addr)->sin6_addr));
+			strlcpy(src, net_sprint_ipv6_addr(&net_sin6(local_addr)->sin6_addr),
+				sizeof(src));
 		} else if (IS_ENABLED(CONFIG_NET_IPV4) &&
 			   conn->family == NET_AF_INET) {
-			snprintk(src, sizeof(src), "%s",
-				 net_sprint_ipv4_addr(&net_sin(local_addr)->sin_addr));
+			strlcpy(src, net_sprint_ipv4_addr(&net_sin(local_addr)->sin_addr),
+				sizeof(src));
 		} else {
-			snprintk(src, sizeof(src), "%s", "?");
+			strlcpy(src, "?", sizeof(src));
 		}
 	} else {
-		snprintk(src, sizeof(src), "%s", "-");
+		strlcpy(src, "-", sizeof(src));
 	}
 
 	NET_DBG("[%p/%d/%u/0x%02x] remote %s/%u ",

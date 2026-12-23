@@ -39,7 +39,7 @@ static char *get_ip_str(const struct net_sockaddr *sa, char *s, size_t maxlen)
 		break;
 
 	default:
-		strncpy(s, "Unknown AF", maxlen);
+		strlcpy(s, "Unknown AF", maxlen);
 		break;
 	}
 

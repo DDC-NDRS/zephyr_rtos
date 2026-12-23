@@ -2875,7 +2875,7 @@ static void announce_start(struct k_work *work)
 	char name[DNS_MAX_NAME_SIZE + 1];
 	int ret;
 
-	snprintk(name, sizeof(name), "%s", net_hostname_get());
+	strlcpy(name, net_hostname_get(), sizeof(name));
 
 	ret = send_announce(name);
 	if (ret < 0) {

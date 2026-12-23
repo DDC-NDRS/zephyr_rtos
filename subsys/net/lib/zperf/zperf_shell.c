@@ -409,7 +409,7 @@ static int shell_cmd_download(const struct shell *sh, size_t argc,
 				return -ENOEXEC;
 			}
 			(void)memset(param->if_name, 0x0, NET_IFNAMSIZ);
-			strncpy(param->if_name, argv[i], NET_IFNAMSIZ - 1);
+			strlcpy(param->if_name, argv[i], sizeof(param->if_name));
 
 			opt_cnt += 2;
 			break;
@@ -1084,7 +1084,7 @@ static int shell_cmd_upload(const struct shell *sh, size_t argc,
 				return -ENOEXEC;
 			}
 			(void)memset(param.if_name, 0x0, NET_IFNAMSIZ);
-			strncpy(param.if_name, argv[i], NET_IFNAMSIZ - 1);
+			strlcpy(param.if_name, argv[i], sizeof(param.if_name));
 
 			opt_cnt += 2;
 			break;
@@ -1358,7 +1358,7 @@ static int shell_cmd_upload2(const struct shell *sh, size_t argc,
 				return -ENOEXEC;
 			}
 			(void)memset(param.if_name, 0x0, NET_IFNAMSIZ);
-			strncpy(param.if_name, argv[i], NET_IFNAMSIZ - 1);
+			strlcpy(param.if_name, argv[i], sizeof(param.if_name));
 
 			opt_cnt += 2;
 			break;

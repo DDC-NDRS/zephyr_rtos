@@ -597,8 +597,7 @@ static void dbg_update_neighbor_lladdr(const struct net_linkaddr *new_lladdr,
 {
 	char out[sizeof("xx:xx:xx:xx:xx:xx:xx:xx")];
 
-	snprintk(out, sizeof(out), "%s",
-		 net_sprint_ll_addr(old_lladdr->addr, old_lladdr->len));
+	strlcpy(out, net_sprint_ll_addr(old_lladdr->addr, old_lladdr->len), sizeof(out));
 
 	NET_DBG("Updating neighbor %s lladdr %s (was %s)",
 		net_sprint_ipv6_addr(addr),
@@ -1418,8 +1417,7 @@ static void ns_routing_info(struct net_pkt *pkt,
 	if (CONFIG_NET_IPV6_LOG_LEVEL >= LOG_LEVEL_DBG) {
 		char out[NET_IPV6_ADDR_LEN];
 
-		snprintk(out, sizeof(out), "%s",
-			 net_sprint_ipv6_addr(nexthop));
+		strlcpy(out, net_sprint_ipv6_addr(nexthop), sizeof(out));
 
 		if (net_ipv6_addr_cmp(nexthop, tgt)) {
 			NET_DBG("Routing to %s iface %p/%d",

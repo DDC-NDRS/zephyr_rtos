@@ -60,8 +60,7 @@ int net_config_sntp_set_server(const char *server)
 
 	k_mutex_lock(&sntp_server_lock, K_FOREVER);
 	if (server != NULL) {
-		strncpy(sntp_server_cfg, server, CONFIG_NET_CONFIG_SNTP_INIT_SERVER_MAX_LEN);
-		sntp_server_cfg[CONFIG_NET_CONFIG_SNTP_INIT_SERVER_MAX_LEN] = '\0';
+		strlcpy(sntp_server_cfg, server, sizeof(sntp_server_cfg));
 	} else {
 		sntp_server_cfg[0] = '\0';
 	}
@@ -83,9 +82,8 @@ static const char *
 sntp_runtime_server(char user_buf[static CONFIG_NET_CONFIG_SNTP_INIT_SERVER_MAX_LEN + 1])
 {
 	k_mutex_lock(&sntp_server_lock, K_FOREVER);
-	strncpy(user_buf, sntp_server_cfg, CONFIG_NET_CONFIG_SNTP_INIT_SERVER_MAX_LEN);
+	strlcpy(user_buf, sntp_server_cfg, CONFIG_NET_CONFIG_SNTP_INIT_SERVER_MAX_LEN + 1);
 	k_mutex_unlock(&sntp_server_lock);
-	user_buf[CONFIG_NET_CONFIG_SNTP_INIT_SERVER_MAX_LEN] = '\0';
 
 	return user_buf[0] != '\0' ? user_buf : NULL;
 }
