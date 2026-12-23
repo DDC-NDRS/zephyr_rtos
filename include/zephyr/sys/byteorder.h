@@ -23,15 +23,6 @@
 #endif
 
 /* Internal helpers only used by the sys_* APIs further below */
-#if (defined(CONFIG_CPU_CORTEX_M) && (__GTEST == 0)) /* #CUSTOM@NDRS host test */
-#define BSWAP_16(x) ((uint16_t)__REV16((uint32_t)(x)))
-#define BSWAP_24(x) ((uint32_t)(__REV(x) >> 8))
-#define BSWAP_32(x) ((uint32_t)__REV(x))
-#define BSWAP_40(x) ((uint64_t)(BSWAP_64(x) >> 24))
-#define BSWAP_48(x) ((uint64_t)(BSWAP_64(x) >> 16))
-#define BSWAP_64(x) (((uint64_t)BSWAP_32((x) & 0xFFFFFFFFULL) << 32) | (uint64_t)BSWAP_32((x) >> 32))
-#else
-
 #if HAS_BUILTIN(__builtin_bswap16)
 #define BSWAP_16(x) ((uint16_t)__builtin_bswap16(x))
 #else
@@ -79,7 +70,6 @@
                                  (((x) &     0xFF00) << 40) | \
                                  (((x) &       0xFF) << 56)))
 #endif /* HAS_BUILTIN(__builtin_bswap64) */
-#endif /* (defined(CONFIG_CPU_CORTEX_M) && !defined(_MSC_VER)) */
 
 /** @def sys_le16_to_cpu
  *  @brief Convert 16-bit integer from little-endian to host endianness.
