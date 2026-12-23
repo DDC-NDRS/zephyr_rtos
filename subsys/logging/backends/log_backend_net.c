@@ -125,7 +125,7 @@ static int do_net_init(struct log_backend_net_ctx *ctx)
 	ctx->sock = ret;
 
 	if (IS_ENABLED(CONFIG_NET_HOSTNAME_ENABLE)) {
-		(void)strncpy(dev_hostname, net_hostname_get(), MAX_HOSTNAME_LEN);
+		(void)strlcpy(dev_hostname, net_hostname_get(), sizeof(dev_hostname));
 	}
 
 	ret = zsock_connect(ctx->sock, net_sad(&server_addr), server_addr_len);
