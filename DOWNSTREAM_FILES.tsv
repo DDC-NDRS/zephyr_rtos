@@ -656,7 +656,7 @@ M	samples/boards/nordic/dynamic_pinctrl/src/remap.c	format	-	-
 M	samples/drivers/lcd_cyclonev_socdk/prj.conf	-	-	-
 M	samples/kernel/metairq_dispatch/src/msgdev.c	format	-	-
 M	samples/net/lwm2m_client/prj.conf	-	-	-
-M	samples/net/secure_mqtt_sensor_actuator/src/device.c	code	-	-
+M	samples/net/secure_mqtt_sensor_actuator/src/device.c	code	e690fc0f858a	-
 M	samples/net/secure_mqtt_sensor_actuator/src/device.h	format	-	-
 M	samples/net/secure_mqtt_sensor_actuator/src/main.c	format	-	-
 M	samples/net/wifi/apsta_mode/prj.conf	-	-	-
@@ -718,7 +718,7 @@ M	subsys/bluetooth/host/direction.c	code	-	-
 M	subsys/bluetooth/host/gatt.c	code	-	-
 M	subsys/bluetooth/host/hci_core.c	code	-	-
 M	subsys/bluetooth/host/hci_core.h	format	-	-
-M	subsys/bluetooth/host/hci_raw.c	format	-	-
+M	subsys/bluetooth/host/hci_raw.c	format	82eef774e400	-
 M	subsys/bluetooth/host/hci_raw_internal.h	format	-	-
 M	subsys/bluetooth/host/id.c	code	-	-
 M	subsys/bluetooth/host/iso.c	code	-	-
