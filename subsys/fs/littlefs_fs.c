@@ -497,8 +497,7 @@ static void info_to_dirent(const struct lfs_info *info, struct fs_dirent *entry)
 	entry->type = ((info->type == LFS_TYPE_DIR) ?
 		       FS_DIR_ENTRY_DIR : FS_DIR_ENTRY_FILE);
 	entry->size = info->size;
-	strncpy(entry->name, info->name, sizeof(entry->name));
-	entry->name[sizeof(entry->name) - 1] = '\0';
+	strlcpy(entry->name, info->name, sizeof(entry->name));
 }
 
 static int littlefs_readdir(struct fs_dir_t *dp, struct fs_dirent *entry)

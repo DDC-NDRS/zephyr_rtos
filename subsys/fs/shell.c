@@ -107,8 +107,7 @@ static char cwd[MAX_PATH_LEN] = "/";
 
 static void create_abs_path(char const* name, char* path, size_t len) {
     if (name[0] == '/') {
-        strncpy(path, name, len);
-        path[len - 1] = '\0';
+        strlcpy(path, name, len);
     }
     else {
         if (cwd[1] == '\0') {
@@ -116,21 +115,16 @@ static void create_abs_path(char const* name, char* path, size_t len) {
             *path++ = '/';
             --len;
 
-            strncpy(path, name, len);
-            path[len - 1] = '\0';
+            strlcpy(path, name, len);
         }
         else {
-            strncpy(path, cwd, len);
-            path[len - 1] = '\0';
+            size_t plen = strlcpy(path, cwd, len);
 
-            size_t plen = strlen(path);
-
-            if (plen < len) {
+            if ((plen + 1U) < len) {
                 path += plen;
                 *path++ = '/';
                 len -= plen + 1U;
-                strncpy(path, name, len);
-                path[len - 1] = '\0';
+                strlcpy(path, name, len);
             }
         }
     }
@@ -142,7 +136,7 @@ static int cmd_cd(const struct shell* sh, size_t argc, char** argv) {
     int err;
 
     if (argc < 2) {
-        strcpy(cwd, "/");
+        strlcpy(cwd, "/", sizeof(cwd));
         return (0);
     }
 
@@ -150,7 +144,7 @@ static int cmd_cd(const struct shell* sh, size_t argc, char** argv) {
         char* prev = strrchr(cwd, '/');
 
         if (!prev || prev == cwd) {
-            strcpy(cwd, "/");
+            strlcpy(cwd, "/", sizeof(cwd));
         }
         else {
             *prev = '\0';
@@ -173,8 +167,7 @@ static int cmd_cd(const struct shell* sh, size_t argc, char** argv) {
         return -ENOTDIR;
     }
 
-    strncpy(cwd, path, sizeof(cwd));
-    cwd[sizeof(cwd) - 1] = '\0';
+    strlcpy(cwd, path, sizeof(cwd));
 
     return (0);
 }
@@ -185,8 +178,7 @@ static int cmd_ls(const struct shell* sh, size_t argc, char** argv) {
     int err;
 
     if (argc < 2) {
-        strncpy(path, cwd, sizeof(path));
-        path[sizeof(path) - 1] = '\0';
+        strlcpy(path, cwd, sizeof(path));
     }
     else {
         create_abs_path(argv[1], path, sizeof(path));
