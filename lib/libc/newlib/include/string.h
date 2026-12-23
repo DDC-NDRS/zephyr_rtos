@@ -31,6 +31,11 @@ char *strtok_r(char *__restrict __s, const char *__restrict __delim,
 size_t strnlen(const char *__s, size_t __maxlen);
 #endif
 
+/* newlib declares strlcpy() only if __BSD_VISIBLE is set. */
+#if !__BSD_VISIBLE
+size_t (strlcpy)(char *dst, const char *src, size_t size);
+#endif
+
 #ifdef __cplusplus
 }
 #endif
