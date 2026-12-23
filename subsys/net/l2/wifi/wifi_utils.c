@@ -342,8 +342,7 @@ int wifi_utils_parse_scan_bands(char const* scan_bands_str, uint8_t* band_map) {
         return (-EINVAL);
     }
 
-    strncpy(parse_str, scan_bands_str, sizeof(parse_str) - 1);
-    parse_str[sizeof(parse_str) - 1] = '\0';
+    strlcpy(parse_str, scan_bands_str, sizeof(parse_str));
 
     band_str = strtok_r(parse_str, ",", &ctx);
 

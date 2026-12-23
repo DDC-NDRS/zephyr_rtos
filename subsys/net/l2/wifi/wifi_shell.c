@@ -2615,11 +2615,11 @@ static int wifi_ap_config_args_to_params(const struct shell *sh, size_t argc, ch
 			break;
 #if defined(CONFIG_WIFI_NM_HOSTAPD_AP)
 		case 'n':
-			strncpy(params->ht_capab, state->optarg, WIFI_AP_IEEE_80211_CAPAB_MAX_LEN);
+			strlcpy(params->ht_capab, state->optarg, sizeof(params->ht_capab));
 			params->type |= WIFI_AP_CONFIG_PARAM_HT_CAPAB;
 			break;
 		case 'c':
-			strncpy(params->vht_capab, state->optarg, WIFI_AP_IEEE_80211_CAPAB_MAX_LEN);
+			strlcpy(params->vht_capab, state->optarg, sizeof(params->vht_capab));
 			params->type |= WIFI_AP_CONFIG_PARAM_VHT_CAPAB;
 			break;
 #endif
@@ -2881,7 +2881,7 @@ static int cmd_wifi_wps_pin(const struct shell *sh, size_t argc, char *argv[])
 		params.oper = WIFI_WPS_PIN_GET;
 	} else if (argc == 2) {
 		params.oper = WIFI_WPS_PIN_SET;
-		strncpy(params.pin, argv[1], WIFI_WPS_PIN_MAX_LEN);
+		strlcpy(params.pin, argv[1], sizeof(params.pin));
 	} else {
 		shell_help(sh);
 		return -ENOEXEC;
@@ -2932,7 +2932,7 @@ static int cmd_wifi_ap_wps_pin(const struct shell *sh, size_t argc, char *argv[]
 		params.oper = WIFI_WPS_PIN_GET;
 	} else if (argc == 2) {
 		params.oper = WIFI_WPS_PIN_SET;
-		strncpy(params.pin, argv[1], WIFI_WPS_PIN_MAX_LEN);
+		strlcpy(params.pin, argv[1], sizeof(params.pin));
 	} else {
 		shell_help(sh);
 		return -ENOEXEC;
@@ -3472,7 +3472,8 @@ static int parse_dpp_args_auth_init(const struct shell *sh, size_t argc, char *a
 			params->u.auth_init.conf = shell_strtol(state->optarg, 10, &ret);
 			break;
 		case 's':
-			strncpy(params->u.auth_init.ssid, state->optarg, WIFI_SSID_MAX_LEN);
+			strlcpy(params->u.auth_init.ssid, state->optarg,
+				sizeof(params->u.auth_init.ssid));
 			break;
 		case 'i':
 			/* Unused, but parsing to avoid unknown option error */
@@ -3663,7 +3664,8 @@ static int parse_dpp_args_set_config_param(const struct shell *sh, size_t argc, 
 			params->u.configurator_set.conf = shell_strtol(state->optarg, 10, &ret);
 			break;
 		case 's':
-			strncpy(params->u.configurator_set.ssid, state->optarg, WIFI_SSID_MAX_LEN);
+			strlcpy(params->u.configurator_set.ssid, state->optarg,
+				sizeof(params->u.configurator_set.ssid));
 			break;
 		case 'i':
 			/* Unused, but parsing to avoid unknown option error */
@@ -3725,7 +3727,7 @@ static int cmd_wifi_dpp_qr_code(const struct shell *sh, size_t argc, char *argv[
 	params.action = WIFI_DPP_QR_CODE;
 
 	if (argc >= 2) {
-		strncpy(params.u.dpp_qr_code, argv[1], WIFI_DPP_QRCODE_MAX_LEN);
+		strlcpy(params.u.dpp_qr_code, argv[1], sizeof(params.u.dpp_qr_code));
 	}
 
 	if (net_mgmt(NET_REQUEST_WIFI_DPP, iface, &params, sizeof(params))) {
@@ -3920,7 +3922,7 @@ static int cmd_wifi_dpp_ap_qr_code(const struct shell *sh, size_t argc, char *ar
 	params.action = WIFI_DPP_QR_CODE;
 
 	if (argc >= 2) {
-		strncpy(params.u.dpp_qr_code, argv[1], WIFI_DPP_QRCODE_MAX_LEN);
+		strlcpy(params.u.dpp_qr_code, argv[1], sizeof(params.u.dpp_qr_code));
 	}
 
 	if (net_mgmt(NET_REQUEST_WIFI_DPP, iface, &params, sizeof(params))) {
@@ -4114,9 +4116,8 @@ static int cmd_wifi_p2p_set_dev_name(const struct shell *sh, size_t argc, char *
 						 WIFI_P2P_DEVICE_NAME_MAX_LEN);
 					return -EINVAL;
 				}
-				strncpy(params.device_name, state->optarg,
-					WIFI_P2P_DEVICE_NAME_MAX_LEN);
-				params.device_name[WIFI_P2P_DEVICE_NAME_MAX_LEN] = '\0';
+				strlcpy(params.device_name, state->optarg,
+					sizeof(params.device_name));
 				break;
 			case 'i':
 				/* Already consumed by get_iface(); accepted here so
@@ -4273,8 +4274,7 @@ static int cmd_wifi_p2p_connect(const struct shell *sh, size_t argc, char *argv[
 	} else if (strcmp(method_arg, "pin") == 0) {
 		if (argc > 3 && argv[3][0] != '-') {
 			params.connect.method = WIFI_P2P_METHOD_KEYPAD;
-			strncpy(params.connect.pin, argv[3], WIFI_WPS_PIN_MAX_LEN);
-			params.connect.pin[WIFI_WPS_PIN_MAX_LEN] = '\0';
+			strlcpy(params.connect.pin, argv[3], sizeof(params.connect.pin));
 		} else {
 			params.connect.method = WIFI_P2P_METHOD_DISPLAY;
 			params.connect.pin[0] = '\0';
@@ -4457,9 +4457,7 @@ static int cmd_wifi_p2p_group_remove(const struct shell *sh, size_t argc, char *
 	}
 
 	params.oper = WIFI_P2P_GROUP_REMOVE;
-	strncpy(params.group_remove.ifname, argv[1],
-		CONFIG_NET_INTERFACE_NAME_LEN);
-	params.group_remove.ifname[CONFIG_NET_INTERFACE_NAME_LEN] = '\0';
+	strlcpy(params.group_remove.ifname, argv[1], sizeof(params.group_remove.ifname));
 
 	if (net_mgmt(NET_REQUEST_WIFI_P2P_OPER, iface, &params, sizeof(params))) {
 		PR_WARNING("P2P group remove request failed\n");
@@ -4518,9 +4516,8 @@ static int cmd_wifi_p2p_invite(const struct shell *sh, size_t argc, char *argv[]
 			break;
 		case 'g':
 			params.invite.type = WIFI_P2P_INVITE_GROUP;
-			strncpy(params.invite.group_ifname, state->optarg,
-				CONFIG_NET_INTERFACE_NAME_LEN);
-			params.invite.group_ifname[CONFIG_NET_INTERFACE_NAME_LEN] = '\0';
+			strlcpy(params.invite.group_ifname, state->optarg,
+				sizeof(params.invite.group_ifname));
 			break;
 		case 'P':
 			if (sscanf(state->optarg, "%hhx:%hhx:%hhx:%hhx:%hhx:%hhx",
@@ -4831,9 +4828,8 @@ static int parse_nan_args_publish(const struct shell *sh, size_t argc, char *arg
 		state = sys_getopt_state_get();
 		switch (opt) {
 		case 's':
-			strncpy(params->publish.service_name, state->optarg,
-				WIFI_NAN_MAX_SERVICE_NAME_LEN - 1);
-			params->publish.service_name[WIFI_NAN_MAX_SERVICE_NAME_LEN - 1] = '\0';
+			strlcpy(params->publish.service_name, state->optarg,
+				sizeof(params->publish.service_name));
 			break;
 		case 'p':
 			params->publish.srv_proto_type = shell_strtol(state->optarg, 10, &ret);
@@ -4850,9 +4846,8 @@ static int parse_nan_args_publish(const struct shell *sh, size_t argc, char *arg
 			params->publish.freq = shell_strtoul(state->optarg, 10, &ret);
 			break;
 		case 'l': {
-			strncpy(params->publish.freq_list, state->optarg,
-				sizeof(params->publish.freq_list) - 1);
-			params->publish.freq_list[sizeof(params->publish.freq_list) - 1] = '\0';
+			strlcpy(params->publish.freq_list, state->optarg,
+				sizeof(params->publish.freq_list));
 			break;
 		}
 		case 'd':
@@ -4992,9 +4987,8 @@ static int parse_nan_args_subscribe(const struct shell *sh, size_t argc, char *a
 		state = sys_getopt_state_get();
 		switch (opt) {
 		case 's':
-			strncpy(params->subscribe.service_name, state->optarg,
-				WIFI_NAN_MAX_SERVICE_NAME_LEN - 1);
-			params->subscribe.service_name[WIFI_NAN_MAX_SERVICE_NAME_LEN - 1] = '\0';
+			strlcpy(params->subscribe.service_name, state->optarg,
+				sizeof(params->subscribe.service_name));
 			break;
 		case 'p':
 			params->subscribe.srv_proto_type = shell_strtol(state->optarg, 10, &ret);
@@ -5262,8 +5256,8 @@ static int parse_nan_args_set(const struct shell *sh, size_t argc, char *argv[],
 		return -EINVAL;
 	}
 
-	strncpy(params->set.param, argv[1], sizeof(params->set.param) - 1);
-	strncpy(params->set.value, argv[2], sizeof(params->set.value) - 1);
+	strlcpy(params->set.param, argv[1], sizeof(params->set.param));
+	strlcpy(params->set.value, argv[2], sizeof(params->set.value));
 	return 0;
 }
 
