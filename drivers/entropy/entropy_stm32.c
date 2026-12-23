@@ -223,7 +223,6 @@ static int rng_clkdiv_get(uint32_t *cr_clkdiv)
 static int configure_rng(void)
 {
 	__maybe_unused RNG_TypeDef *rng = TRNG_BASE;
-	__maybe_unused int res;
 
 #ifdef STM32_CONDRST_SUPPORT
 	uint32_t desired_nist_cfg = DT_INST_PROP_OR(0, nist_config, 0U);
@@ -252,7 +251,7 @@ static int configure_rng(void)
 
 #if defined(CONFIG_SOC_SERIES_STM32MP13X) && !DT_INST_NODE_HAS_PROP(0, nist_config)
 	/* The noise source clock is limited: derive CLKDIV from the actual kernel clock rate */
-	res = rng_clkdiv_get(&desired_nist_cfg);
+	int res = rng_clkdiv_get(&desired_nist_cfg);
 	if (res != 0) {
 		return res;
 	}
