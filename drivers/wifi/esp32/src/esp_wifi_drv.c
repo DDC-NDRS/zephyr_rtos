@@ -2654,13 +2654,8 @@ static int esp32_wifi_status(const struct device* dev __unused,
             break;
     }
 
-    strncpy(status->ssid, data->status.ssid, WIFI_SSID_MAX_LEN);
-
-    /* Ensure the result is NUL terminated */
-    status->ssid[WIFI_SSID_MAX_LEN - 1] = '\0';
-
-    /* We know it is NUL terminated, so we can use strlen */
-    status->ssid_len  = strlen(data->status.ssid);
+    /* Both buffers hold WIFI_SSID_MAX_LEN characters and the terminator */
+    status->ssid_len = strlcpy(status->ssid, data->status.ssid, sizeof(status->ssid));
 
     /* Derived from the channel below, once the channel is known. */
     status->band      = WIFI_FREQ_BAND_UNKNOWN;
