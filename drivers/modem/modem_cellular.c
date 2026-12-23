@@ -480,7 +480,7 @@ void modem_cellular_chat_on_imei(struct modem_chat* chat, char** argv, uint16_t 
     strncpy(data->imei, argv[1], sizeof(data->imei) - 1);
     modem_cellular_emit_modem_info(data, CELLULAR_MODEM_INFO_IMEI);
 
-    strncpy(data->sn, argv[1], sizeof(data->sn) - 1);
+    strlcpy(data->sn, argv[1], sizeof(data->sn));
     modem_cellular_emit_modem_info(data, CELLULAR_MODEM_INFO_SERIAL_NUMBER);
 }
 
@@ -492,7 +492,7 @@ void modem_cellular_chat_on_cgsn_sn(struct modem_chat* chat, char** argv, uint16
         return;
     }
 
-    strncpy(data->sn, argv[1], sizeof(data->sn) - 1);
+    strlcpy(data->sn, argv[1], sizeof(data->sn));
     modem_cellular_emit_modem_info(data, CELLULAR_MODEM_INFO_SERIAL_NUMBER);
 }
 
@@ -530,7 +530,7 @@ void modem_cellular_chat_on_cgmm(struct modem_chat* chat, char** argv, uint16_t 
         return;
     }
 
-    strncpy(data->model_id, argv[1], sizeof(data->model_id) - 1);
+    strlcpy(data->model_id, argv[1], sizeof(data->model_id));
     modem_cellular_emit_modem_info(data, CELLULAR_MODEM_INFO_MODEL_ID);
 }
 
@@ -542,7 +542,7 @@ void modem_cellular_chat_on_cgmi(struct modem_chat* chat, char** argv, uint16_t 
         return;
     }
 
-    strncpy(data->manufacturer, argv[1], sizeof(data->manufacturer) - 1);
+    strlcpy(data->manufacturer, argv[1], sizeof(data->manufacturer));
     modem_cellular_emit_modem_info(data, CELLULAR_MODEM_INFO_MANUFACTURER);
 }
 
@@ -554,7 +554,7 @@ void modem_cellular_chat_on_cgmr(struct modem_chat* chat, char** argv, uint16_t 
         return;
     }
 
-    strncpy(data->fw_version, argv[1], sizeof(data->fw_version) - 1);
+    strlcpy(data->fw_version, argv[1], sizeof(data->fw_version));
     modem_cellular_emit_modem_info(data, CELLULAR_MODEM_INFO_FW_VERSION);
 }
 
@@ -589,7 +589,7 @@ void modem_cellular_chat_on_iccid(struct modem_chat* chat, char** argv, uint16_t
         return;
     }
 
-    strncpy(data->iccid, argv[1], sizeof(data->iccid) - 1);
+    strlcpy(data->iccid, argv[1], sizeof(data->iccid));
     modem_cellular_emit_modem_info(data, CELLULAR_MODEM_INFO_SIM_ICCID);
 }
 
@@ -601,7 +601,7 @@ void modem_cellular_chat_on_imsi(struct modem_chat* chat, char** argv, uint16_t 
         return;
     }
 
-    strncpy(data->imsi, argv[1], sizeof(data->imsi) - 1);
+    strlcpy(data->imsi, argv[1], sizeof(data->imsi));
     modem_cellular_emit_modem_info(data, CELLULAR_MODEM_INFO_SIM_IMSI);
 }
 
@@ -3217,10 +3217,8 @@ static int modem_cellular_get_modem_info(const struct device* dev,
 
     /* All internal copies of modem info are NUL terminated.
      * Copy at most `size - 1` bytes of the info to the output.
-     * Manually NUL terminate the output.
      */
-    strncpy(info, info_str, size - 1);
-    info[size - 1] = '\0';
+    strlcpy(info, info_str, size);
 
     return (0);
 }
@@ -3312,8 +3310,7 @@ static int modem_cellular_set_apn(const struct device* dev, char const* apn) {
         goto out;
     }
 
-    strncpy(data->apn, apn, MODEM_CELLULAR_DATA_APN_LEN - 1);
-    data->apn[MODEM_CELLULAR_DATA_APN_LEN - 1] = '\0';
+    strlcpy(data->apn, apn, sizeof(data->apn));
 
     /* Wake the state-machine if it is parked in WAIT_FOR_APN */
     modem_cellular_delegate_event(data, MODEM_CELLULAR_EVENT_APN_SET);
@@ -3576,8 +3573,7 @@ void modem_cellular_ztest_halt(struct device const* dev) {
 static void modem_cellular_init_apn(struct modem_cellular_data* data) {
     #ifdef CONFIG_MODEM_CELLULAR_APN
     if (strlen(CONFIG_MODEM_CELLULAR_APN) > 0) {
-        strncpy(data->apn, CONFIG_MODEM_CELLULAR_APN, sizeof(data->apn) - 1);
-        data->apn[sizeof(data->apn) - 1] = '\0';
+        strlcpy(data->apn, CONFIG_MODEM_CELLULAR_APN, sizeof(data->apn));
     }
     #endif
 

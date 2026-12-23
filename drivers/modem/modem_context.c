@@ -54,7 +54,7 @@ int modem_context_sprint_ip_addr(const struct net_sockaddr* addr, char* buf, siz
     if (buf_size < sizeof(unknown_str)) {
         return (-ENOMEM);
     }
-    strcpy(buf, unknown_str);
+    strlcpy(buf, unknown_str, buf_size);
 
     return (0);
 }
