@@ -231,7 +231,7 @@ static void history_handle(struct shell const* sh, bool up) {
             uint16_t cmd_len = z_shell_strlen(ctx->cmd_buff);
 
             if (cmd_len) {
-                strcpy(ctx->temp_buff, ctx->cmd_buff);
+                strlcpy(ctx->temp_buff, ctx->cmd_buff, sizeof(ctx->temp_buff));
             }
             else {
                 ctx->temp_buff[0] = '\0';
@@ -249,7 +249,7 @@ static void history_handle(struct shell const* sh, bool up) {
 
     /* On exiting history mode print backed up command. */
     if (!history_mode) {
-        strcpy(ctx->cmd_buff, ctx->temp_buff);
+        strlcpy(ctx->cmd_buff, ctx->temp_buff, sizeof(ctx->cmd_buff));
         len = z_shell_strlen(ctx->cmd_buff);
     }
 
@@ -792,8 +792,7 @@ static uint16_t common_beginning_find(struct shell const* sh,
 
     match = z_shell_cmd_get(cmd, first, &dynamic_entry);
     __ASSERT_NO_MSG(match);
-    strncpy(ctx->temp_buff, match->syntax,
-            (sizeof(ctx->temp_buff) - 1));
+    strlcpy(ctx->temp_buff, match->syntax, sizeof(ctx->temp_buff));
 
     *str = match->syntax;
 
@@ -837,9 +836,7 @@ static uint16_t root_common_beginning_find(struct shell const* sh,
         }
 
         if (first) {
-            strncpy(ctx->temp_buff, match->syntax,
-                    (sizeof(ctx->temp_buff) - 1));
-            ctx->temp_buff[sizeof(ctx->temp_buff) - 1] = '\0';
+            strlcpy(ctx->temp_buff, match->syntax, sizeof(ctx->temp_buff));
             *str = match->syntax;
             first = false;
             continue;
@@ -863,9 +860,7 @@ static uint16_t root_common_beginning_find(struct shell const* sh,
         }
 
         if (first) {
-            strncpy(ctx->temp_buff, shell_aliases[idx].alias,
-                    (sizeof(ctx->temp_buff) - 1));
-            ctx->temp_buff[sizeof(ctx->temp_buff) - 1] = '\0';
+            strlcpy(ctx->temp_buff, shell_aliases[idx].alias, sizeof(ctx->temp_buff));
             *str = shell_aliases[idx].alias;
             first = false;
             idx++;
@@ -2210,7 +2205,7 @@ int shell_prompt_change(struct shell const* sh, char const* prompt) {
         return (-EINVAL);
     }
 
-    strcpy(sh->ctx->prompt, prompt);
+    strlcpy(sh->ctx->prompt, prompt, sizeof(sh->ctx->prompt));
 
     sh->ctx->vt100_ctx.cons.name_len = prompt_length;
 
@@ -2256,7 +2251,7 @@ int shell_execute_cmd(struct shell const* sh, char const* cmd) {
                                       " from command context");
     struct shell_ctx* ctx = sh->ctx;
 
-    strcpy(ctx->cmd_buff, cmd);
+    strlcpy(ctx->cmd_buff, cmd, sizeof(ctx->cmd_buff));
     ctx->cmd_buff_len = cmd_len;
     ctx->cmd_buff_pos = cmd_len;
 
