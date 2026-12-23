@@ -554,7 +554,11 @@ static void adc_stm32_set_internal_channel(const struct device *dev, uint8_t int
 #endif
 #if defined(LL_ADC_PATH_INTERNAL_VDDCORE) || defined(CONFIG_SOC_SERIES_STM32H5X)
 	case STM32_ADC_INPUT_VDDCORE:
-#ifdef LL_ADC_PATH_INTERNAL_VDDCORE
+#if defined(CONFIG_SOC_SERIES_STM32MP13X)
+		/* Acts on ADC2->OR, whatever the instance */
+		LL_ADC_SetCommonPathInternalChAdd(STM32_ADC_COMMON_INSTANCE(adc),
+						  LL_ADC_PATH_INTERNAL_VDDCORE);
+#elif defined(LL_ADC_PATH_INTERNAL_VDDCORE)
 		LL_ADC_SetPathInternalChAdd(adc, LL_ADC_PATH_INTERNAL_VDDCORE);
 #else
 		LL_ADC_EnableChannelVDDcore(adc);
@@ -636,7 +640,10 @@ static void adc_stm32_clear_internal_channels(const struct device *dev)
 #endif /* LL_ADC_PATH_INTERNAL_VBAT */
 
 	if ((data->internal_channel_mask & BIT(STM32_ADC_INPUT_VDDCORE)) != 0U) {
-#ifdef LL_ADC_PATH_INTERNAL_VDDCORE
+#if defined(CONFIG_SOC_SERIES_STM32MP13X)
+		LL_ADC_SetCommonPathInternalChRem(STM32_ADC_COMMON_INSTANCE(adc),
+						  LL_ADC_PATH_INTERNAL_VDDCORE);
+#elif defined(LL_ADC_PATH_INTERNAL_VDDCORE)
 		LL_ADC_SetPathInternalChRem(adc, LL_ADC_PATH_INTERNAL_VDDCORE);
 #elif defined(CONFIG_SOC_SERIES_STM32H5X)
 		LL_ADC_DisableChannelVDDcore(adc);
@@ -971,6 +978,7 @@ static void adc_stm32_calibration_delay(const struct device *dev)
 
 	if (clock_control_get_rate(clk, (clock_control_subsys_t)&clk_cfg->pclken, &adc_rate) < 0) {
 		LOG_ERR("ADC clock rate get error.");
+		return;
 	}
 
 	if (adc_rate == 0) {
@@ -1052,6 +1060,7 @@ static void adc_stm32_calibration_start(const struct device *dev, __maybe_unused
 	defined(CONFIG_SOC_SERIES_STM32H5X) || \
 	defined(CONFIG_SOC_SERIES_STM32H7PX) || \
 	defined(CONFIG_SOC_SERIES_STM32H7RSX) || \
+	defined(CONFIG_SOC_SERIES_STM32MP13X) || \
 	defined(CONFIG_SOC_SERIES_STM32WBX) || \
 	defined(CONFIG_SOC_SERIES_STM32G4X) || \
 	defined(CONFIG_SOC_SERIES_STM32G5X)

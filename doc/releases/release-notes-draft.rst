@@ -79,6 +79,11 @@ Libraries / Subsystems
   * xtensa: Suspend-to-RAM (:kconfig:option:`CONFIG_PM_S2RAM`) is now supported on
     single-core Xtensa targets that build the Zephyr reset vector.
 
+* Base64
+
+  * :c:func:`base64url_encode` and :c:func:`base64url_decode` for the URL and filename safe
+    alphabet of RFC 4648 section 5.
+
 * Bluetooth
 
   * Added a HID Service server (:kconfig:option:`CONFIG_BT_HIDS`), the service
@@ -622,6 +627,11 @@ Other notable changes
     recovery. This applies to all RW6xx boards using the default clock
     initialization, including builds without system power management. See the
     :ref:`migration guide <migration_4.6>` for downstream voltage configuration.
+
+* Raspberry Pi
+
+  * RP2040 now supports 200 MHz system and peripheral clocks. The default remains 125 MHz.
+    Use the :ref:`snippet-rp2040-200mhz` snippet to enable 200 MHz operation.
 
 * Sensors
 

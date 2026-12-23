@@ -1,4 +1,4 @@
-# Files that differ from upstream 27f5012693fe7be417e59b01b244e97332b3818e
+# Files that differ from upstream 0517b3e2c55de262f73b6dbacc5a48925901bf0c
 status	path	check	audited	follows
 M	VERSION	-	-	-
 M	arch/arm/core/cortex_a_r/thread.c	code	-	-
@@ -615,6 +615,8 @@ M	kernel/work.c	code	-	-
 M	lib/heap/heap.c	code	-	-
 M	lib/heap/heap.h	code	-	-
 M	lib/heap/multi_heap.c	code	-	-
+M	lib/libc/newlib/include/string.h	code	-	-
+A	lib/libc/picolibc/include/string.h	-	-	-
 M	lib/net_buf/buf.c	code	-	-
 M	lib/net_buf/buf_simple.c	code	-	-
 M	lib/os/Kconfig	-	-	-
@@ -746,7 +748,7 @@ M	subsys/ipc/ipc_service/backends/ipc_icbmsg.c	format	-	-
 M	subsys/ipc/ipc_service/backends/ipc_icmsg.c	format	-	-
 M	subsys/ipc/ipc_service/backends/ipc_icmsg_me_follower.c	format	-	-
 M	subsys/ipc/ipc_service/backends/ipc_icmsg_me_initiator.c	format	-	-
-M	subsys/ipc/ipc_service/backends/ipc_rpmsg_static_vrings.c	format	-	-
+M	subsys/ipc/ipc_service/backends/ipc_rpmsg_static_vrings.c	code	-	-
 M	subsys/kvss/nvs/nvs.c	code	-	-
 M	subsys/kvss/nvs/nvs_priv.h	format	-	-
 M	subsys/kvss/zms/zms.c	code	-	-
@@ -828,7 +830,7 @@ M	subsys/net/ip/udp.c	code	-	-
 M	subsys/net/ip/utils.c	code	-	-
 M	subsys/net/l2/ethernet/arp.c	format	-	-
 M	subsys/net/l2/ethernet/arp.h	format	-	-
-M	subsys/net/l2/ethernet/ethernet.c	format	-	-
+M	subsys/net/l2/ethernet/ethernet.c	code	-	-
 M	subsys/net/l2/ieee802154/ieee802154.c	format	-	-
 M	subsys/net/l2/ppp/ipcp.c	format	-	-
 M	subsys/net/l2/wifi/wifi_mgmt.c	code	-	-
@@ -836,14 +838,14 @@ M	subsys/net/l2/wifi/wifi_nm.c	format	-	-
 M	subsys/net/l2/wifi/wifi_shell.c	code	-	-
 M	subsys/net/l2/wifi/wifi_utils.c	code	-	-
 M	subsys/net/lib/config/init.c	format	-	-
-M	subsys/net/lib/config/init_clock_sntp.c	format	-	-
+M	subsys/net/lib/config/init_clock_sntp.c	code	-	-
 M	subsys/net/lib/dhcpv4/dhcpv4.c	code	-	-
 M	subsys/net/lib/dhcpv4/dhcpv4_server.c	code	-	-
 M	subsys/net/lib/dns/dispatcher.c	code	-	-
 M	subsys/net/lib/dns/dns_pack.c	code	-	-
 M	subsys/net/lib/dns/dns_sd.c	format	-	-
 M	subsys/net/lib/dns/llmnr_responder.c	format	-	-
-M	subsys/net/lib/dns/mdns_responder.c	format	-	-
+M	subsys/net/lib/dns/mdns_responder.c	code	-	-
 M	subsys/net/lib/dns/resolve.c	code	-	-
 M	subsys/net/lib/lwm2m/lwm2m_engine.c	code	-	-
 M	subsys/net/lib/lwm2m/lwm2m_observation.c	code	-	-
@@ -856,7 +858,7 @@ M	subsys/net/lib/mqtt/mqtt_transport.c	code	-	-
 M	subsys/net/lib/mqtt/mqtt_transport_socket_tcp.c	code	-	-
 M	subsys/net/lib/mqtt/mqtt_transport_socket_tls.c	code	-	-
 M	subsys/net/lib/mqtt_sn/mqtt_sn.c	code	-	-
-M	subsys/net/lib/mqtt_sn/mqtt_sn_transport_udp.c	format	-	-
+M	subsys/net/lib/mqtt_sn/mqtt_sn_transport_udp.c	code	-	-
 M	subsys/net/lib/shell/dns.c	code	-	-
 M	subsys/net/lib/shell/iface.c	code	-	-
 M	subsys/net/lib/shell/ipv4.c	format	-	-
@@ -872,7 +874,7 @@ M	subsys/net/lib/sockets/sockets_service.c	code	-	-
 M	subsys/net/lib/sockets/sockets_tls.c	code	-	-
 M	subsys/net/lib/wifi_credentials/wifi_credentials.c	code	-	-
 M	subsys/net/lib/wifi_credentials/wifi_credentials_shell.c	format	-	-
-M	subsys/net/lib/zperf/zperf_shell.c	format	-	-
+M	subsys/net/lib/zperf/zperf_shell.c	code	-	-
 M	subsys/pm/pm.c	code	-	-
 M	subsys/portability/posix/c_lib_ext/getopt/getopt.h	format	-	-
 M	subsys/portability/posix/options/file_system_r.c	code	-	-

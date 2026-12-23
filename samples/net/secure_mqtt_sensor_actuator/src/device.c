@@ -82,7 +82,7 @@ int device_read_sensor(struct sensor_sample* sample) {
 }
 
 int device_write_led(enum led_id led_idx, enum led_state state) {
-    int rc;
+    int rc = 0;
 
     switch (state) {
         case LED_OFF :
@@ -90,7 +90,7 @@ int device_write_led(enum led_id led_idx, enum led_state state) {
                 LOG_INF("LED %d OFF", led_idx);
                 break;
             }
-            led_off(dev_leds, led_idx);
+            rc = led_off(dev_leds, led_idx);
             break;
 
         case LED_ON :
@@ -98,7 +98,7 @@ int device_write_led(enum led_id led_idx, enum led_state state) {
                 LOG_INF("LED %d ON", led_idx);
                 break;
             }
-            led_on(dev_leds, led_idx);
+            rc = led_on(dev_leds, led_idx);
             break;
 
         default :
