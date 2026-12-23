@@ -2264,7 +2264,7 @@ int supplicant_candidate_scan(const struct device *dev __unused, struct net_if *
 		cur_freq = wpa_s->current_bss->freq;
 	}
 
-	strcpy(pos, "freq=");
+	strlcpy(pos, "freq=", end - pos);
 	pos += 5;
 
 	/* Add current AP frequency first */
@@ -2988,7 +2988,7 @@ int dpp_params_to_cmd(struct wifi_dpp_params *params, char *cmd, size_t max_len)
 
 	switch (params->action) {
 	case WIFI_DPP_CONFIGURATOR_ADD:
-		strncpy(pos, "DPP_CONFIGURATOR_ADD", end - pos);
+		strlcpy(pos, "DPP_CONFIGURATOR_ADD", end - pos);
 		STR_CUR_TO_END(pos);
 
 		if (params->u.configurator_add.curve) {
@@ -3004,7 +3004,7 @@ int dpp_params_to_cmd(struct wifi_dpp_params *params, char *cmd, size_t max_len)
 		}
 		break;
 	case WIFI_DPP_AUTH_INIT:
-		strncpy(pos, "DPP_AUTH_INIT", end - pos);
+		strlcpy(pos, "DPP_AUTH_INIT", end - pos);
 		STR_CUR_TO_END(pos);
 
 		if (params->u.auth_init.peer) {
@@ -3020,7 +3020,7 @@ int dpp_params_to_cmd(struct wifi_dpp_params *params, char *cmd, size_t max_len)
 		}
 
 		if (params->u.auth_init.ssid[0]) {
-			strncpy(pos, " ssid=", end - pos);
+			strlcpy(pos, " ssid=", end - pos);
 			STR_CUR_TO_END(pos);
 			dpp_ssid_bin2str(pos, params->u.auth_init.ssid,
 					 WIFI_SSID_MAX_LEN * 2);
@@ -3040,7 +3040,7 @@ int dpp_params_to_cmd(struct wifi_dpp_params *params, char *cmd, size_t max_len)
 		}
 		break;
 	case WIFI_DPP_QR_CODE:
-		strncpy(pos, "DPP_QR_CODE", end - pos);
+		strlcpy(pos, "DPP_QR_CODE", end - pos);
 		STR_CUR_TO_END(pos);
 
 		if (params->u.dpp_qr_code[0]) {
@@ -3048,7 +3048,7 @@ int dpp_params_to_cmd(struct wifi_dpp_params *params, char *cmd, size_t max_len)
 		}
 		break;
 	case WIFI_DPP_CHIRP:
-		strncpy(pos, "DPP_CHIRP", end - pos);
+		strlcpy(pos, "DPP_CHIRP", end - pos);
 		STR_CUR_TO_END(pos);
 
 		if (params->u.chirp.id) {
@@ -3061,7 +3061,7 @@ int dpp_params_to_cmd(struct wifi_dpp_params *params, char *cmd, size_t max_len)
 		}
 		break;
 	case WIFI_DPP_LISTEN:
-		strncpy(pos, "DPP_LISTEN", end - pos);
+		strlcpy(pos, "DPP_LISTEN", end - pos);
 		STR_CUR_TO_END(pos);
 
 		if (params->u.listen.freq) {
@@ -3076,11 +3076,11 @@ int dpp_params_to_cmd(struct wifi_dpp_params *params, char *cmd, size_t max_len)
 		}
 		break;
 	case WIFI_DPP_BOOTSTRAP_GEN:
-		strncpy(pos, "DPP_BOOTSTRAP_GEN", end - pos);
+		strlcpy(pos, "DPP_BOOTSTRAP_GEN", end - pos);
 		STR_CUR_TO_END(pos);
 
 		if (params->u.bootstrap_gen.type) {
-			strncpy(pos, " type=qrcode", end - pos);
+			strlcpy(pos, " type=qrcode", end - pos);
 			STR_CUR_TO_END(pos);
 		}
 
@@ -3108,7 +3108,7 @@ int dpp_params_to_cmd(struct wifi_dpp_params *params, char *cmd, size_t max_len)
 		snprintf(pos, end - pos, "DPP_BOOTSTRAP_GET_URI %d", params->u.id);
 		break;
 	case WIFI_DPP_SET_CONF_PARAM:
-		strncpy(pos, "SET dpp_configurator_params", end - pos);
+		strlcpy(pos, "SET dpp_configurator_params", end - pos);
 		STR_CUR_TO_END(pos);
 
 		if (params->u.configurator_set.peer) {
@@ -3124,7 +3124,7 @@ int dpp_params_to_cmd(struct wifi_dpp_params *params, char *cmd, size_t max_len)
 		}
 
 		if (params->u.configurator_set.ssid[0]) {
-			strncpy(pos, " ssid=", end - pos);
+			strlcpy(pos, " ssid=", end - pos);
 			STR_CUR_TO_END(pos);
 			dpp_ssid_bin2str(pos, params->u.configurator_set.ssid,
 					 WIFI_SSID_MAX_LEN * 2);
@@ -3224,7 +3224,7 @@ static void append_nan_ssi(char **pos, char *end, const uint8_t *ssi, size_t ssi
 
 static void nan_publish_to_cmd(struct wifi_nan_params *params, char **pos, char *end)
 {
-	strncpy(*pos, "NAN_PUBLISH", end - *pos);
+	strlcpy(*pos, "NAN_PUBLISH", end - *pos);
 	STR_CUR_TO_END(*pos);
 
 	if (params->publish.service_name[0]) {
@@ -3274,7 +3274,7 @@ static void nan_publish_to_cmd(struct wifi_nan_params *params, char **pos, char 
 
 static void nan_subscribe_to_cmd(struct wifi_nan_params *params, char **pos, char *end)
 {
-	strncpy(*pos, "NAN_SUBSCRIBE", end - *pos);
+	strlcpy(*pos, "NAN_SUBSCRIBE", end - *pos);
 	STR_CUR_TO_END(*pos);
 
 	if (params->subscribe.service_name[0]) {
@@ -3360,22 +3360,22 @@ static int nan_params_to_cmd(struct wifi_nan_params *params, char *cmd, size_t m
 
 	switch (params->op) {
 	case WIFI_NAN_OP_START:
-		strncpy(pos, "NAN_START", end - pos);
+		strlcpy(pos, "NAN_START", end - pos);
 		break;
 
 	case WIFI_NAN_OP_STOP:
-		strncpy(pos, "NAN_STOP", end - pos);
+		strlcpy(pos, "NAN_STOP", end - pos);
 		break;
 
 	case WIFI_NAN_OP_SET:
 		return nan_set_to_cmd(params, pos, end - pos);
 
 	case WIFI_NAN_OP_UPDATE_CONF:
-		strncpy(pos, "NAN_UPDATE_CONF", end - pos);
+		strlcpy(pos, "NAN_UPDATE_CONF", end - pos);
 		break;
 
 	case WIFI_NAN_OP_STATUS:
-		strncpy(pos, "NAN_STATUS", end - pos);
+		strlcpy(pos, "NAN_STATUS", end - pos);
 		break;
 
 	case WIFI_NAN_OP_PUBLISH:
