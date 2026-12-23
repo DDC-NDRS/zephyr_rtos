@@ -68,6 +68,7 @@
 #if defined(_MSC_VER)                       /* #CUSTOM@NDRS */
 #include <immintrin.h>
 #include <stdalign.h>
+#include <string.h>
 #define __attribute__(...)
 #define __alignof__             alignof
 #define __builtin_ctz           _tzcnt_u32
@@ -90,6 +91,20 @@ static inline int __builtin_clzll(unsigned long long int x) {
         // Otherwise, apply __builtin_clz to the lower 32 bits and add 32 to the result.
         return __builtin_clz(lower) + 32;
     }
+}
+
+/* The Microsoft C library has no strlcpy(). */
+static inline size_t strlcpy(char* dst, const char* src, size_t size) {
+    size_t len = strlen(src);
+
+    if (size > 0U) {
+        size_t n = (len < size) ? len : (size - 1U);
+
+        memcpy(dst, src, n);
+        dst[n] = '\0';
+    }
+
+    return (len);
 }
 
 #endif
