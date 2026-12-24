@@ -11,10 +11,12 @@
 
 #include <zephyr/drivers/can.h>
 #include "can_mcan.h"
+#include <zephyr/drivers/clock_control.h>
 #include <zephyr/drivers/pinctrl.h>
 #include <zephyr/irq.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/pm/policy.h>
 #include <soc.h>
 
 LOG_MODULE_REGISTER(can_sam0, CONFIG_CAN_LOG_LEVEL);
@@ -34,11 +36,17 @@ struct can_sam0_config {
     mem_addr_t mram;
     void (*config_irq)(void);
     const struct pinctrl_dev_config* pcfg;
+    #ifdef CONFIG_SOC_FAMILY_ATMEL_SAM0
     volatile uint32_t* mclk;
     uint32_t mclk_mask;
     uint32_t gclk_gen;
     uint16_t gclk_id;
     int divider;
+    #else
+    const struct device* clock_dev;
+    clock_control_subsys_t mclk_sys;
+    clock_control_subsys_t gclk_sys;
+    #endif /* CONFIG_SOC_FAMILY_ATMEL_SAM0 */
 };
 
 // ---------- PRIVATE PROGRAMMING DEFINE / CONSTEXPR ---------------------------------------------------------------- //
@@ -193,6 +201,7 @@ static int can_sam0_get_core_clock(struct device const* dev, uint32_t* rate) {
     struct can_mcan_config const* mcan_cfg = dev->config;
     struct can_sam0_config const* sam0_cfg = mcan_cfg->custom;
 
+    #ifdef CONFIG_SOC_FAMILY_ATMEL_SAM0
     #if defined(CONFIG_SOC_SERIES_SAME51) || defined(CONFIG_SOC_SERIES_SAME54)
     /* DFFL has to be used as clock source for the ATSAME51/54 family of SoCs */
     *rate = SOC_ATMEL_SAM0_DFLL48_FREQ_HZ / (sam0_cfg->divider);
@@ -202,9 +211,13 @@ static int can_sam0_get_core_clock(struct device const* dev, uint32_t* rate) {
     #endif
 
     return (0);
+    #else
+    return clock_control_get_rate(sam0_cfg->clock_dev, sam0_cfg->gclk_sys, rate);
+    #endif /* CONFIG_SOC_FAMILY_ATMEL_SAM0 */
 }
 
-static void can_sam0_clock_enable(struct can_sam0_config const* cfg) {
+#ifdef CONFIG_SOC_FAMILY_ATMEL_SAM0
+static int can_sam0_clock_enable(struct can_sam0_config const* cfg) {
     uint8_t gen_index = cfg->gclk_gen;
 
     *cfg->mclk |= cfg->mclk_mask;
@@ -221,14 +234,38 @@ static void can_sam0_clock_enable(struct can_sam0_config const* cfg) {
     GCLK->GENCTRL[gen_index].reg = (GCLK_GENCTRL_SRC(GCLK_GENCTRL_SRC_OSC48M) |
                                     GCLK_GENCTRL_DIV(cfg->divider) | GCLK_GENCTRL_GENEN);
     #endif
+
+    return (0);
 }
+#else
+static int can_sam0_clock_enable(struct can_sam0_config const* cfg) {
+    int ret;
+
+    ret = clock_control_on(cfg->clock_dev, cfg->mclk_sys);
+    if ((ret < 0) && (ret != -EALREADY)) {
+        LOG_ERR("failed to enable the bus clock: %d", ret);
+        return (ret);
+    }
+
+    ret = clock_control_on(cfg->clock_dev, cfg->gclk_sys);
+    if ((ret < 0) && (ret != -EALREADY)) {
+        LOG_ERR("failed to enable the generic clock: %d", ret);
+        return (ret);
+    }
+
+    return (0);
+}
+#endif /* CONFIG_SOC_FAMILY_ATMEL_SAM0 */
 
 static int can_sam0_init(struct device const* dev) {
     struct can_mcan_config const* mcan_cfg = dev->config;
     struct can_sam0_config const* sam0_cfg = mcan_cfg->custom;
     int ret;
 
-    can_sam0_clock_enable(sam0_cfg);
+    ret = can_sam0_clock_enable(sam0_cfg);
+    if (ret < 0) {
+        return (ret);
+    }
 
     ret = pinctrl_apply_state(sam0_cfg->pcfg, PINCTRL_STATE_DEFAULT);
     if (ret < 0) {
@@ -253,10 +290,59 @@ static int can_sam0_init(struct device const* dev) {
     return (ret);
 }
 
+#ifdef CONFIG_PM_POLICY_DEVICE_CONSTRAINTS
+/*
+ * The M_CAN reads and writes its message RAM as an AHB bus master. Keep the power states listed
+ * in zephyr,disabling-power-states, such as one that stops the AHB clock, locked while the
+ * controller is started.
+ *
+ * Start and stop are serialized on the M_CAN data lock, so a successful call is always a
+ * transition between the stopped and started states and the locks are taken and released in
+ * pairs. The idle thread cannot run between a successful start and taking the locks, as the
+ * calling thread is still runnable.
+ */
+static int can_sam0_start(struct device const* dev) {
+    struct can_mcan_data* mcan_data = dev->data;
+    int ret;
+
+    k_mutex_lock(&mcan_data->lock, K_FOREVER);
+
+    ret = can_mcan_start(dev);
+    if (ret == 0) {
+        pm_policy_device_power_lock_get(dev);
+    }
+
+    k_mutex_unlock(&mcan_data->lock);
+
+    return (ret);
+}
+
+static int can_sam0_stop(struct device const* dev) {
+    struct can_mcan_data* mcan_data = dev->data;
+    int ret;
+
+    k_mutex_lock(&mcan_data->lock, K_FOREVER);
+
+    ret = can_mcan_stop(dev);
+    if (ret == 0) {
+        pm_policy_device_power_lock_put(dev);
+    }
+
+    k_mutex_unlock(&mcan_data->lock);
+
+    return (ret);
+}
+#endif /* CONFIG_PM_POLICY_DEVICE_CONSTRAINTS */
+
 static DEVICE_API(can, can_sam0_driver_api) = {
     .get_capabilities = can_mcan_get_capabilities,
+    #ifdef CONFIG_PM_POLICY_DEVICE_CONSTRAINTS
+    .start            = can_sam0_start,
+    .stop             = can_sam0_stop,
+    #else
     .start            = can_mcan_start,
     .stop             = can_mcan_stop,
+    #endif /* CONFIG_PM_POLICY_DEVICE_CONSTRAINTS */
     .set_mode         = can_mcan_set_mode,
     .set_timing       = can_mcan_set_timing,
     .send             = can_mcan_send,
@@ -294,16 +380,30 @@ static void config_can_##inst##_irq(void) {                                     
     irq_enable(DT_INST_IRQ_BY_NAME(inst, int0, irq));                               \
 }
 
+#ifdef CONFIG_SOC_FAMILY_ATMEL_SAM0
 #define ASSIGNED_CLOCKS_CELL_BY_NAME \
     ATMEL_SAM0_DT_INST_ASSIGNED_CLOCKS_CELL_BY_NAME
 
+#define CAN_SAM0_CLOCK_CFG(inst)                                                    \
+        .gclk_gen   = ASSIGNED_CLOCKS_CELL_BY_NAME(inst, gclk, gen),                \
+        .gclk_id    = DT_INST_CLOCKS_CELL_BY_NAME(inst, gclk, id),                  \
+        .mclk       = ATMEL_SAM0_DT_INST_MCLK_PM_REG_ADDR_OFFSET(inst),             \
+        .mclk_mask  = ATMEL_SAM0_DT_INST_MCLK_PM_PERIPH_MASK(inst, bit),            \
+        .divider    = DT_INST_PROP(inst, divider),
+#else
+#define CAN_SAM0_CLOCK_CFG(inst)                                                    \
+        .clock_dev  = DEVICE_DT_GET(DT_NODELABEL(clock)),                           \
+        .mclk_sys   = (void*)DT_INST_CLOCKS_CELL_BY_NAME(inst, mclk, subsystem),    \
+        .gclk_sys   = (void*)DT_INST_CLOCKS_CELL_BY_NAME(inst, gclk, subsystem),
+#endif /* CONFIG_SOC_FAMILY_ATMEL_SAM0 */
+
 /*
- * On devices with more than 64 KB SRAM, place the MCAN Message RAM buffers
+ * On SoCs with more than 64 KB SRAM, place the MCAN Message RAM buffers
  * in a dedicated section to ensure they are located in the first 64 KB of
  * SRAM, as required by section 39.9.1 of the SAM D5x/E5x Family Data Sheet
  * (DS60001507N).
  */
-#if (CONFIG_SRAM_SIZE > 64)
+#ifdef CONFIG_CAN_SAM0_MRAM_SECTION
 #define CAN_SAM0_DT_INST_MRAM_DEFINE(inst, _name) \
     CAN_MCAN_DT_INST_MRAM_DEFINE_SECTION(inst, _name, ".can_message_ram")
 #else
@@ -317,11 +417,7 @@ static void config_can_##inst##_irq(void) {                                     
     static struct can_sam0_config DT_CONST can_sam0_cfg_##inst = {                  \
         .base       = CAN_MCAN_DT_INST_MCAN_ADDR(inst),                             \
         .mram       = (mem_addr_t)POINTER_TO_UINT(&can_sam0_mram_##inst),           \
-        .gclk_gen   = ASSIGNED_CLOCKS_CELL_BY_NAME(inst, gclk, gen),                \
-        .gclk_id    = DT_INST_CLOCKS_CELL_BY_NAME(inst, gclk, id),                  \
-        .mclk       = ATMEL_SAM0_DT_INST_MCLK_PM_REG_ADDR_OFFSET(inst),             \
-        .mclk_mask  = ATMEL_SAM0_DT_INST_MCLK_PM_PERIPH_MASK(inst, bit),            \
-        .divider    = DT_INST_PROP(inst, divider),                                  \
+        CAN_SAM0_CLOCK_CFG(inst)                                                    \
         .pcfg       = PINCTRL_DT_INST_DEV_CONFIG_GET(inst),                         \
         .config_irq = config_can_##inst##_irq,                                      \
     };                                                                              \

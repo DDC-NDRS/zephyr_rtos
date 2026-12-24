@@ -338,8 +338,9 @@ Libraries / Subsystems
     or the ``net stun`` shell commands.
   * Added the :ref:`TURN <turn_interface>` client (:rfc:`8656`), which makes, refreshes
     and deletes an allocation of a relayed address on a TURN server over UDP, with the
-    long-term credentials of :rfc:`8489`. It does not relay data and does no I/O:
-    the application owns the socket.
+    long-term credentials of :rfc:`8489`, and exchanges data with peers through that
+    address in Send and Data indications. It does no I/O: the application owns the
+    socket.
 
   * QUIC: an application can reset the sending part of a stream with an application error
     code, and read the code the peer reset a stream with, through the
@@ -485,6 +486,16 @@ Libraries / Subsystems
       with build-time registration of managed objects. It implements the MIB-2 system and snmp
       groups of :rfc:`3418`, the SNMP-MPD-MIB of :rfc:`3412` and, with
       :kconfig:option:`CONFIG_SNMP_FRAMEWORK_MIB`, the SNMP-FRAMEWORK-MIB of :rfc:`3411`.
+
+* Profiling
+
+  * Added a :ref:`performance event subsystem <profiling-perf>` with provider-based event
+    discovery, standalone event counting sessions, supervisor-only C APIs, and optional
+    ``perf list`` and ``perf stat`` shell commands.
+
+  * Added :ref:`CPU performance event providers <profiling-perf-provider-cpu>` backed by
+    portable PMU discovery, with Arm64 PMUv3 support. Applications can enumerate each CPU's
+    supported events without disturbing measurements and collect grouped counters across CPUs.
 
 * PTP Clock
 
@@ -638,6 +649,12 @@ Other notable changes
   * :dtcompatible:`bosch,bme680` also supports the BME688 and BME690, detected at runtime from
     the variant ID register, including the BME690 compensation and the high-range gas
     measurement of both parts.
+
+* Twister
+
+  * A test scenario can set ``platform_scope`` to name the platforms it is built on when twister
+    selects the platforms, including with ``--all``. Unlike ``platform_allow``, it does not exclude
+    the scenario from a platform requested on the command line. See :ref:`test_config_args`.
 
 ..
   Any more descriptive subsystem or driver changes. Do you really want to write

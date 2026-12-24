@@ -1,4 +1,4 @@
-# Files that differ from upstream 0517b3e2c55de262f73b6dbacc5a48925901bf0c
+# Files that differ from upstream 04d9fb10f443670eb3f261d683533b9cd5933ad0
 status	path	check	audited	follows
 M	VERSION	-	-	-
 M	arch/arm/core/cortex_a_r/thread.c	code	-	-
@@ -209,7 +209,7 @@ M	drivers/lora/loramac-node/sx126x.c	code	-	-
 M	drivers/lora/loramac-node/sx126x_common.h	code	-	-
 M	drivers/lora/loramac-node/sx126x_standalone.c	code	-	-
 M	drivers/lora/loramac-node/sx126x_stm32wl.c	code	-	-
-M	drivers/lora/loramac-node/sx127x.c	code	-	-
+M	drivers/lora/loramac-node/sx127x.c	format	-	-
 M	drivers/mbox/mbox_infineon.c	code	-	-
 M	drivers/modem/modem_at_user_pipe.c	code	-	-
 M	drivers/modem/modem_cellular.c	code	9beaac194ba6	-

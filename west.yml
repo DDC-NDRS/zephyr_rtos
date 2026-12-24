@@ -183,7 +183,7 @@ manifest:
       groups:
         - hal
     - name: hal_espressif
-      revision: 52bbe38ab5b999147169d83eb50a6a0a6d02b84e
+      revision: 3f8d0be72efc779ab1991d21b0d366adf9a4200b
       path: modules/hal/espressif
       west-commands: west/west-commands.yml
       groups:
@@ -216,7 +216,7 @@ manifest:
       groups:
         - hal
     - name: hal_nordic
-      revision: c1bfb432aceee01ca29f6f4993ed37e16e6be066
+      revision: a2cd08a9cedc3582a421b83610c79d9d92b3348a
       path: modules/hal/nordic
       groups:
         - hal
@@ -250,7 +250,7 @@ manifest:
         - hal
     - name: hal_renesas
       path: modules/hal/renesas
-      revision: 8500e10f0c1bcbcb09c1cb83d7a4a6ae64a986de
+      revision: aff227db7a097034fe4e3d5d48d643a1b72d6462
       groups:
         - hal
     - name: hal_rpi_pico
@@ -365,7 +365,7 @@ manifest:
       revision: 2de40e37c89e5bef88f92639e309860f0239ac26
       path: modules/lib/nanopb
     - name: net-tools
-      revision: 3ba567b0519bbb3e395d65349d2f1f9f6b6854d4
+      revision: 6b85b1c7d0a8049bd365a5ea515fd47f12092d29
       path: tools/net-tools
       groups:
         - tools

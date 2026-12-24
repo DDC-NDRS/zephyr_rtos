@@ -273,6 +273,35 @@ Boards
   ``Kconfig.defconfig`` files must drop their ``choice SPIRAM_TYPE`` overrides. The flash size
   comes from the ``zephyr,flash`` devicetree node.
 
+* The shared Espressif partition tables in :file:`dts/vendor/espressif` have a new layout. The
+  slot partitions keep their offsets and sizes, so application images are unaffected, but data
+  that a device already keeps in flash is not found, or is lost, after an update:
+
+  * ``sys_partition`` shrinks from 64 kB to 8 kB and moves from ``0x10000`` to ``0x1e000``.
+    eFuse data kept in flash with
+    :kconfig:option:`CONFIG_SOC_FAMILY_ESPRESSIF_EFUSE_VIRTUAL_KEEP_IN_FLASH` is read from the new
+    offset, so a device updated in place starts again from the real eFuse values.
+  * ``boot_partition`` grows up to ``sys_partition``: 120 kB at ``0x0``, 116 kB at ``0x1000``
+    and 112 kB at ``0x2000``.
+  * ``storage_partition`` keeps its offset and grows from 192 kB to 256 kB. Data written with the
+    old size does not survive the change: a LittleFS volume fails to mount with ``-EINVAL`` and is
+    formatted unless ``FS_MOUNT_FLAG_NO_FORMAT`` is set, and ZMS loses its older entries once its
+    sectors have wrapped. To keep existing data, restore the old size in a board overlay, keeping
+    the offset of the table in use, for example on a 4 MB flash:
+
+    .. code-block:: devicetree
+
+       &storage_partition {
+               reg = <0x3b0000 DT_SIZE_K(192)>;
+       };
+
+  * ``coredump_partition`` grows from 4 kB to 64 kB and moves to the last 64 kB of flash, for
+    example from ``0x3ff000`` to ``0x3f0000`` on a 4 MB flash. A core dump stored with the old
+    layout is not found.
+
+  Out-of-tree overlays that refer to these partitions by node name, such as ``partition@10000``,
+  or that assume the old partition sizes, must be updated.
+
 * On LiteX SoCs, :kconfig:option:`CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC` no longer falls back to the
   CPU ``clock-frequency`` when ``/cpus`` has no ``timebase-frequency``. Out-of-tree boards must
   set ``timebase-frequency`` on the ``/cpus`` node. (:github:`124446`)
@@ -488,6 +517,12 @@ Display
   now need to supply the required ``init-seq-name`` property. For existing users of
   the ili9881c, this should be set to ``"rtkapplcdms02001be"``. For the ili9806e, it
   should be set to ``"rtkmipilcdb00000be"``.
+
+* :dtcompatible:`chipone,co5300` nodes on an SPI or MSPI bus must change ``pixel-format`` from
+  ``"rgb565"`` to ``"rgb565x"``. On these buses the driver sends the pixel bytes as stored and the
+  panel takes the high byte first, so it now reports ``PIXEL_FORMAT_RGB_565X`` instead of
+  ``PIXEL_FORMAT_RGB_565``. Applications that swapped the bytes themselves, for example with
+  :kconfig:option:`CONFIG_LV_COLOR_16_SWAP`, must stop doing so.
 
 * The ``enum display_pixel_format`` type has been removed and display pixel formats are now typed
   as ``pixel_format_t``.
@@ -1034,6 +1069,10 @@ Power Management
   time for the actual project, including clock recovery and resume processing, and adjust
   ``exit-latency-us`` accordingly; these defaults are not measured worst-case bounds.
 
+* Espressif SoCs no longer keep the RTC peripheral power domain on in deep sleep unless a wakeup
+  source needs it. Applications that drive or pull an RTC GPIO during deep sleep must hold the pad,
+  or call ``esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON)`` before entering it.
+
 PTP Clock
 =========
 
@@ -1061,6 +1100,14 @@ PTP Clock
   assignments to use the unchanged defaults of 90 and 110, respectively. These constraints
   apply whenever :kconfig:option:`CONFIG_PTP_CLOCK_STM32_HAL` is enabled, even if
   :kconfig:option:`CONFIG_PTP_CLOCK_STM32_HAL_OUTPUT` is disabled. (:github:`121471`)
+
+Regulator
+=========
+
+* The Espressif LDO regulator driver (:dtcompatible:`espressif,esp32-regulator`) no longer enables
+  every channel at boot. Add ``regulator-boot-on`` or ``regulator-always-on`` to the channels that
+  must be on at boot. The channel that supplies the PSRAM is still enabled when
+  :kconfig:option:`CONFIG_SOC_FAMILY_ESPRESSIF_SPIRAM` is set.
 
 RTC
 ===
@@ -1405,6 +1452,23 @@ Bluetooth HCI
   previous address layout and changes the generated address on affected devices. Previously bonded
   peers may need to remove the old bond and pair with the device again.
 
+* The Espressif HCI driver (:dtcompatible:`espressif,esp32-bt-hci`) now sizes its controller for
+  one connection by default. :kconfig:option:`CONFIG_ESP32_BT_LE_MAX_CONNECTIONS` on ESP32-C2,
+  ESP32-C5, ESP32-C6, ESP32-C61 and ESP32-H2 and :kconfig:option:`CONFIG_ESP32_BT_CTLR_LE_MAX_CONN`
+  on ESP32 default to 1 instead of 2 or 3, :kconfig:option:`CONFIG_ESP32_BT_CTLR_LE_MAX_ACT` on
+  ESP32-C3 and ESP32-S3 defaults to 4 instead of 6, and
+  :kconfig:option:`CONFIG_ESP32_BT_CTLR_BR_EDR_MAX_ACL_CONN` on ESP32 defaults to 1 instead of 2.
+  :kconfig:option:`CONFIG_HEAP_MEM_POOL_ADD_SIZE_ESP_BT` now defaults to a value per SoC that
+  covers that configuration, which is smaller than before on ESP32, ESP32-C2, ESP32-C5, ESP32-C6,
+  ESP32-C61 and ESP32-H2. Applications that use more connections, advertising sets or extended
+  advertising must raise these controller options and
+  :kconfig:option:`CONFIG_HEAP_MEM_POOL_ADD_SIZE_ESP_BT`. HCI raw builds keep the previous
+  defaults. On ESP32-C2, ESP32-C5, ESP32-C6, ESP32-C61 and ESP32-H2 the controller no longer takes
+  its buffer counts from :kconfig:option:`CONFIG_BT_BUF_ACL_TX_COUNT` and
+  :kconfig:option:`CONFIG_BT_BUF_EVT_RX_COUNT`. Applications that raise those must also raise
+  :kconfig:option:`CONFIG_ESP32_BT_LE_ACL_BUF_COUNT` and
+  :kconfig:option:`CONFIG_ESP32_BT_LE_HCI_EVT_HI_BUF_COUNT`.
+
 Bluetooth Host
 ==============
 
@@ -1710,9 +1774,23 @@ Networking
   user thread. An image with IP networking used to get a kernel heap of at least 280 bytes from
   that option alone. One that sets no :kconfig:option:`CONFIG_HEAP_MEM_POOL_SIZE` and enables
   nothing else that adds to the kernel heap now has none, and code that calls ``k_malloc()``
-  regardless, such as the websocket client without
-  :kconfig:option:`CONFIG_WEBSOCKET_DEDICATED_HEAP`, fails to link. Such applications need to set
-  :kconfig:option:`CONFIG_HEAP_MEM_POOL_SIZE`.
+  regardless fails to link. Such applications need to set
+  :kconfig:option:`CONFIG_HEAP_MEM_POOL_SIZE`. The websocket library declares its own need: without
+  :kconfig:option:`CONFIG_WEBSOCKET_DEDICATED_HEAP`, it adds
+  :kconfig:option:`CONFIG_HEAP_MEM_POOL_ADD_SIZE_WEBSOCKET` (1500 bytes by default) to the kernel
+  heap. An application that sets :kconfig:option:`CONFIG_HEAP_MEM_POOL_SIZE` below the new sum of
+  the declared needs gets a CMake warning, and its kernel heap gets the sum.
+
+* :kconfig:option:`CONFIG_NET_DHCPV4_MAX_REQUESTED_OPTIONS` now counts only the options added
+  with :c:func:`net_dhcpv4_add_option_callback`, on top of the options the DHCPv4 client always
+  requests. Its default has changed from 10 to 7. Applications that set it must subtract the
+  number of options the client requests by itself, which is between 3 and 6, depending on the
+  configuration. (:github:`129926`)
+
+* :kconfig:option:`CONFIG_NET_DHCPV4_OPTION_CALLBACKS_VENDOR_SPECIFIC` no longer selects
+  :kconfig:option:`CONFIG_NET_DHCPV4_OPTION_CALLBACKS`. Applications that use
+  :c:func:`net_dhcpv4_add_option_callback` must enable
+  :kconfig:option:`CONFIG_NET_DHCPV4_OPTION_CALLBACKS` explicitly. (:github:`129926`)
 
 Ethernet
 ========
@@ -1885,8 +1963,24 @@ Modules
   :ref:`external module <external_module_rust>`; add it to the application manifest to keep using
   Rust. The ``manifest.project-filter +zephyr-lang-rust`` west setting no longer has an effect.
 
+* Silicon Labs ``hal_silabs`` WiseConnect configuration macros of the SiWx91x SoCs (for example
+  ``SLI_SI917B0``, ``SL_SI91X_SI917_RAM_MEM_CONFIG`` and ``SLI_SI91X_ENABLE_BLE``) are no longer
+  passed to the compiler as global ``-D`` definitions. They are now provided by the
+  header :file:`sl_wiseconnect_config.h`, which is pre-included when compiling the WiseConnect
+  library. Only the device selection macros needed by :file:`si91x_device.h` are defined by
+  :file:`soc.h`. Out-of-tree SiWx91x drivers or applications that include other WiseConnect headers
+  must add ``#include <sl_wiseconnect_config.h>`` before the first WiseConnect header. Otherwise
+  the macros are missing and WiseConnect structures and register layouts may silently differ from
+  the ones used by the HAL.
+
 HostAP
 ======
+
+* A connection request that sets ``ft_used`` in :c:struct:`wifi_connect_req_params`, such as
+  ``wifi connect -R``, now fails with ``-ENOTSUP`` for WPA-PSK, WPA2-PSK, WPA3-SAE and enterprise
+  networks if the Wi-Fi supplicant is built without fast BSS transition. Such a request used to
+  connect without it. Enable :kconfig:option:`CONFIG_WIFI_NM_WPA_SUPPLICANT_ROAMING` to use fast
+  BSS transition, or leave ``ft_used`` unset.
 
 * RSA support is now only enabled by
   :kconfig:option:`CONFIG_WIFI_NM_WPA_SUPPLICANT_CRYPTO_ENTERPRISE`. Without it,
@@ -1939,6 +2033,10 @@ Architectures
   power-management units (the ``pmu`` name is used by both). The header
   :file:`include/zephyr/arch/pmu.h` is now :file:`include/zephyr/arch/perf_counter.h`, and its
   ``pmu_*`` functions and types gained a ``perf_counter_`` prefix. (:github:`125939`)
+
+* Arm64 PMUv3 frequency calibration now runs on the first frequency query per CPU. Call
+  :c:func:`arch_perf_counter_cpu_freq_mhz` after PMU initialization and outside any perf or PMU
+  measurement window. (:github:`119863`)
 
 * On Xtensa, the HiFi register sharing code was generalized to any coprocessor, and the fields
   it adds to the architecture structures were renamed: ``hifi_regs`` in ``struct _thread_arch``
