@@ -1666,6 +1666,19 @@ void can_mcan_line_0_isr(const struct device* dev);
 void can_mcan_line_1_isr(const struct device* dev);
 
 /**
+ * @brief Read the Bosch M_CAN protocol status register and update the CAN statistics.
+ *
+ * Exported for SoC front ends that dispatch the interrupt lines themselves.
+ *
+ * @param dev Pointer to the device structure for the driver instance.
+ * @param[out] val Protocol status register value.
+ *
+ * @retval 0 If successful.
+ * @retval -errno Negative errno code of the register read on failure.
+ */
+int can_mcan_read_psr(const struct device* dev, uint32_t* val);
+
+/**
  * @brief Bosch M_CAN bus state change handler, called from the m_can_int0 ISR.
  *
  * Exported for SoC front ends that dispatch the interrupt lines themselves.

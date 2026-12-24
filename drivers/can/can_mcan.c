@@ -608,7 +608,7 @@ static void can_mcan_lec_update_stats(const struct device* dev, enum can_mcan_ps
 }
 #endif /* CONFIG_CAN_STATS */
 
-static int can_mcan_read_psr(const struct device* dev, uint32_t* val) {
+int can_mcan_read_psr(const struct device* dev, uint32_t* val) {
     /* Reading the lower byte of the PSR register clears the protocol last
      * error codes (LEC). To avoid missing errors, this function should be
      * used whenever the PSR register is read.

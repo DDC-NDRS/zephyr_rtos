@@ -68,7 +68,7 @@ M	drivers/can/can_mcp251xfd.c	code	-	-
 M	drivers/can/can_mcp251xfd.h	code	-	-
 M	drivers/can/can_mcux_flexcan.c	code	-	-
 M	drivers/can/can_native_linux_adapt.c	code	-	-
-M	drivers/can/can_sam0.c	code	-	-
+M	drivers/can/can_sam0.c	code	a52ee8f77b4f	-
 M	drivers/can/can_shell.c	code	-	-
 M	drivers/can/can_sja1000.c	code	-	-
 M	drivers/can/can_stm32_fdcan.c	code	-	-
@@ -817,7 +817,7 @@ M	subsys/net/ip/ipv6_nbr.c	code	-	-
 M	subsys/net/ip/nbr.h	code	8495108cdab6	-
 M	subsys/net/ip/net_context.c	code	-	-
 M	subsys/net/ip/net_if.c	code	150470ef2a97	-
-M	subsys/net/ip/net_mgmt.c	code	686e2f70ba19	-
+M	subsys/net/ip/net_mgmt.c	code	b2d2b9bd5dd1	-
 M	subsys/net/ip/net_pkt.c	code	-	-
 M	subsys/net/ip/net_private.h	code	-	-
 M	subsys/net/ip/net_tc.c	code	-	-
@@ -881,7 +881,7 @@ M	subsys/portability/posix/options/file_system_r.c	code	-	-
 M	subsys/portability/posix/options/net.c	code	-	-
 M	subsys/portability/posix/options/shm.c	code	-	-
 M	subsys/portability/posix/options/timespec_to_timeout.c	code	-	-
-M	subsys/rtio/rtio_executor.c	format	-	-
+M	subsys/rtio/rtio_executor.c	format	edc6767e56b3	-
 M	subsys/rtio/rtio_init.c	format	-	-
 M	subsys/rtio/rtio_syscalls.c	format	-	-
 M	subsys/rtio/rtio_timeout.c	format	-	-

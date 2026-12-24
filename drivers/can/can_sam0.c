@@ -179,10 +179,12 @@ static void can_sam0_line_x_isr(struct device const* dev) {
 
         if ((ir & CAN_MCAN_IR_RF0L) != 0UL) {
             LOG_ERR("Message lost on FIFO0");
+            CAN_STATS_RX_OVERRUN_INC(dev);
         }
 
         if ((ir & CAN_MCAN_IR_RF1L) != 0UL) {
             LOG_ERR("Message lost on FIFO1");
+            CAN_STATS_RX_OVERRUN_INC(dev);
         }
 
         err = can_mcan_read_reg(dev, CAN_MCAN_IR, &ir);
