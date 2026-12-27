@@ -164,8 +164,13 @@ static void tab_item_print(struct shell const* sh, char const* option,
 
     longest_option += tab_len;
 
+    /* No room for a column, also when the terminal is narrower than the indentation. */
+    if (vt100_ctx->cons.terminal_wid < (longest_option + tab_len)) {
+        z_shell_fprintf(sh, SHELL_OPTION, "\n%s%s", tab, option);
+        return;
+    }
+
     columns = (vt100_ctx->cons.terminal_wid - tab_len) / longest_option;
-    __ASSERT_NO_MSG(columns != 0);
     diff = longest_option - z_shell_strlen(option);
 
     if ((vt100_ctx->printed_cmd % columns) == 0U) {

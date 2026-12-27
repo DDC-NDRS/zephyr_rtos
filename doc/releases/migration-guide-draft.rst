@@ -601,6 +601,10 @@ Display
      * - ``PANEL_PIXEL_FORMAT_NV12``
        - ``"nv12"``
 
+* The ``chunk-size`` property of :dtcompatible:`chipone,co5300` on the MSPI bus is removed. The
+  driver splits long data by the ``packet-data-limit`` property of the MSPI controller, so set
+  that property on the controller node instead. Without it the data is no longer split.
+
 DMA
 ===
 
@@ -1318,6 +1322,13 @@ Timers
   now uses the generic system timer core, which keeps the match value at least 16 timer cycles
   ahead of the counter. Remove the option from application and board configurations.
 
+* The Hexagon HVM timer driver now takes its vIRQ from the ``interrupts`` property of the
+  ``qcom,hvm-timer`` devicetree node, and the ``CONFIG_HEXAGON_TIMER_IRQ`` Kconfig option has been
+  removed. Remove the option from application configurations and set ``interrupts`` on the timer
+  node to use a non-default vIRQ.
+  On ``qemu_hexagon``, the timer node has moved from ``/soc/gpt@ab000000`` to ``/soc/timer``:
+  update overlays that target it.
+
 USB
 ===
 
@@ -1880,6 +1891,20 @@ Modbus
   :kconfig:option:`CONFIG_MODBUS_DEDICATED_WORKQUEUE` and
   :kconfig:option:`CONFIG_MODBUS_DEDICATED_WORKQUEUE_STACK_SIZE`, provided by the common dedicated
   workqueue template. Update application configuration files to use the new options.
+
+Linkable Loadable Extensions
+============================
+
+* The default extension type is now :kconfig:option:`CONFIG_LLEXT_TYPE_ELF_RELOCATABLE` on all
+  architectures except Xtensa, which keeps using shared libraries
+  (:kconfig:option:`CONFIG_LLEXT_TYPE_ELF_SHAREDLIB`). All others except RISC-V previously
+  defaulted to ``CONFIG_LLEXT_TYPE_ELF_OBJECT``. The extension sources are now also passed through
+  the linker, which optimizes the ELF file layout and allows an extension to be built from multiple
+  files.
+
+* :kconfig:option:`CONFIG_LLEXT_TYPE_ELF_OBJECT` is deprecated and will be removed in a future
+  release. Remove it from application configuration files to use the default type, or select
+  :kconfig:option:`CONFIG_LLEXT_TYPE_ELF_RELOCATABLE` explicitly.
 
 POSIX
 =====

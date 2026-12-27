@@ -137,6 +137,9 @@ Libraries / Subsystems
   * GATT over BR/EDR (:kconfig:option:`CONFIG_BT_ATT_BR`): the GATT client and
     server work on BR/EDR connections, over an ATT bearer on the ATT PSM. See
     :ref:`bt_gatt_over_br`.
+  * SCO voice data can be sent and received over HCI
+    (:kconfig:option:`CONFIG_BT_VOICE_OVER_HCI`), so a Classic application can process
+    call audio in the host without a PCM connection to the controller. See :ref:`bt_sco`.
 
 * Display
 
@@ -630,6 +633,12 @@ Other notable changes
   * Added :kconfig:option:`CONFIG_TIMER_SINGLE_OWNER` (supported by
     :kconfig:option:`CONFIG_RISCV_MACHINE_TIMER`) to pin system timer interrupt handling to the boot
     CPU in SMP mode and avoid timeout blackouts when secondary CPUs mask local interrupts.
+
+* Memory controllers
+
+  * A PSRAM on the second chip select of the RP2350 QSPI memory interface can be used as
+    memory-mapped RAM and as the external memory of the shared multi-heap, see
+    :dtcompatible:`raspberrypi,rp2350-qmi-psram`. It stays accessible after flash writes.
 
 * NXP
 

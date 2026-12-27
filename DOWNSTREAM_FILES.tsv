@@ -1,4 +1,4 @@
-# Files that differ from upstream 04d9fb10f443670eb3f261d683533b9cd5933ad0
+# Files that differ from upstream 9bec3165f1d2e995dc96b8e9bfa4b9487684c643
 status	path	check	audited	follows
 M	VERSION	-	-	-
 M	arch/arm/core/cortex_a_r/thread.c	code	-	-
@@ -244,9 +244,9 @@ A	drivers/rtc/rtc_pca2131.c	-	-	-
 M	drivers/rtc/rtc_sam0.c	code	-	-
 M	drivers/rtc/rtc_shell.c	code	-	-
 M	drivers/rtc/rtc_stm32.c	code	-	-
-M	drivers/sdhc/imx_usdhc.c	code	-	-
+M	drivers/sdhc/imx_usdhc.c	format	-	-
 M	drivers/sdhc/sdhc_common.h	code	-	-
-M	drivers/sdhc/sdhc_esp32.c	code	-	-
+M	drivers/sdhc/sdhc_esp32.c	format	-	-
 M	drivers/sdhc/sdhc_infineon.c	code	-	-
 M	drivers/sdhc/sdhc_spi.c	code	-	-
 M	drivers/sensor/grow_r502a/grow_r502a.h	format	-	-
