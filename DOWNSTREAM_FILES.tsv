@@ -177,7 +177,7 @@ M	drivers/gpio/gpio_esp32.c	code	-	-
 M	drivers/gpio/gpio_infineon.c	code	-	-
 M	drivers/gpio/gpio_nxp_siul2.c	code	13a6b51c65f4	-
 M	drivers/gpio/gpio_pca95xx.c	code	-	-
-M	drivers/gpio/gpio_renesas_ra_ioport.c	code	-	-
+M	drivers/gpio/gpio_renesas_ra_ioport.c	code	fed874f7095d	-
 M	drivers/gpio/gpio_sam0.c	code	-	-
 M	drivers/gpio/gpio_shell.c	code	-	-
 M	drivers/gpio/gpio_stm32.c	code	ff4a76527edf	-
@@ -294,7 +294,7 @@ M	drivers/spi/spi_nxp_lpspi/spi_nxp_lpspi.c	code	-	-
 M	drivers/spi/spi_nxp_lpspi/spi_nxp_lpspi_common.c	code	-	-
 M	drivers/spi/spi_nxp_lpspi/spi_nxp_lpspi_dma.c	code	-	-
 M	drivers/spi/spi_nxp_lpspi/spi_nxp_lpspi_priv.h	code	-	-
-M	drivers/spi/spi_nxp_lpspi/spi_nxp_lpspi_rtio.c	code	-	-
+M	drivers/spi/spi_nxp_lpspi/spi_nxp_lpspi_rtio.c	code	07fb2f43cc54	-
 A	drivers/spi/spi_nxp_lpspi/spi_nxp_lpspi_stream.c	-	-	-
 M	drivers/spi/spi_nxp_s32.c	code	-	-
 M	drivers/spi/spi_opentitan.c	code	-	-
