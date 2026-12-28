@@ -63,6 +63,8 @@ extern "C" {
  *     - static variable, e.g. array like static uint8_t array[max(...)];
  */
 #define z_max(a, b) _minmax_cnt(Z_INTERNAL_MAX, a, b, __COUNTER__)
+/** @brief Upstream name of @ref z_max. */
+#define max(a, b)   z_max(a, b)
 #elif defined(_MSC_VER) /* #CUSTOM@NDRS */
 #define z_max(a, b) Z_INTERNAL_MAX(a, b)
 #endif
@@ -81,6 +83,8 @@ extern "C" {
  * macro limitations.
  */
 #define z_min(a, b) _minmax_cnt(Z_INTERNAL_MIN, a, b, __COUNTER__)
+/** @brief Upstream name of @ref z_min. */
+#define min(a, b)   z_min(a, b)
 #elif defined(_MSC_VER) /* #CUSTOM@NDRS */
 #define z_min(a, b) Z_INTERNAL_MIN(a, b)
 #endif
@@ -107,6 +111,8 @@ extern "C" {
 		(_value_val_ > _value_high_) ? _value_high_ :                  \
 					       _value_val_;                    \
 	})
+/** @brief Upstream name of @ref z_clamp. */
+#define clamp(val, low, high) z_clamp(val, low, high)
 #elif defined(_MSC_VER) /* #CUSTOM@NDRS */
 /* Fall back to evaluating arguments multiple time due to MSVC limitations */
 #define z_clamp(val, low, high) (((val) <= (low)) ? (low) : Z_INTERNAL_MIN(val, high))
