@@ -120,7 +120,7 @@ extern "C" {
 #define IS_BIT_SET(value, bit) ((((value) >> (bit)) & (0x1)) != 0)
 
 /** @brief Extract the Least Significant Bit from @p value. */
-#define LSB_GET(value) ((value) & ~(value - 1UL))               /* #CUSTOM@NDRS */
+#define LSB_GET(value) ((value) & ~((value) - 1UL))             /* #CUSTOM@NDRS */
 
 /**
  * @brief Extract a bitfield element from @p value corresponding to
