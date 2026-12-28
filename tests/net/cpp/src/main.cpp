@@ -55,8 +55,8 @@ static struct coap_pending test_coap_pending;
 
 ZTEST(net_cpp, test_headers_are_cpp_compatible)
 {
-	test_dns_ctx.servers[0].dns_server_addr.ss_family = NET_AF_INET;
-	zassert_equal(test_dns_ctx.servers[0].dns_server.sa_family, NET_AF_INET);
+	test_dns_ctx.servers[0].u.dns_server_addr.ss_family = NET_AF_INET;
+	zassert_equal(test_dns_ctx.servers[0].u.dns_server.sa_family, NET_AF_INET);
 
 	test_coap_pending.addr_storage.ss_family = NET_AF_INET6;
 	zassert_equal(test_coap_pending.addr.sa_family, NET_AF_INET6);

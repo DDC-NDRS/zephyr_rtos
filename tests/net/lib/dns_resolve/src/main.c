@@ -676,13 +676,13 @@ ZTEST(dns_resolve, test_dns_query_ipv4_server_count)
 			continue;
 		}
 
-		if (ctx->servers[i].dns_server_addr.ss_family == NET_AF_INET6) {
+		if (ctx->servers[i].u.dns_server_addr.ss_family == NET_AF_INET6) {
 			continue;
 		}
 
 		count++;
 
-		if (net_sin(net_sad(&ctx->servers[i].dns_server_addr))->sin_port ==
+		if (net_sin(net_sad(&ctx->servers[i].u.dns_server_addr))->sin_port ==
 		    net_ntohs(53)) {
 			port++;
 		}
@@ -706,13 +706,13 @@ ZTEST(dns_resolve, test_dns_query_ipv6_server_count)
 			continue;
 		}
 
-		if (ctx->servers[i].dns_server_addr.ss_family == NET_AF_INET) {
+		if (ctx->servers[i].u.dns_server_addr.ss_family == NET_AF_INET) {
 			continue;
 		}
 
 		count++;
 
-		if (net_sin6(net_sad(&ctx->servers[i].dns_server_addr))->sin6_port ==
+		if (net_sin6(net_sad(&ctx->servers[i].u.dns_server_addr))->sin6_port ==
 		    net_ntohs(53)) {
 			port++;
 		}
@@ -1047,8 +1047,8 @@ static void inject_empty_dns_response(struct dns_resolve_context *ctx,
 	ret = ctx->servers[server_idx].dispatcher.cb(
 		&ctx->servers[server_idx].dispatcher,
 		ctx->servers[server_idx].sock,
-		net_sad(&ctx->servers[server_idx].dns_server_addr),
-		dns_server_addr_len(net_sad(&ctx->servers[server_idx].dns_server_addr)),
+		net_sad(&ctx->servers[server_idx].u.dns_server_addr),
+		dns_server_addr_len(net_sad(&ctx->servers[server_idx].u.dns_server_addr)),
 		dns_data, len);
 	zassert_equal(ret, 0, "Cannot inject DNS response");
 
@@ -1086,8 +1086,8 @@ static void inject_refused_dns_response(struct dns_resolve_context *ctx,
 	ret = ctx->servers[server_idx].dispatcher.cb(
 		&ctx->servers[server_idx].dispatcher,
 		ctx->servers[server_idx].sock,
-		net_sad(&ctx->servers[server_idx].dns_server_addr),
-		dns_server_addr_len(net_sad(&ctx->servers[server_idx].dns_server_addr)),
+		net_sad(&ctx->servers[server_idx].u.dns_server_addr),
+		dns_server_addr_len(net_sad(&ctx->servers[server_idx].u.dns_server_addr)),
 		dns_data, len);
 	zassert_true(ret == 0 || ret == DNS_EAI_FAIL,
 		     "Unexpected REFUSED response status %d", ret);
@@ -1151,8 +1151,8 @@ static void inject_success_dns_response(struct dns_resolve_context *ctx,
 	ret = ctx->servers[server_idx].dispatcher.cb(
 		&ctx->servers[server_idx].dispatcher,
 		ctx->servers[server_idx].sock,
-		net_sad(&ctx->servers[server_idx].dns_server_addr),
-		dns_server_addr_len(net_sad(&ctx->servers[server_idx].dns_server_addr)),
+		net_sad(&ctx->servers[server_idx].u.dns_server_addr),
+		dns_server_addr_len(net_sad(&ctx->servers[server_idx].u.dns_server_addr)),
 		dns_data, len);
 	zassert_equal(ret, 0, "Cannot inject DNS response");
 
@@ -2955,7 +2955,7 @@ static void renew_worker(void *p1, void *p2, void *p3)
 
 	k_mutex_lock(&ctx->lock, K_FOREVER);
 
-	renew_inject_reply(&net_sin(net_sad(&server->dns_server_addr))->sin_addr,
+	renew_inject_reply(&net_sin(net_sad(&server->u.dns_server_addr))->sin_addr,
 			   net_ntohs(net_sin(local)->sin_port));
 
 	/* Let the socket service thread take the dispatcher's lock and block
@@ -2982,8 +2982,8 @@ ZTEST(dns_resolve, test_dns_source_port_renewal_during_dispatch)
 	for (int i = 0; i < ARRAY_SIZE(ctx->servers); i++) {
 		if (ctx->servers[i].sock >= 0 && !ctx->servers[i].is_mdns &&
 		    !ctx->servers[i].is_llmnr &&
-		    ctx->servers[i].dns_server_addr.ss_family == NET_AF_INET &&
-		    net_sin(net_sad(&ctx->servers[i].dns_server_addr))->sin_port ==
+		    ctx->servers[i].u.dns_server_addr.ss_family == NET_AF_INET &&
+		    net_sin(net_sad(&ctx->servers[i].u.dns_server_addr))->sin_port ==
 			    net_htons(53U)) {
 			server = &ctx->servers[i];
 			break;
@@ -3270,7 +3270,7 @@ ZTEST(dns_resolve, test_dns_init_with_unsupported_family)
 
 	ret = dns_resolve_init_with_svc(&test_ctx, NULL, servers, &test_resolve_svc, 0, NULL);
 	zassert_ok(ret, "the supported server was not added (%d)", ret);
-	zassert_mem_equal(&net_sin(net_sad(&test_ctx.servers[0].dns_server_addr))->sin_addr,
+	zassert_mem_equal(&net_sin(net_sad(&test_ctx.servers[0].u.dns_server_addr))->sin_addr,
 			  &net_sin(&test_servers[0])->sin_addr, sizeof(struct net_in_addr),
 			  "the unsupported server took a slot");
 	check_all_servers_polled(&test_ctx, "after init");
