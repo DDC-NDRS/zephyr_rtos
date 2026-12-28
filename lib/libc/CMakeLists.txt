@@ -16,6 +16,8 @@ if(NOT CONFIG_EXTERNAL_LIBC)
   add_subdirectory(common)
 endif()
 
+add_subdirectory_ifdef(CONFIG_NATIVE_LIBC native)
+
 zephyr_sources(
   validate_libc.c
   )
