@@ -29,6 +29,13 @@ static bool failed_expectation;
 
 #include <stdlib.h>
 
+#if defined(_MSC_VER) || (__GTEST == 1) /* #CUSTOM@NDRS host test (MSVC, GCC) */
+/* GoogleTest brings its own main() */
+#define ZTEST_MAIN ztest_main
+#else
+#define ZTEST_MAIN main
+#endif
+
 #ifdef CONFIG_ZTEST_SHUFFLE
 #include <time.h>
 #include <zephyr/random/random.h>
@@ -1398,7 +1405,7 @@ void __weak test_main(void)
 }
 
 #ifdef ZTEST_UNITTEST
-int ztest_main(void)    /* #CUSTOM@NDRS */
+int ZTEST_MAIN(void) /* #CUSTOM@NDRS */
 {
 	TC_PRINT_RUNID_START;
 	z_init_mock();
@@ -1639,7 +1646,8 @@ static void testsuite_list_get(size_t idx, struct shell_static_entry *entry)
 SHELL_CMD_REGISTER(ztest, &sub_ztest_cmds, "Ztest commands", NULL);
 #endif /* CONFIG_ZTEST_SHELL */
 
-int ztest_main(void) /* #CUSTOM@NDRS */ {
+int ZTEST_MAIN(void) /* #CUSTOM@NDRS */
+{
 #ifdef CONFIG_USERSPACE
 	/* Partition containing globals tagged with ZTEST_DMEM and ZTEST_BMEM
 	 * macros. Any variables that user code may reference need to be
