@@ -60,11 +60,15 @@ typedef int32_t suseconds_t;
 extern "C" {
 #endif
 
+#if defined(_MSC_VER)   /* #CUSTOM@NDRS */
 /* @see struct timeval */
 struct zsock_timeval {
 	time_t tv_sec;
 	suseconds_t tv_usec;
 };
+#else
+#define zsock_timeval timeval
+#endif
 
 #ifdef __cplusplus
 }
