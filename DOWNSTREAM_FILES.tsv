@@ -1,4 +1,4 @@
-# Files that differ from upstream 9bec3165f1d2e995dc96b8e9bfa4b9487684c643
+# Files that differ from upstream e9b9464cc798b76da369a4a03328531940284f2c
 status	path	check	audited	follows
 M	VERSION	-	-	-
 M	arch/arm/core/cortex_a_r/thread.c	code	-	-
@@ -218,7 +218,6 @@ M	drivers/modem/modem_cmd_handler.h	format	-	-
 M	drivers/modem/modem_context.c	code	-	-
 M	drivers/modem/modem_iface_uart_interrupt.c	code	-	-
 M	drivers/modem/vendor_modem_cellular/cellular_nordic_nrf91_slm.c	code	-	-
-M	drivers/net/nsos_adapt.c	code	-	-
 M	drivers/net/nsos_sockets.c	format	-	-
 M	drivers/pinctrl/common.c	format	-	-
 M	drivers/pinctrl/pinctrl_infineon.c	code	-	-
@@ -615,6 +614,9 @@ M	kernel/work.c	code	-	-
 M	lib/heap/heap.c	code	-	-
 M	lib/heap/heap.h	code	-	-
 M	lib/heap/multi_heap.c	code	-	-
+M	lib/libc/CMakeLists.txt	-	-	-
+A	lib/libc/native/CMakeLists.txt	-	-	-
+A	lib/libc/native/include/string.h	-	-	-
 M	lib/libc/newlib/include/string.h	code	-	-
 A	lib/libc/picolibc/include/string.h	-	-	-
 M	lib/net_buf/buf.c	code	-	-
@@ -944,6 +946,9 @@ M	tests/drivers/spi/spi_loopback/prj.conf	-	-	-
 M	tests/kernel/context/src/main.c	code	-	-
 M	tests/kernel/spinlock/spinlock_api/src/spinlock_fairness.c	code	-	-
 M	tests/kernel/timer/timer_error_case/src/main.c	format	-	-
+M	tests/net/cpp/src/main.cpp	-	-	-
+M	tests/net/ipv6/src/main.c	code	-	-
+M	tests/net/lib/dns_resolve/src/main.c	code	-	-
 M	tests/subsys/logging/log_core_additional/src/log_test.c	format	-	-
 M	tests/subsys/modem/mock/modem_backend_mock.c	code	-	-
 M	west.yml	-	-	-

@@ -76,6 +76,11 @@ Kernel
 Boards
 ******
 
+* Renesas RA8 Cortex-M85 cores now enable cache management by default. To keep this change
+  from turning on the data cache, RA8E1, RA8M1, and RA8T1 now disable it by default.
+  Applications that rely on the data cache on these three series must set
+  :kconfig:option:`CONFIG_DCACHE` to ``y``.
+
 * RW610 and RW612 SoCs using the default ``clock_init()`` now apply SVC
   voltage settings on cold boot and PM3 recovery. Applications or board code
   that configure custom BUCK levels must account for the SVC configuration
@@ -222,6 +227,33 @@ Boards
   enabled by default. They are connector signals with no device on the module,
   so the shield that uses one enables it. An application that reached ``i2c2``
   or ``spi0`` without a shield needs an overlay setting their ``status``.
+
+* The RAKwireless ``rak11160`` board is renamed to :zephyr:board:`rak11162`. It
+  was named after the WisDuo stamp module it carries rather than the board it
+  describes, which is the RAK11162 WisBlock Core Module. The other carrier for
+  the same module is the new :zephyr:board:`rak11161` Breakout Board.
+  :file:`boards/deprecated.cmake` keeps ``-b rak11160`` working with a warning,
+  but out-of-tree code testing ``CONFIG_BOARD_RAK11160`` must switch to
+  ``CONFIG_BOARD_RAK11162``.
+
+* :zephyr:board:`rak11162` no longer defines ``led0``. LED1 and LED2 are
+  WisBlock connector pins reaching LEDs on the base board rather than on the
+  module. Applications that relied on the alias, such as
+  :zephyr:code-sample:`blinky`, need an overlay naming the LEDs of the base
+  board in use.
+
+* On :zephyr:board:`rak11162` the WisBlock I2C1 and SPI buses are no longer
+  enabled by default. They are connector signals with no device on the module,
+  so the shield that uses one enables it. An application that reached ``i2c2``
+  or ``spi1`` without a shield needs an overlay setting their ``status``.
+
+* On :zephyr:board:`rak11162` the console moved from ``usart1`` to ``usart2``.
+  USART1 is the module's internal link to the ESP8684 co-processor and reaches
+  no module pin. The ESP-AT node on that bus is renamed from ``espc2`` to
+  ``esp-at`` and gains the node label ``wifi``, and the ``esp8684_enable``
+  regulator is gone: the pin it held is now the ``power-gpios`` of the ESP-AT
+  node. An overlay still naming ``espc2`` adds a second node instead of
+  extending the existing one.
 
 * The Espressif SoC family is renamed from ``espressif_esp32`` to ``espressif``. The
   :kconfig:option:`CONFIG_SOC_FAMILY` string is now ``"espressif"`` and the family option is
@@ -1483,6 +1515,15 @@ Bluetooth HCI
 Bluetooth Host
 ==============
 
+* GATT notifications and indications with a ``NULL`` connection now attempt every eligible
+  subscriber even when a send fails. They return 0 when at least one send is accepted, the
+  first send error when all attempts fail, or ``-ENOTCONN`` when none is attempted (note that
+  ``-ENOTCONN`` can also be returned as a send error if a peer's ATT context is no longer
+  active). Success does not imply delivery to every subscriber or confirmation of an
+  indication. Applications requiring retries for individual peers must send on each connection
+  separately; retrying a broadcast can duplicate values already accepted for another peer.
+  The return values for sends on a specific connection are unchanged.
+
 * :c:func:`bt_gatt_service_unregister` now returns ``-EBUSY`` and leaves the service registered
   while the stack is calling back for an attribute of the service in another thread. Once it
   returns 0, the memory of the service can be freed or reused, once the calling thread has returned
@@ -1501,6 +1542,13 @@ Bluetooth Host
   With both :kconfig:option:`CONFIG_BT_ASSERT` and :kconfig:option:`CONFIG_ASSERT` disabled, the
   command fails with ``-ETIMEDOUT`` and every later command with ``-EHOSTDOWN``, until
   :c:func:`bt_disable` followed by :c:func:`bt_enable`.
+
+* Command Complete and Command Status events are now received in buffers of the size that
+  :kconfig:option:`CONFIG_BT_BUF_EVT_RX_SIZE` sets, as all other events are, instead of buffers that
+  hold an event of any length. An application that sends commands of its own, for example vendor
+  commands with :c:func:`bt_hci_cmd_send_sync`, and expects a response that is longer than the
+  configured event size has to increase the option. The HCI driver drops a longer event, so the
+  command gets no response and the Host gives up on the controller after the command timeout.
 
 * The ATT prepare write buffers (:kconfig:option:`CONFIG_BT_ATT_PREPARE_COUNT`) are now shared
   equally between connections: a single connection holds at most
@@ -1913,6 +1961,18 @@ POSIX
   ``pthread_timedjoin_np()`` and ``pthread_tryjoin_np()`` are now only available when
   :kconfig:option:`CONFIG_POSIX_NON_PORTABLE` is enabled. It is disabled by default.
   Applications that call these functions must enable it.
+
+Settings
+========
+
+* On Cortex-M, an image that runs from flash memory now fails to link with ``The image overlaps
+  the settings partition`` when it reaches into the partition of the FCB, NVS or ZMS settings
+  backend: the ``zephyr,settings-partition`` chosen node, or ``storage_partition``. The partition
+  is checked when it is in the flash memory of the ``zephyr,flash`` chosen node. Such an image was
+  built without an error before, and storing settings could overwrite the end of it. Reduce the
+  size of the image, or move the partition. If the image is meant to overlap a part of the
+  partition that the backend does not use, disable
+  :kconfig:option:`CONFIG_SETTINGS_IMAGE_OVERLAP_CHECK`.
 
 Shell
 =====
