@@ -258,7 +258,7 @@ M	drivers/serial/Kconfig.ns16550	-	-	-
 M	drivers/serial/Kconfig.pl011	-	-	-
 M	drivers/serial/uart_esp32.c	code	-	-
 M	drivers/serial/uart_infineon_pdl.c	code	-	-
-M	drivers/serial/uart_mcux_lpuart.c	code	-	-
+M	drivers/serial/uart_mcux_lpuart.c	code	0b8a965d6949	-
 M	drivers/serial/uart_npcm.c	code	-	-
 M	drivers/serial/uart_ns16550.c	code	-	-
 M	drivers/serial/uart_pl011.c	code	-	-
