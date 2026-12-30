@@ -61,6 +61,13 @@
  * devices (MT25QL128ABA: 1 s for 64 KB); a chip erase takes minutes and is not waited for.
  */
 #define STM32_QSPI_INIT_BUSY_MAX_MS  3000U
+
+/*
+ * Status reads after a write enable. The device sets WEL when the chip select of that command
+ * rises, so the first read shows it; the others are margin. More reads do not help: a device
+ * that ignored the command (busy, not answering) never sets it.
+ */
+#define STM32_QSPI_WEL_READ_MAX      10U
 #define STM32_QSPI_RESET_CMD    DT_INST_PROP(0, reset_cmd)
 
 #include <stm32_ll_dma.h>
@@ -792,6 +799,10 @@ static int qspi_write_status_register(struct device const* dev, uint8_t reg_num,
 /*
  * Wait until WIP clears, at most max_ms (0: no limit). One tick is added to the
  * limit so that the tick granularity cannot end a wait that is still in time.
+ *
+ * The time is taken before the status read: the caller may be scheduled out between the
+ * two, and an old busy status judged with a new time would be a false timeout. Only a
+ * read that started after the limit and still shows busy is one.
  */
 static int qspi_wait_until_ready(struct device const* dev, uint32_t max_ms) {
     struct flash_reg reg;
@@ -800,10 +811,10 @@ static int qspi_wait_until_ready(struct device const* dev, uint32_t max_ms) {
     int ret;
 
     do {
+        bool const late = (max_ms != 0U) && ((k_uptime_ticks() - start) > max_ticks);
+
         ret = qspi_read_status_register(dev, 1, &reg);
-        if ((ret == 0) && (max_ms != 0U) &&
-            !flash_reg_is_clear_for_all(&reg, SPI_NOR_WIP_BIT) &&
-            ((k_uptime_ticks() - start) > max_ticks)) {
+        if ((ret == 0) && late && !flash_reg_is_clear_for_all(&reg, SPI_NOR_WIP_BIT)) {
             LOG_ERR("Flash busy for more than %u ms", max_ms);
             ret = -ETIMEDOUT;
         }
@@ -1409,11 +1420,16 @@ static int qspi_write_enable(struct device const* dev) {
         return (ret);
     }
 
-    do {
+    for (uint8_t cnt = 0U; cnt < STM32_QSPI_WEL_READ_MAX; ++cnt) {
         ret = qspi_read_status_register(dev, 1U, &reg);
-    } while (!ret && !flash_reg_is_set_for_all(&reg, SPI_NOR_WEL_BIT));
+        if ((ret != 0) || flash_reg_is_set_for_all(&reg, SPI_NOR_WEL_BIT)) {
+            return (ret);
+        }
+    }
 
-    return (ret);
+    LOG_ERR("Write enable latch not set");
+
+    return (-EIO);
 }
 
 static int qspi_program_quad_io(struct device const* dev) {
