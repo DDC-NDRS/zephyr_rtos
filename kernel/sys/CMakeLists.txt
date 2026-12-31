@@ -13,6 +13,7 @@ zephyr_sources(
 set_source_files_properties(
   sem.c
   thread_entry.c
+  TARGET_DIRECTORY zephyr
   PROPERTIES
   COMPILE_FLAGS ${COMPILER_OPTIMIZE_FOR_SPEED_FLAG}
   )

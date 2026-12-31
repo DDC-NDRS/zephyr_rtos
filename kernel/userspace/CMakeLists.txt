@@ -16,3 +16,15 @@ zephyr_sources(
 )
 zephyr_sources_ifdef(CONFIG_SYS_MUTEX_IMPL_K_MUTEX mutex_kernel.c)
 zephyr_sources_ifdef(CONFIG_SYS_MUTEX_IMPL_FUTEX mutex_futex.c)
+
+#CUSTOM@NDRS kernel code always be speed optimization !!! (same as kernel/CMakeLists.txt)
+# These sources belong to the zephyr target, the kernel target is covered by kernel/CMakeLists.txt.
+set_source_files_properties(
+  user_work.c
+  sem.c
+  mutex_kernel.c
+  mutex_futex.c
+  TARGET_DIRECTORY zephyr
+  PROPERTIES
+  COMPILE_FLAGS ${COMPILER_OPTIMIZE_FOR_SPEED_FLAG}
+  )
