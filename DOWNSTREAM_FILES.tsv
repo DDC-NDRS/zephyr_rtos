@@ -593,14 +593,14 @@ M	kernel/include/timeslicing.h	code	-	-
 M	kernel/include/wait_q.h	code	-	-
 M	kernel/init.c	code	-	-
 M	kernel/mem_slab.c	code	-	-
-M	kernel/msg_q.c	code	-	-
+M	kernel/msg_q.c	code	c37fbd878afc	-
 M	kernel/mutex.c	format	-	-
 M	kernel/pipe.c	code	-	-
 M	kernel/poll.c	code	-	-
 M	kernel/queue.c	code	-	-
 M	kernel/sched.c	code	-	-
 M	kernel/scheduler.c	code	-	-
-M	kernel/sem.c	format	-	-
+M	kernel/sem.c	format	b1f0a9a9c41d	-
 M	kernel/smp/ipi.c	format	-	-
 M	kernel/sys/CMakeLists.txt	-	-	-
 M	kernel/sys/thread_entry.c	code	-	-
