@@ -18,6 +18,19 @@ config ETH_CDNS_MACB_CORE
 	  This is a driver for the Cadence GEM (Gigabit Ethernet MAC). The
 	  10/100 MACB variant is not supported.
 
+config ETH_INFINEON_PSE84_CDNS_MACB
+	bool "Driver for the Cadence GEM on the Infineon PSOC Edge E84 MCUs"
+	depends on DT_HAS_INFINEON_PSE84_GEM_ENABLED
+	select ETH_CDNS_MACB_CORE
+	select CLOCK_CONTROL
+	select NOCACHE_MEMORY if ARCH_HAS_NOCACHE_MEMORY_SUPPORT && DCACHE
+	default y
+	help
+	  This enables the Cadence GEM driver on the Infineon PSOC Edge E84
+	  (PSE84) MCUs, with an MII or RMII PHY. Data cache maintenance is
+	  only needed when the data cache is enabled, in which case the
+	  descriptor rings live in the nocache region.
+
 if ETH_CDNS_MACB_CORE
 
 config ETH_CDNS_MACB_PINCTRL
