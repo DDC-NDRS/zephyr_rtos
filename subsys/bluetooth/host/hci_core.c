@@ -324,6 +324,7 @@ void bt_hci_cmd_state_set_init(const struct net_buf *buf,
 	state->target = target;
 	state->bit = bit;
 	state->val = val;
+	state->gen = NULL;
 	cmd(buf)->state = state;
 }
 
@@ -1296,8 +1297,13 @@ static void cmd_deadline_expired(struct k_timer *timer)
 	LOG_ERR("Controller unresponsive, command opcode 0x%04x timeout", opcode);
 }
 
-int bt_hci_cmd_send(uint16_t opcode, struct net_buf *buf)
+/* Queue a command, and if check is given, only if it returns 0 when called
+ * with the host lock held right before the command is queued.
+ */
+static int hci_cmd_queue(uint16_t opcode, struct net_buf *buf, int (*check)(const void *data),
+			 const void *data)
 {
+	bool queued;
 	int err;
 
 	/* Make sure that the HCI transport is open and the controller is
@@ -1352,7 +1358,28 @@ int bt_hci_cmd_send(uint16_t opcode, struct net_buf *buf)
 		return err;
 	}
 
-	if (!cmd_tx_queue_put(buf)) {
+	/* The Host changes the objects that commands are about with the host
+	 * lock held, and so does bt_disable(): what check() finds still holds
+	 * when the command is queued.
+	 */
+	if (check != NULL) {
+		bt_dev_lock();
+
+		err = check(data);
+		if (err != 0) {
+			bt_dev_unlock();
+			net_buf_unref(buf);
+			return err;
+		}
+	}
+
+	queued = cmd_tx_queue_put(buf);
+
+	if (check != NULL) {
+		bt_dev_unlock();
+	}
+
+	if (!queued) {
 		net_buf_unref(buf);
 		return -EHOSTDOWN;
 	}
@@ -1641,6 +1668,11 @@ static void cmd_ops_dispatch(void)
 }
 #endif /* CONFIG_BT_CONN */
 
+int bt_hci_cmd_send(uint16_t opcode, struct net_buf *buf)
+{
+	return hci_cmd_queue(opcode, buf, NULL, NULL);
+}
+
 static bool process_pending_cmd(k_timeout_t timeout);
 
 /* A command timed out while Bluetooth is being enabled, and the Controller
@@ -1746,8 +1778,8 @@ static int cmd_status_to_errno(uint8_t status)
 	}
 }
 
-int bt_hci_cmd_send_sync(uint16_t opcode, struct net_buf *buf,
-			 struct net_buf **rsp)
+static int hci_cmd_send_sync(uint16_t opcode, struct net_buf *buf, struct net_buf **rsp,
+			     int (*check)(const void *data), const void *data)
 {
 	struct k_sem sync_sem;
 	uint8_t status;
@@ -1781,7 +1813,7 @@ int bt_hci_cmd_send_sync(uint16_t opcode, struct net_buf *buf,
 	k_sem_init(&sync_sem, 0, 1);
 	cmd(buf)->sync = &sync_sem;
 
-	err = bt_hci_cmd_send(opcode, net_buf_ref(buf));
+	err = hci_cmd_queue(opcode, net_buf_ref(buf), check, data);
 	if (err) {
 		net_buf_unref(buf);
 		return err;
@@ -1863,6 +1895,17 @@ int bt_hci_cmd_send_sync(uint16_t opcode, struct net_buf *buf,
 	}
 
 	return 0;
+}
+
+int bt_hci_cmd_send_sync(uint16_t opcode, struct net_buf *buf, struct net_buf **rsp)
+{
+	return hci_cmd_send_sync(opcode, buf, rsp, NULL, NULL);
+}
+
+int bt_hci_cmd_send_sync_checked(uint16_t opcode, struct net_buf *buf, struct net_buf **rsp,
+				 int (*check)(const void *data), const void *data)
+{
+	return hci_cmd_send_sync(opcode, buf, rsp, check, data);
 }
 
 #if defined(CONFIG_BT_CONN)
@@ -3220,6 +3263,10 @@ void bt_hci_le_enh_conn_complete_sync(struct bt_hci_evt_le_enh_conn_complete_v2 
 	__ASSERT_NO_MSG(evt->status == BT_HCI_ERR_SUCCESS);
 
 	uint16_t handle = sys_le16_to_cpu(evt->handle);
+	/* Read before anything that can wait, logging included, after which
+	 * the sync object could be another sync's
+	 */
+	__maybe_unused const uint8_t sync_phy = sync->phy;
 	bt_addr_le_t peer_addr, id_addr;
 	struct bt_conn *conn;
 
@@ -3263,8 +3310,8 @@ void bt_hci_le_enh_conn_complete_sync(struct bt_hci_evt_le_enh_conn_complete_v2 
 
 #if defined(CONFIG_BT_USER_PHY_UPDATE)
 	/* The connection is always initiated on the same phy as the PAwR advertiser */
-	conn->le.phy.tx_phy = sync->phy;
-	conn->le.phy.rx_phy = sync->phy;
+	conn->le.phy.tx_phy = sync_phy;
+	conn->le.phy.rx_phy = sync_phy;
 #endif
 
 	bt_addr_le_copy(&conn->le.init_addr, &peer_addr);
@@ -4454,7 +4501,12 @@ static void hci_cmd_done(uint16_t opcode, uint8_t status, struct net_buf *evt_bu
 	if (cmd(buf)->state && !status) {
 		struct bt_hci_cmd_state_set *update = cmd(buf)->state;
 
-		atomic_set_bit_to(update->target, update->bit, update->val);
+		/* bt_recv() has locked the scheduler, so no thread can delete
+		 * the object between the check and the update.
+		 */
+		if (update->gen == NULL || *update->gen == update->expected_gen) {
+			atomic_set_bit_to(update->target, update->bit, update->val);
+		}
 	}
 
 	/* If the command was synchronous wake up bt_hci_cmd_send_sync() */

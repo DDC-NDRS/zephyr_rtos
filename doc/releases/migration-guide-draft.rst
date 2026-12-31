@@ -73,6 +73,12 @@ Kernel
 * ``z_clock_hw_cycles_per_sec`` can no longer be assigned. Timer drivers and SoC code that set the
   system timer frequency at run time must call ``z_sys_clock_hw_cycles_per_sec_set()`` instead.
 
+* :file:`kernel/mempool.c` has been renamed to :file:`kernel/kmalloc.c`. Out-of-tree linker scripts
+  that place the system heap by matching the old file name no longer match it, which moves the heap
+  to the default RAM region without a build error. Match the section name instead, for example
+  ``*(".noinit.*kheap_buf__system_heap*")``. Calls to ``zephyr_code_relocate()`` that name the old
+  file must use the new one.
+
 Boards
 ******
 
@@ -437,6 +443,9 @@ ADC
   conversions of :c:func:`adc_raw_to_millivolts_dt` and :c:func:`adc_raw_to_millivolts` are
   6.25% too low.
 
+* The ``no-power-level`` property of :dtcompatible:`nxp,lpc-lpadc` is deprecated and has no effect.
+  Remove it from devicetree overlays.
+
 Audio Codec
 ===========
 
@@ -632,6 +641,31 @@ Display
        - ``"yuyv"``
      * - ``PANEL_PIXEL_FORMAT_NV12``
        - ``"nv12"``
+
+* The :dtcompatible:`sitronix,st7735r`, :dtcompatible:`sitronix,st7789v` and
+  :dtcompatible:`sitronix,st7796s` display controllers now share their panel properties:
+
+  * The raw address mode value, ``madctl`` on ST7735R and ST7796S and ``mdac`` on ST7789V, is
+    deprecated. Use ``rotation``, ``h-mirror``, ``v-mirror``, ``red-blue-swap`` (``0x08``),
+    ``bottom-top-refresh`` (``0x10``) and ``right-left-refresh`` (``0x04``) instead. ``rotation``
+    stands for the row/column exchange and mirror bits, ``0x60`` for 90, ``0xc0`` for 180 and
+    ``0xa0`` for 270 degrees, and ``h-mirror`` (``0x40``) and ``v-mirror`` (``0x80``) toggle their
+    bit on top of it. For example, ``madctl = <0x28>`` becomes ``rotation = <90>``, ``h-mirror``
+    and ``red-blue-swap``, and a value of ``0x00`` needs no property.
+
+  * With ``rotation`` 90 or 270 the driver exchanges ``width`` with ``height`` and ``x-offset``
+    with ``y-offset``. A node converted from a raw value with the row/column exchange bit
+    (``0x20``) set must give them for the panel before the rotation: exchange the two pairs.
+
+  * ``inversion-on`` on ST7735R and ``color-invert`` on ST7796S are deprecated. Use
+    ``display-inversion`` instead.
+
+  * ST7789V no longer inverts the colors by default. Add ``display-inversion`` to a node that did
+    not set ``inversion-off``, and remove ``inversion-off``, which is deprecated, from a node that
+    did.
+
+  * The three controllers now have one driver. ``CONFIG_ST7735R``, ``CONFIG_ST7789V`` and
+    ``CONFIG_ST7796S`` are replaced by :kconfig:option:`CONFIG_ST77XX`.
 
 * The ``chunk-size`` property of :dtcompatible:`chipone,co5300` on the MSPI bus is removed. The
   driver splits long data by the ``packet-data-limit`` property of the MSPI controller, so set

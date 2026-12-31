@@ -3648,6 +3648,13 @@ Hexagon arch:
     - include/zephyr/arch/hexagon/
     - include/zephyr/dt-bindings/*/qcom-hvm*
     - boards/qemu/hexagon/
+    - tests/arch/hexagon/
+  labels:
+    - "area: Hexagon"
+  tests:
+    - arch.hexagon
+    - arch
+    - kernel
 
 HiSilicon Platforms:
   status: maintained
@@ -5799,6 +5806,7 @@ Qualcomm Platforms:
     - dkalowsk
   files:
     - boards/qcom/
+    - drivers/*/*qcom*
     - dts/bindings/*/qcom,*
   labels:
     - "platform: Qualcomm"
@@ -6106,6 +6114,7 @@ Renesas RA Platforms:
     - duynguyenxa
     - thaoluonguw
     - thenguyenyf
+    - khaicao-rvc
   files:
     - boards/arduino/uno_r4/
     - boards/renesas/*ra*/

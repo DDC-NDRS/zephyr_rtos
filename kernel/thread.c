@@ -995,8 +995,8 @@ size_t z_impl_k_thread_runtime_stack_unused_threshold_get(struct k_thread* threa
 }
 
 #ifdef CONFIG_USERSPACE
-int z_vrfy_k_thread_runtime_stack_unused_threshold_pct_set(struct k_thread* thread,
-                                                           uint32_t pct) {
+static inline int z_vrfy_k_thread_runtime_stack_unused_threshold_pct_set(struct k_thread* thread,
+                                                                         uint32_t pct) {
     K_OOPS(K_SYSCALL_OBJ(thread, K_OBJ_THREAD));
 
     return z_impl_k_thread_runtime_stack_unused_threshold_pct_set(thread, pct);
@@ -1004,8 +1004,8 @@ int z_vrfy_k_thread_runtime_stack_unused_threshold_pct_set(struct k_thread* thre
 
 #include <zephyr/syscalls/k_thread_runtime_stack_unused_threshold_pct_set_mrsh.c>
 
-int z_vrfy_k_thread_runtime_stack_unused_threshold_set(struct k_thread* thread,
-                                                       size_t threshold) {
+static inline int z_vrfy_k_thread_runtime_stack_unused_threshold_set(struct k_thread* thread,
+                                                                     size_t threshold) {
     K_OOPS(K_SYSCALL_OBJ(thread, K_OBJ_THREAD));
 
     return z_impl_k_thread_runtime_stack_unused_threshold_set(thread, threshold);
@@ -1013,7 +1013,7 @@ int z_vrfy_k_thread_runtime_stack_unused_threshold_set(struct k_thread* thread,
 
 #include <zephyr/syscalls/k_thread_runtime_stack_unused_threshold_set_mrsh.c>
 
-size_t z_vrfy_k_thread_runtime_stack_unused_threshold_get(struct k_thread* thread) {
+static inline size_t z_vrfy_k_thread_runtime_stack_unused_threshold_get(struct k_thread* thread) {
     K_OOPS(K_SYSCALL_OBJ(thread, K_OBJ_THREAD));
 
     return z_impl_k_thread_runtime_stack_unused_threshold_get(thread);
@@ -1039,11 +1039,11 @@ k_tid_t z_impl_k_thread_create(struct k_thread* new_thread,
 }
 
 #ifdef CONFIG_USERSPACE
-k_tid_t z_vrfy_k_thread_create(struct k_thread* new_thread,
-                               k_thread_stack_t* stack, size_t stack_size,
-                               k_thread_entry_t entry,
-                               void* p1, void* p2, void* p3,
-                               int prio, uint32_t options, k_timeout_t delay) {
+static inline k_tid_t z_vrfy_k_thread_create(struct k_thread* new_thread,
+                                             k_thread_stack_t* stack, size_t stack_size,
+                                             k_thread_entry_t entry,
+                                             void* p1, void* p2, void* p3,
+                                             int prio, uint32_t options, k_timeout_t delay) {
     size_t total_size;
     size_t stack_obj_size;
     struct k_object* stack_object;
@@ -1289,8 +1289,8 @@ int z_impl_k_thread_stack_space_get(const struct k_thread* thread,
 }
 
 #ifdef CONFIG_USERSPACE
-int z_vrfy_k_thread_stack_space_get(const struct k_thread* thread,
-                                    size_t* unused_ptr) {
+static inline int z_vrfy_k_thread_stack_space_get(const struct k_thread* thread,
+                                                  size_t* unused_ptr) {
     size_t unused;
     int ret;
 

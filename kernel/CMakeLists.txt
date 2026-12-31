@@ -142,7 +142,7 @@ else()
   target_sources_ifdef(CONFIG_OBJ_CORE              kernel PRIVATE obj_core.c)
 
   if(${CONFIG_KERNEL_MEM_POOL})
-    target_sources(kernel PRIVATE mempool.c)
+    target_sources(kernel PRIVATE kmalloc.c)
 
     if(CONFIG_HEAP_MEM_POOL_IGNORE_MIN)
       set(final_heap_size ${CONFIG_HEAP_MEM_POOL_SIZE})
@@ -204,7 +204,7 @@ add_dependencies(kernel zephyr_generated_headers)
 
 #CUSTOM@NDRS kernel code always be speed optimization !!!
 # ${kernel_files} misses the sources added with target_sources() above (timeout.c, timer.c, poll.c, events.c, usage.c,
-# mempool.c, dynamic_disabled.c, ...), so take the whole kernel target as well.
+# kmalloc.c, dynamic_disabled.c, ...), so take the whole kernel target as well.
 get_target_property(_ndrs_kernel_sources kernel SOURCES)
 set_source_files_properties(
   ${kernel_files}

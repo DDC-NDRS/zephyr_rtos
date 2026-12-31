@@ -113,7 +113,7 @@ BUILD_ASSERT(sizeof(intptr_t) == sizeof(long)     , "sizeof error");
 
 #ifdef CONFIG_POLL
 #define Z_POLL_EVENT_OBJ_INIT(obj) \
-    .poll_events = SYS_DLIST_STATIC_INIT(&obj.poll_events),
+    .poll_events = SYS_DLIST_STATIC_INIT(&(obj).poll_events),
 #define Z_DECL_POLL_EVENT sys_dlist_t poll_events;
 #else
 #define Z_POLL_EVENT_OBJ_INIT(obj)
@@ -567,18 +567,18 @@ FUNC_NORETURN void k_thread_user_mode_enter(k_thread_entry_t entry,
     FOR_EACH_FIXED_ARG(k_object_access_grant, (;), (thread), __VA_ARGS__)
 
 /**
- * @brief Assign a resource memory pool to a thread
+ * @brief Assign a resource pool to a thread
  *
  * By default, threads have no resource pool assigned unless their parent
  * thread has a resource pool, in which case it is inherited. Multiple
- * threads may be assigned to the same memory pool.
+ * threads may be assigned the same resource pool.
  *
  * Changing a thread's resource pool will not migrate allocations from the
  * previous pool.
  *
- * @param thread Target thread to assign a memory pool for resource requests.
- * @param heap Heap object to use for resources,
- *             or NULL if the thread should no longer have a memory pool.
+ * @param thread Target thread to assign a resource pool to.
+ * @param heap Heap object to use as the resource pool,
+ *             or NULL if the thread should no longer have a resource pool.
  */
 static inline void k_thread_heap_assign(struct k_thread* thread,
                                         struct k_heap* heap) {
@@ -718,10 +718,10 @@ int k_thread_runtime_stack_safety_threshold_check(const struct k_thread* thread,
  * @brief Assign the system heap as a thread's resource pool
  *
  * Similar to k_thread_heap_assign(), but the thread will use
- * the kernel heap to draw memory.
+ * the system heap to draw memory.
  *
  * Use with caution, as a malicious thread could perform DoS attacks on the
- * kernel heap.
+ * system heap.
  *
  * @param thread Target thread to assign the system heap for resource requests
  *
@@ -1902,7 +1902,7 @@ struct k_timer_observer {
         .timeout = {                            \
             .fn   = z_timer_expiration_handler, \
         },                                      \
-        .wait_q = Z_WAIT_Q_INIT(&obj.wait_q),   \
+        .wait_q = Z_WAIT_Q_INIT(&(obj).wait_q),   \
         .expiry_fn = expiry,                    \
         .stop_fn   = stop,                      \
         .period    = {0},                       \
@@ -1915,7 +1915,7 @@ struct k_timer_observer {
         .timeout = {                            \
             .fn   = z_timer_expiration_handler, \
         },                                      \
-        .wait_q = Z_WAIT_Q_INIT(&obj.wait_q),   \
+        .wait_q = Z_WAIT_Q_INIT(&(obj).wait_q),   \
         .expiry_fn = expiry,                    \
         .stop_fn   = stop,                      \
         .period    = {},                        \
@@ -2378,17 +2378,17 @@ struct k_queue {
 #if (__GTEST == 0) /* #CUSTOM@NDRS */
 #define Z_QUEUE_INITIALIZER(obj)    \
     {                               \
-        .data_q = SYS_SFLIST_STATIC_INIT(&obj.data_q), \
+        .data_q = SYS_SFLIST_STATIC_INIT(&(obj).data_q), \
         .lock   = {},               \
-        .wait_q = Z_WAIT_Q_INIT(&obj.wait_q),   \
+        .wait_q = Z_WAIT_Q_INIT(&(obj).wait_q),   \
         Z_POLL_EVENT_OBJ_INIT(obj)  \
     }
 #else /* #CUSTOM@NDRS .lock = {} -> {0} */
 #define Z_QUEUE_INITIALIZER(obj)    \
     {                               \
-        .data_q = SYS_SFLIST_STATIC_INIT(&obj.data_q), \
+        .data_q = SYS_SFLIST_STATIC_INIT(&(obj).data_q), \
         .lock   = {0},              \
-        .wait_q = Z_WAIT_Q_INIT(&obj.wait_q),   \
+        .wait_q = Z_WAIT_Q_INIT(&(obj).wait_q),   \
         Z_POLL_EVENT_OBJ_INIT(obj)  \
     }
 #endif
@@ -2896,7 +2896,7 @@ struct k_event {
  */
 #define Z_EVENT_INITIALIZER(obj) \
     { \
-    .wait_q = Z_WAIT_Q_INIT(&obj.wait_q), \
+    .wait_q = Z_WAIT_Q_INIT(&(obj).wait_q), \
     .events = 0, \
     .lock = {}, \
     }
@@ -3149,7 +3149,7 @@ struct k_fifo {
  */
 #define Z_FIFO_INITIALIZER(obj) \
     { \
-    ._queue = Z_QUEUE_INITIALIZER(obj._queue) \
+    ._queue = Z_QUEUE_INITIALIZER((obj)._queue) \
     }
 /**
  * INTERNAL_HIDDEN @endcond
@@ -3254,7 +3254,7 @@ static inline void k_fifo_put(struct k_fifo* fifo, void* data) {
 #else
 #define k_fifo_put(fifo, data)                                  \
     ({                                                          \
-        void *_data = data;                                     \
+        void *_data = (data);                                   \
         SYS_PORT_TRACING_OBJ_FUNC_ENTER(k_fifo, put, fifo, _data); \
         k_queue_append(&(fifo)->_queue, _data);                 \
         SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_fifo, put, fifo, _data); \
@@ -3295,7 +3295,7 @@ static inline void k_fifo_put(struct k_fifo* fifo, void* data) {
  */
 #define k_fifo_alloc_put(fifo, data)                            \
     ({                                                          \
-        void *_data = data;                                     \
+        void *_data = (data);                                   \
         SYS_PORT_TRACING_OBJ_FUNC_ENTER(k_fifo, alloc_put, fifo, _data); \
         int fap_ret = k_queue_alloc_append(&(fifo)->_queue, _data); \
         SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_fifo, alloc_put, fifo, _data, fap_ret); \
@@ -3327,8 +3327,9 @@ static inline void k_fifo_put(struct k_fifo* fifo, void* data) {
 #define k_fifo_put_list(fifo, head, tail)                       \
     ({                                                          \
         SYS_PORT_TRACING_OBJ_FUNC_ENTER(k_fifo, put_list, fifo, head, tail);    \
-        k_queue_append_list(&(fifo)->_queue, head, tail);       \
+        int fpl_ret = k_queue_append_list(&(fifo)->_queue, head, tail); \
         SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_fifo, put_list, fifo, head, tail);     \
+        fpl_ret;                                                \
     })
 
 /**
@@ -3354,8 +3355,9 @@ static inline void k_fifo_put(struct k_fifo* fifo, void* data) {
 #define k_fifo_put_slist(fifo, list)                            \
     ({                                                          \
         SYS_PORT_TRACING_OBJ_FUNC_ENTER(k_fifo, put_slist, fifo, list); \
-        k_queue_merge_slist(&(fifo)->_queue, list);             \
+        int fps_ret = k_queue_merge_slist(&(fifo)->_queue, list); \
         SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_fifo, put_slist, fifo, list);  \
+        fps_ret;                                                \
     })
 
 /**
@@ -3518,7 +3520,7 @@ struct k_lifo {
  */
 #define Z_LIFO_INITIALIZER(obj) \
     { \
-    ._queue = Z_QUEUE_INITIALIZER(obj._queue) \
+    ._queue = Z_QUEUE_INITIALIZER((obj)._queue) \
     }
 /**
  * INTERNAL_HIDDEN @endcond
@@ -3586,7 +3588,7 @@ static inline void k_lifo_put(struct k_lifo* lifo, struct net_buf* data) {
 #else
 #define k_lifo_put(lifo, data)                                  \
     ({                                                          \
-        void *_data = data;                                     \
+        void *_data = (data);                                   \
         SYS_PORT_TRACING_OBJ_FUNC_ENTER(k_lifo, put, lifo, _data); \
         k_queue_prepend(&(lifo)->_queue, _data);                \
         SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_lifo, put, lifo, _data); \
@@ -3627,7 +3629,7 @@ static inline void k_lifo_put(struct k_lifo* lifo, struct net_buf* data) {
  */
 #define k_lifo_alloc_put(lifo, data)                            \
     ({                                                          \
-        void *_data = data;                                     \
+        void *_data = (data);                                   \
         SYS_PORT_TRACING_OBJ_FUNC_ENTER(k_lifo, alloc_put, lifo, _data); \
         int lap_ret = k_queue_alloc_prepend(&(lifo)->_queue, _data); \
         SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_lifo, alloc_put, lifo, _data, lap_ret); \
@@ -4027,7 +4029,7 @@ struct k_condvar {
  */
 #define Z_CONDVAR_INITIALIZER(obj)                              \
     {                                                           \
-        .wait_q = Z_WAIT_Q_INIT(&obj.wait_q),                   \
+        .wait_q = Z_WAIT_Q_INIT(&(obj).wait_q),                   \
     }
 /**
  * INTERNAL_HIDDEN @endcond
@@ -5687,7 +5689,7 @@ struct /**/k_msgq {
  */
 #define Z_MSGQ_INITIALIZER(obj, q_buffer, q_msg_size, q_max_msgs) \
     { \
-    .wait_q = Z_WAIT_Q_INIT(&obj.wait_q), \
+    .wait_q = Z_WAIT_Q_INIT(&(obj).wait_q), \
     .lock = {}, \
     .msg_size = q_msg_size, \
     .max_msgs = q_max_msgs, \
@@ -5918,6 +5920,38 @@ __syscall int k_msgq_put(struct k_msgq* msgq, void const* data, k_timeout_t time
 __syscall int k_msgq_put_front(struct k_msgq* msgq, void const* data);
 
 /**
+ * @brief Send a message to the end of a message queue, overwriting the message
+ * at the head of the queue if the queue is full.
+ *
+ * If there is space in the message queue, this routine behaves the same as
+ * k_msgq_put(). If the message queue is full, the message at the head of the
+ * queue is discarded and the new message is added to the end of the queue in a
+ * single atomic operation.
+ *
+ * The message at the head of the queue is the one that k_msgq_get() would
+ * return next. It is not necessarily the oldest one if k_msgq_put_front() is
+ * used.
+ *
+ * @note Threads that are waiting in k_msgq_put() for space in the message queue
+ * keep waiting, so their messages are added after the one sent by this routine.
+ *
+ * @note The message content is copied from @a data into @a msgq and the @a data
+ * pointer is not retained, so the message content will not be modified
+ * by this function.
+ *
+ * @note k_msgq_put_overwrite() does not block.
+ *
+ * @isr_ok
+ *
+ * @param msgq Address of the message queue.
+ * @param data Pointer to the message.
+ *
+ * @retval 0 Message sent, no message was discarded.
+ * @retval 1 Message sent, the message at the head of the queue was discarded.
+ */
+__syscall int k_msgq_put_overwrite(struct k_msgq *msgq, const void *data);
+
+/**
  * @brief Receive a message from a message queue.
  *
  * This routine receives a message from message queue @a q in a "first in,
@@ -6097,8 +6131,8 @@ struct /**/k_mbox {
  */
 #define Z_MBOX_INITIALIZER(obj) \
     { \
-    .tx_msg_queue = Z_WAIT_Q_INIT(&obj.tx_msg_queue), \
-    .rx_msg_queue = Z_WAIT_Q_INIT(&obj.rx_msg_queue), \
+    .tx_msg_queue = Z_WAIT_Q_INIT(&(obj).tx_msg_queue), \
+    .rx_msg_queue = Z_WAIT_Q_INIT(&(obj).rx_msg_queue), \
     }
 /**
  * INTERNAL_HIDDEN @endcond
@@ -6261,8 +6295,8 @@ struct k_pipe {
 #define Z_PIPE_INITIALIZER(obj, pipe_buffer, pipe_buffer_size) {        \
     .waiting = 0,                                                       \
     .buf   = RING_BUF_INIT(pipe_buffer, pipe_buffer_size),              \
-    .data  = Z_WAIT_Q_INIT(&obj.data),                                  \
-    .space = Z_WAIT_Q_INIT(&obj.space),                                 \
+    .data  = Z_WAIT_Q_INIT(&(obj).data),                                  \
+    .space = Z_WAIT_Q_INIT(&(obj).space),                                 \
     .flags = PIPE_FLAG_OPEN,                                            \
     Z_POLL_EVENT_OBJ_INIT(obj)                                          \
 }
@@ -7029,16 +7063,16 @@ int k_heap_array_get(struct k_heap **heap);
 
 /**
  * @defgroup heap_apis Heap APIs
- * @brief Memory allocation from the Heap
+ * @brief Memory allocation from the system heap
  * @ingroup kernel_apis
  * @{
  */
 
 /**
- * @brief Allocate memory from the heap with a specified alignment.
+ * @brief Allocate memory from the system heap with a specified alignment.
  *
  * This routine provides semantics similar to aligned_alloc(); memory is
- * allocated from the heap with a specified alignment. However, one minor
+ * allocated from the system heap with a specified alignment. However, one minor
  * difference is that k_aligned_alloc() accepts any non-zero @p size,
  * whereas aligned_alloc() only accepts a @p size that is an integral
  * multiple of @p align.
@@ -7055,10 +7089,10 @@ int k_heap_array_get(struct k_heap **heap);
 void* k_aligned_alloc(size_t align, size_t size);
 
 /**
- * @brief Allocate memory from the heap.
+ * @brief Allocate memory from the system heap.
  *
  * This routine provides traditional malloc() semantics. Memory is
- * allocated from the heap memory pool.
+ * allocated from the system heap.
  * Allocated memory is aligned on a multiple of pointer sizes.
  *
  * @param size Amount of memory requested (in bytes).
@@ -7068,10 +7102,11 @@ void* k_aligned_alloc(size_t align, size_t size);
 void* k_malloc(size_t size);
 
 /**
- * @brief Free memory allocated from heap.
+ * @brief Free memory allocated from the system heap.
  *
  * This routine provides traditional free() semantics. The memory being
- * returned must have been allocated from the heap memory pool.
+ * returned must have been allocated with k_malloc(), k_aligned_alloc(),
+ * k_calloc() or k_realloc(), or by the kernel from a thread's resource pool.
  *
  * If @a ptr is NULL, no operation is performed.
  *
@@ -7080,10 +7115,10 @@ void* k_malloc(size_t size);
 void k_free(void* ptr);
 
 /**
- * @brief Allocate memory from heap, array style
+ * @brief Allocate memory from the system heap, array style
  *
  * This routine provides traditional calloc() semantics. Memory is
- * allocated from the heap memory pool and zeroed.
+ * allocated from the system heap and zeroed.
  *
  * @param nmemb Number of elements in the requested array
  * @param size Size of each array element (in bytes).
@@ -7311,7 +7346,7 @@ struct k_poll_signal {
  */
 #define K_POLL_SIGNAL_INITIALIZER(obj) \
     { \
-    .poll_events = SYS_DLIST_STATIC_INIT(&obj.poll_events), \
+    .poll_events = SYS_DLIST_STATIC_INIT(&(obj).poll_events), \
     .signaled = 0, \
     .result = 0, \
     }

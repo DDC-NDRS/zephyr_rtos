@@ -389,7 +389,7 @@ int z_impl_k_poll(struct k_poll_event* events, int num_events,
 #ifdef CONFIG_USERSPACE
 static inline int z_vrfy_k_poll(struct k_poll_event* events,
                                 int num_events, k_timeout_t timeout) {
-    int ret;
+    int ret = 0;
     k_spinlock_key_t key;
     struct k_poll_event* events_copy = NULL;
     uint32_t bounds;
@@ -581,8 +581,8 @@ void z_impl_k_poll_signal_check(struct k_poll_signal* sig,
 }
 
 #ifdef CONFIG_USERSPACE
-void z_vrfy_k_poll_signal_check(struct k_poll_signal* sig,
-                                unsigned int* signaled, int* result) {
+static inline void z_vrfy_k_poll_signal_check(struct k_poll_signal* sig,
+                                              unsigned int* signaled, int* result) {
     K_OOPS(K_SYSCALL_OBJ(sig, K_OBJ_POLL_SIGNAL));
     K_OOPS(K_SYSCALL_MEMORY_WRITE(signaled, sizeof(unsigned int)));
     K_OOPS(K_SYSCALL_MEMORY_WRITE(result, sizeof(int)));
