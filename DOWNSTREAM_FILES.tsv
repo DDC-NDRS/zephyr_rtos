@@ -923,7 +923,7 @@ M	subsys/shell/shell_fprintf.c	code	-	-
 M	subsys/shell/shell_help.c	code	-	-
 M	subsys/shell/shell_help.h	code	-	-
 M	subsys/shell/shell_log_backend.c	code	-	-
-M	subsys/shell/shell_ops.c	code	-	-
+M	subsys/shell/shell_ops.c	code	cf335f136370	-
 M	subsys/shell/shell_ops.h	code	-	-
 M	subsys/shell/shell_utils.c	code	-	-
 M	subsys/shell/shell_utils.h	code	-	-

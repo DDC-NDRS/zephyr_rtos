@@ -1184,13 +1184,13 @@ ZTEST(sh, test_shell_wall_hexdump)
 	/* A short line is padded as by shell_hexdump(). */
 	shell_wall_hexdump((const uint8_t *)"XYZ", 3);
 	buf = shell_backend_dummy_get_output(sh, &size);
-	snprintf(expected, sizeof(expected), "00000000: 58 59 5a%41s|XYZ%14s|", "", "");
+	snprintf(expected, sizeof(expected), "00000000: 58 59 5A%41s|XYZ%14s|", "", "");
 	zassert_not_null(strstr(buf, expected), "Expected '%s', got '%s'", expected, buf);
 
 	/* Bytes that are not printable characters are shown as '.'. */
 	shell_wall_hexdump((const uint8_t *)"\x00\x7f\x80\xff", 4);
 	buf = shell_backend_dummy_get_output(sh, &size);
-	snprintf(expected, sizeof(expected), "00000000: 00 7f 80 ff%38s|....%13s|", "", "");
+	snprintf(expected, sizeof(expected), "00000000: 00 7F 80 FF%38s|....%13s|", "", "");
 	zassert_not_null(strstr(buf, expected), "Expected '%s', got '%s'", expected, buf);
 }
 
