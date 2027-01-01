@@ -1245,6 +1245,10 @@ static int spi_nor_semper_write_register(const struct device* dev,
         rc = spi_nor_cmd_addr_write_4b(dev, SPI_NOR_CMD_SEMPER_WRARG, addr, &buf[0], 1);
     }
 
+    if (rc == 0) {
+        rc = spi_nor_wait_until_ready(dev, WAIT_READY_REGISTER);
+    }
+
     return (rc);
 }
 
@@ -2053,7 +2057,7 @@ static DEVICE_API(flash, spi_nor_api) = {
         .dpd_wakeup_sequence_exist = DT_INST_NODE_HAS_PROP(idx, dpd_wakeup_sequence), \
         .mxicy_mx25r_power_mode_exist =                                 \
             DT_INST_NODE_HAS_PROP(idx, mxicy_mx25r_power_mode),         \
-        .infineon_s25hl512_exist = DT_INST_NODE_HAS_PROP(idx, infineon_s25hl512), \
+        .infineon_s25hl512_exist = DT_INST_PROP(idx, infineon_s25hl512), \
         .reset_gpios_exist = DT_INST_NODE_HAS_PROP(idx, reset_gpios),   \
         .requires_ulbpr_exist = DT_INST_PROP(idx, requires_ulbpr),      \
         .wp_gpios_exist = DT_INST_NODE_HAS_PROP(idx, wp_gpios),         \

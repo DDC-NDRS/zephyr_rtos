@@ -316,7 +316,7 @@ M	drivers/spi/spi_rts5912_spi.c	code	-	-
 M	drivers/spi/spi_rv32m1_lpspi.c	code	-	-
 M	drivers/spi/spi_sam0.c	code	-	-
 M	drivers/spi/spi_sedi.c	code	-	-
-M	drivers/spi/spi_shell.c	code	-	-
+M	drivers/spi/spi_shell.c	code	e0abaab9dcad	-
 M	drivers/spi/spi_silabs_eusart.c	code	-	-
 M	drivers/spi/spi_silabs_siwx91x_gspi.c	code	-	-
 M	drivers/spi/spi_smartbond.c	code	-	-
@@ -548,7 +548,7 @@ M	include/zephyr/shell/shell_telnet.h	code	-	-
 M	include/zephyr/shell/shell_uart.h	code	-	-
 M	include/zephyr/sleep.h	code	-	-
 M	include/zephyr/smf.h	code	-	-
-M	include/zephyr/spinlock.h	code	-	-
+M	include/zephyr/spinlock.h	code	50fa20adb067	-
 M	include/zephyr/stats/stats.h	code	-	-
 M	include/zephyr/storage/stream_flash.h	format	-	-
 M	include/zephyr/sw_isr_table.h	code	-	-
