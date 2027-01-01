@@ -343,6 +343,11 @@ static int cmd_flash_shell_test(const struct shell* sh, size_t argc, char* argv[
         return (result);
     }
 
+    if (argc < 4) {
+        shell_error(sh, "Missing repeat count.");
+        return (-EINVAL);
+    }
+
     if ((parse_u32(sh, argv[2], 16, "size", &size) != 0) ||
         (parse_u32(sh, argv[3], 16, "repeat", &repeat) != 0)) {
         return (-EINVAL);
@@ -762,6 +767,11 @@ static int cmd_flash_shell_load(const struct shell* sh, size_t argc, char* argv[
     result = parse_helper(sh, &argc, &argv, &flash_dev, &addr);
     if (result) {
         return (result);
+    }
+
+    if (argc < 3) {
+        shell_error(sh, "Missing size.");
+        return (-EINVAL);
     }
 
     result = parse_u32(sh, argv[2], 0, "size", &size);

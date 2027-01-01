@@ -288,8 +288,8 @@ carries a comment stating its role.
 
 .. _west-spdx-blobs:
 
-Prebuilt libraries
-------------------
+Prebuilt libraries and embedded files
+-------------------------------------
 
 Prebuilt libraries linked into the image, such as the :ref:`binary blobs <bin-blobs>` of a vendor
 HAL, are listed although no build target produces them. ``west spdx`` reads them from each
@@ -297,23 +297,27 @@ target's link command, resolving ``-lNAME`` flags against the ``-L`` search dire
 linker does, attributes each library to the module it comes from, and links it to the target's
 output with a ``STATIC_LINK`` relationship (``hasStaticLink`` in SPDX 3).
 
-When the library is a blob declared in the module's :file:`zephyr/module.yml` and fetched with
-:ref:`west blobs <west-blobs>`, its file entry also records the blob's version and download URL,
-plus its description in SPDX 3. ``west spdx`` warns when the file's SHA256 differs from the one the
-module declares.
+Files embedded in the image with :cmake:command:`generate_inc_file_for_target`, such as the firmware
+of a Wi-Fi chip, are listed under the module or application they come from. The output of the target
+that embeds them has a ``GENERATED_FROM`` relationship to each (``hasInput`` in SPDX 3).
+
+When the library or embedded file is a blob declared in the module's :file:`zephyr/module.yml` and
+fetched with :ref:`west blobs <west-blobs>`, its file entry also records the blob's version and
+download URL, plus its description in SPDX 3. ``west spdx`` warns when the file's SHA256 differs from
+the one the module declares.
 
 Relationships
 -------------
 
 SPDX relationships are created to indicate dependencies between CMake build targets, build targets
 that are linked together, and source files that are compiled to generate the built library files.
-CMake utility targets, such as ``menuconfig`` or ``ram_report``, produce no software and are left
-out.
+CMake utility targets, such as ``menuconfig`` or ``ram_report``, produce no software and get no
+package, but the source files they list are related to the targets that depend on them.
 
 The two specification families express build provenance differently:
 
 - In **SPDX 2.x**, each generated artifact carries file-level ``GENERATED_FROM`` relationships
-  pointing back at the source (and, with ``--analyze-includes``, header) files it was compiled from.
+  pointing back at the source (and, with ``--analyze-includes``, header) files it was built from.
 
 - In **SPDX 3.0**, that provenance is carried by the :ref:`Build profile <west-spdx-build-profile>`
   instead, using ``hasInput``/``hasOutput``/``usesTool`` relationships scoped to the ``build``
@@ -340,6 +344,28 @@ Each intermediate target, such as a static library, also gets its own sub-build 
 sources, tools and compile flags that produced its artifact, so any output can be traced back to how
 it was built.
 
+.. _west-spdx-reproducible:
+
+Reproducible output
+-------------------
+
+``west spdx`` honors the `SOURCE_DATE_EPOCH`_ environment variable defined by the Reproducible
+Builds project. When it is set:
+
+- the documents record that time as their creation time instead of the current time;
+- the default namespace prefix is derived from a hash of the documents instead of being random.
+
+Running ``west spdx`` again on the same build then gives identical documents. Two separate builds
+give identical documents only if they use the same paths and tools and produce identical outputs.
+
+An empty value is ignored. Any other value must be a whole number of seconds since the Unix epoch.
+
+For example, to date the documents with the last commit of the application:
+
+.. code-block:: console
+
+   SOURCE_DATE_EPOCH=$(git -C <app> log -1 --format=%ct) west spdx -d build
+
 Command-line options
 --------------------
 
@@ -352,7 +378,9 @@ Command-line options
 - ``-n PREFIX``: a prefix for the Document Namespaces that will be included in
   the generated SPDX documents. See `SPDX specification clause 6`_ for
   details. If ``-n`` is omitted, a default namespace will be generated
-  according to the default format described in section 2.5 using a random UUID.
+  according to the default format described in section 2.5 using a random UUID,
+  or a UUID derived from the documents when ``SOURCE_DATE_EPOCH`` is set (see
+  :ref:`west-spdx-reproducible`).
 
 - ``-s SPDX_DIR``: specifies an alternate directory where the SPDX documents
   should be written instead of :file:`BUILD_DIR/spdx/`.
@@ -392,6 +420,8 @@ Command-line options
 
 .. _SPDX specification clause 6:
    https://spdx.github.io/spdx-spec/v2.2.2/document-creation-information/
+
+.. _SOURCE_DATE_EPOCH: https://reproducible-builds.org/specs/source-date-epoch/
 
 .. _west-blobs:
 

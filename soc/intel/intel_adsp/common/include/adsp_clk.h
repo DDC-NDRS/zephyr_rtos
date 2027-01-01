@@ -6,6 +6,7 @@
 #ifndef ZEPHYR_SOC_INTEL_ADSP_CAVS_CLK_H_
 #define ZEPHYR_SOC_INTEL_ADSP_CAVS_CLK_H_
 
+#include <stddef.h>
 #include <stdint.h>
 #include <adsp_shim.h>
 
@@ -34,6 +35,67 @@ int adsp_clock_set_cpu_freq(uint32_t freq_idx);
  * @return array with clock information
  */
 struct adsp_cpu_clock_info *adsp_cpu_clocks_get(void);
+
+/** @brief Clock sources whose frequency hardware declares */
+enum adsp_cpu_clock_source {
+	ADSP_CPU_CLOCK_SOURCE_XTAL,	/**< XTAL oscillator */
+	ADSP_CPU_CLOCK_SOURCE_WOVCRO,	/**< WoV ring oscillator */
+	ADSP_CPU_CLOCK_SOURCE_IPLL,	/**< Integrated PLL */
+};
+
+/** @brief Get the frequency of a DSP core clock source as declared by hardware
+ *
+ * Reads the power management / clock capability registers. Only ACE platforms
+ * declare clock frequencies this way.
+ *
+ * Available with @kconfig{CONFIG_ADSP_CLOCK_HW_CAPS}, otherwise no register is
+ * read and 0 is returned.
+ *
+ * @param source Clock source to query
+ *
+ * @return Frequency in Hz
+ * @retval 0 Clock is not connected to the DSP or hardware does not declare its frequency
+ */
+#ifdef CONFIG_ADSP_CLOCK_HW_CAPS
+uint32_t adsp_clock_cpu_source_frequency(enum adsp_cpu_clock_source source);
+#else
+static inline uint32_t adsp_clock_cpu_source_frequency(enum adsp_cpu_clock_source source)
+{
+	(void)source;
+
+	return 0U;
+}
+#endif /* CONFIG_ADSP_CLOCK_HW_CAPS */
+
+struct pstate;
+
+/** @brief Get the performance states of the DSP cores
+ *
+ * The states come from the performance-states devicetree node and are ordered
+ * from the highest to the lowest performance. States whose clock the hardware
+ * does not provide are left out. A state is applied with cpu_freq_pstate_set().
+ * All cores share one clock, so the state applies to all of them. Only
+ * available on ACE.
+ *
+ * @param count Set to the number of performance states
+ *
+ * @return Array of performance states
+ */
+const struct pstate *const *adsp_clock_pstates_get(size_t *count);
+
+/** @brief Get the core clock frequency of a performance state
+ *
+ * @param state Performance state
+ *
+ * @return Frequency in Hz
+ */
+uint32_t adsp_clock_pstate_frequency(const struct pstate *state);
+
+/** @brief Get the performance state the DSP cores are in
+ *
+ * @return Current performance state, NULL if the selected clock matches none
+ */
+const struct pstate *adsp_clock_pstate_current(void);
 
 /* Device tree defined constants */
 #ifdef CONFIG_SOC_SERIES_INTEL_ADSP_ACE

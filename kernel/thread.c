@@ -762,14 +762,14 @@ static inline void init_thread_name(struct k_thread* thread, char const* name) {
 static inline void init_thread_cpu_mask(struct k_thread* thread, k_thread_entry_t entry) {
     #ifdef CONFIG_SCHED_CPU_MASK
     if (IS_ENABLED(CONFIG_SCHED_CPU_MASK_PIN_ONLY)) {
-        thread->base.cpu_mask = 1;          /* must specify only one cpu */
+        thread->base.cpu_mask = cpu_mask_bit(0);    /* must specify only one cpu */
     }
     else if (IS_ENABLED(CONFIG_SCHED_CPU_MASK_DEFAULT_SINGLE_CPU) &&
              !z_is_idle_thread_entry(entry)) {
-        thread->base.cpu_mask = BIT(0);     /* default to logical cpu 0 */
+        thread->base.cpu_mask = cpu_mask_bit(0);    /* default to logical cpu 0 */
     }
     else {
-        thread->base.cpu_mask = -1;         /* allow all cpus */
+        thread->base.cpu_mask = CPU_MASK_ALL;       /* allow all cpus */
     }
     #else
     ARG_UNUSED(thread);
@@ -1564,7 +1564,7 @@ void z_dummy_thread_init(struct k_thread* dummy_thread) {
     dummy_thread->base.thread_state = _THREAD_DUMMY;
 
     #ifdef CONFIG_SCHED_CPU_MASK
-    dummy_thread->base.cpu_mask = -1;
+    dummy_thread->base.cpu_mask = CPU_MASK_ALL;
     #endif /* CONFIG_SCHED_CPU_MASK */
 
     dummy_thread->base.user_options = K_ESSENTIAL;
@@ -1607,19 +1607,36 @@ void z_dummy_thread_init(struct k_thread* dummy_thread) {
  * z_sched_ready_locked, z_sched_add_to_waitq_locked) exposed via ksched.h.
  */
 
-void z_impl_k_thread_priority_set(k_tid_t thread, int prio) {
+static int thread_priority_set(k_tid_t thread, int prio, bool deny_raise) {
+    bool need_sched;
+
     /*
      * Use NULL, since we cannot know what the entry point is (we do not
      * keep track of it) and idle cannot change its priority.
      */
     Z_ASSERT_VALID_PRIO(prio, NULL);
 
-    bool need_sched = z_thread_prio_set((struct k_thread*)thread, prio);
+    #if Z_MUTEX_PI_ENABLED
+    int ret = z_mutex_thread_priority_set(thread, prio, deny_raise, &need_sched);
+
+    if (ret != 0) {
+        return (ret);
+    }
+    #else
+    ARG_UNUSED(deny_raise);
+    need_sched = z_thread_prio_set((struct k_thread*)thread, prio);
+    #endif
 
     if ((need_sched) && (IS_ENABLED(CONFIG_SMP) ||
         (_current->base.sched_locked == 0U))) {
         z_reschedule_unlocked();
     }
+
+    return (0);
+}
+
+void z_impl_k_thread_priority_set(k_tid_t thread, int prio) {
+    (void) thread_priority_set(thread, prio, false);
 }
 
 #ifdef CONFIG_USERSPACE
@@ -1628,6 +1645,12 @@ static inline void z_vrfy_k_thread_priority_set(k_tid_t thread, int prio) {
     K_OOPS(K_SYSCALL_VERIFY_MSG(_is_valid_prio(prio, NULL),
                                 "invalid thread priority %d", prio));
 
+    #if Z_MUTEX_PI_ENABLED
+    int ret = thread_priority_set(thread, prio,
+                                  !IS_ENABLED(CONFIG_USERSPACE_THREAD_MAY_RAISE_PRIORITY));
+
+    K_OOPS(K_SYSCALL_VERIFY_MSG(ret == 0, "thread priority may only be downgraded"));
+    #else
     #ifndef CONFIG_USERSPACE_THREAD_MAY_RAISE_PRIORITY
     K_OOPS(K_SYSCALL_VERIFY_MSG((int8_t)prio >= thread->base.prio,
                                 "thread priority may only be downgraded (%d < %d)",
@@ -1635,6 +1658,7 @@ static inline void z_vrfy_k_thread_priority_set(k_tid_t thread, int prio) {
     #endif /* CONFIG_USERSPACE_THREAD_MAY_RAISE_PRIORITY */
 
     z_impl_k_thread_priority_set(thread, prio);
+    #endif /* Z_MUTEX_PI_ENABLED */
 }
 
 #include <zephyr/syscalls/k_thread_priority_set_mrsh.c>

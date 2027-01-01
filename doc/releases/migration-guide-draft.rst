@@ -531,6 +531,12 @@ Comparator
   :zephyr_file:`tests/drivers/comparator/gpio_loopback` test provides an example of the comparator
   API. (:github:`124232`).
 
+* The bindings of the in-tree comparators now include
+  :zephyr_file:`dts/bindings/comparator/comparator-controller.yaml`, which declares the
+  ``comparator`` device class (see :ref:`dt-bindings-class`). The binding of an out-of-tree
+  comparator driver has to include it too, otherwise its devices fail the device class check
+  (:kconfig:option:`CONFIG_DEVICE_DT_CLASS_CHECK`).
+
 DALI
 ====
 
@@ -860,6 +866,12 @@ Input
   :c:func:`input_report_rel`, :c:func:`input_report_abs`, and
   :c:func:`input_touchscreen_report_pos`. These helpers now default to :c:macro:`K_FOREVER`.
   Callers that require an explicit timeout must use :c:func:`input_report`.
+
+* The GT911, FT5336, and TMA525B multi-touch drivers now call :c:func:`input_sync` once after
+  reporting all active and released contacts in a scan. Use each
+  :c:macro:`INPUT_ABS_MT_SLOT` value to associate following :c:macro:`INPUT_ABS_X`,
+  :c:macro:`INPUT_ABS_Y`, and :c:macro:`INPUT_BTN_TOUCH` events with that contact. Process the
+  collected contact updates at :c:macro:`INPUT_SYN_REPORT`.
 
 * Synchronization is now reported as a separate event (:c:macro:`INPUT_EV_SYN` with code
   :c:macro:`INPUT_SYN_REPORT`) instead of a ``sync`` field on :c:struct:`input_event`:
@@ -1275,6 +1287,15 @@ SPI
   alone for DMA-driven GSPI transfers must enable one of these options, as they otherwise fall
   back to polled transfers.
 
+* :zephyr_file:`dts/bindings/spi/spi-controller.yaml` now declares the ``spi`` device class (see
+  :ref:`dt-bindings-class`). The devices of an out-of-tree SPI controller driver whose binding
+  neither includes it nor declares ``class: spi`` fail the device class check
+  (:kconfig:option:`CONFIG_DEVICE_DT_CLASS_CHECK`) and no longer build. Include
+  :zephyr_file:`dts/bindings/spi/spi-controller.yaml` in such bindings.
+
+* ``CONFIG_SPI_SHELL_MAX_DEVICE_SLOTS`` has been removed: the SPI shell now takes its list of SPI
+  buses from the devicetree. Remove the option from application configurations.
+
 * The Espressif SPI driver (:dtcompatible:`espressif,esp32-spi`) now sends and receives 16, 24 and
   32-bit words with :c:macro:`SPI_TRANSFER_MSB` most significant byte first, as other SPI drivers
   do. It used to keep them in memory byte order, so the 16-bit word ``0x1234`` went out as
@@ -1545,6 +1566,9 @@ Bluetooth HCI
   :kconfig:option:`CONFIG_BT_BUF_EVT_RX_COUNT`. Applications that raise those must also raise
   :kconfig:option:`CONFIG_ESP32_BT_LE_ACL_BUF_COUNT` and
   :kconfig:option:`CONFIG_ESP32_BT_LE_HCI_EVT_HI_BUF_COUNT`.
+
+* In out-of-tree HCI drivers, replace ``select BT_SYSTEM_WORKQUEUE_COOP`` with
+  ``select SYSTEM_WORKQUEUE_COOP_REQUIRED`` to keep the system workqueue at a cooperative priority.
 
 Bluetooth Host
 ==============
@@ -2046,6 +2070,9 @@ Tools
 
 * The ``fixture_display`` fixture of the ``native_sim`` scenarios of the LVGL demos sample, which
   open an SDL window, is renamed to ``fixture_host_display``.
+
+* The deprecated ``twister()`` function of the ``twisterlib.twister_main`` module has been removed.
+  Use the ``Twister`` class instead: ``Twister(options, default_options).run()``.
 
 
 IPC

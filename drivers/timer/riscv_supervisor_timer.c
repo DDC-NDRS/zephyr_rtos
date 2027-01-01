@@ -43,6 +43,16 @@ static uint64_t stime(void)
 #define TIMER_CORE_BACKEND_COMPARE_ORDERED
 #define TIMER_CORE_COUNTER_WIDTH 64
 
+/*
+ * Xen converts SBI deadlines to signed 64-bit nanoseconds since boot.
+ * A distant deadline can overflow this conversion and appear overdue,
+ * triggering an immediate interrupt each time Zephyr rearms the timer.
+ *
+ * Limit each interval to UINT32_MAX seconds to leave over half the
+ * range for Xen's uptime. The timer core splits longer waits.
+ */
+#define TIMER_CORE_ALARM_MAX_CYCLES ((uint64_t)UINT32_MAX * TIMER_CORE_CYCLES_PER_SEC)
+
 static inline uint64_t timer_driver_cycle_get(void)
 {
 	return stime();
@@ -67,7 +77,19 @@ static void timer_isr(const void *arg)
 	 */
 	(void)sbi_set_timer(UINT64_MAX);
 
+#ifdef CONFIG_RISCV_NESTED_INTERRUPTS
+	/*
+	 * The SBI timer call above clears STIP, so enable interrupts to let
+	 * the announce below be preempted.
+	 */
+	arch_irq_unlock(RV_STATUS_IE);
+#endif /* CONFIG_RISCV_NESTED_INTERRUPTS */
+
 	timer_core_announce();
+
+#ifdef CONFIG_RISCV_NESTED_INTERRUPTS
+	(void)arch_irq_lock();
+#endif /* CONFIG_RISCV_NESTED_INTERRUPTS */
 }
 
 static int sys_clock_driver_init(void)

@@ -60,6 +60,10 @@ Libraries / Subsystems
   * RISC-V supervisor-mode software can query the active SBI provider for
     its version and supported extensions, including when using Zephyr's
     built-in machine-mode runtime.
+    Applications without a UART can route :c:func:`printk` and stdout through
+    an external SBI provider. When both options are enabled and available,
+    Zephyr prefers the debug console (:kconfig:option:`CONFIG_RISCV_SBI_DBCN_CONSOLE`)
+    over legacy putchar (:kconfig:option:`CONFIG_RISCV_SBI_LEGACY_CONSOLE`).
 
   * riscv: On ESP32-P4 v3.x, several threads can use the PIE vector registers and the
     hardware loop registers when
@@ -666,6 +670,11 @@ Other notable changes
   * A test scenario can set ``platform_scope`` to name the platforms it is built on when twister
     selects the platforms, including with ``--all``. Unlike ``platform_allow``, it does not exclude
     the scenario from a platform requested on the command line. See :ref:`test_config_args`.
+
+* West
+
+  * ``west spdx`` honors the ``SOURCE_DATE_EPOCH`` environment variable, so that the same build
+    gives the same SBOM. See :ref:`west-spdx-reproducible`.
 
 ..
   Any more descriptive subsystem or driver changes. Do you really want to write

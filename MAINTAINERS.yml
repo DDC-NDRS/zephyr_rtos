@@ -3609,11 +3609,14 @@ Heap Management:
     - lib/heap/
     - tests/lib/heap/
     - tests/lib/heap_align/
+    - tests/lib/heaptrace/
     - tests/lib/multi_heap/
     - include/zephyr/multi_heap/
+    - include/zephyr/sys/heaptrace.h
   tests:
     - libraries.heap
     - libraries.heap_align
+    - libraries.heaptrace
     - libraries.multi_heap
     - libraries.shared_multi_heap
 
@@ -5880,6 +5883,7 @@ RISCV arch:
     - arch/riscv/
     - cmake/compiler/*/target_riscv.cmake
     - doc/hardware/arch/risc-v.rst
+    - drivers/console/riscv_sbi_console.c
     - drivers/interrupt_controller/Kconfig.riscv_*
     - drivers/interrupt_controller/intc_plic.c
     - drivers/interrupt_controller/intc_riscv_*
@@ -6207,6 +6211,7 @@ Retention:
     - include/zephyr/retention/
     - subsys/retention/
     - doc/services/storage/retention/
+    - samples/subsys/retention/
     - tests/subsys/retention/
   labels:
     - "area: Retention"
@@ -8062,6 +8067,7 @@ West:
   files:
     - modules/lvgl/
     - tests/lib/gui/lvgl/
+    - tests/lib/gui/lvgl_input/
     - include/zephyr/dt-bindings/lvgl/
     - samples/modules/lvgl/
   labels:
