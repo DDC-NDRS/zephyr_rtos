@@ -807,6 +807,47 @@ bool shell_strtobool(char const* str, int base, int* err) {
     return shell_strtoul(str, base, err);
 }
 
+void z_shell_hexdump_line_format(char* buf, size_t size, unsigned int offset, uint8_t const* data,
+                                 size_t len) {
+    size_t pos;
+
+    __ASSERT_NO_MSG(size >= Z_SHELL_HEXDUMP_LINE_SIZE);
+    __ASSERT_NO_MSG(len <= SHELL_HEXDUMP_BYTES_IN_LINE);
+
+    pos = snprintk(buf, size, "%08X: ", offset);
+
+    for (size_t i = 0U; i < SHELL_HEXDUMP_BYTES_IN_LINE; i++) {
+        if ((i > 0U) && ((i % 8U) == 0U)) {
+            buf[pos++] = ' ';
+        }
+
+        if (i < len) {
+            pos += snprintk(&buf[pos], size - pos, "%02X ", data[i]);
+        }
+        else {
+            pos += snprintk(&buf[pos], size - pos, "   ");
+        }
+    }
+
+    buf[pos++] = '|';
+
+    for (size_t i = 0U; i < SHELL_HEXDUMP_BYTES_IN_LINE; i++) {
+        if ((i > 0U) && ((i % 8U) == 0U)) {
+            buf[pos++] = ' ';
+        }
+
+        if (i < len) {
+            buf[pos++] = (isprint((int)data[i]) != 0) ? (char)data[i] : '.';
+        }
+        else {
+            buf[pos++] = ' ';
+        }
+    }
+
+    buf[pos++] = '|';
+    buf[pos]   = '\0';
+}
+
 void shell_hexdump_line_width(struct shell const* sh, unsigned int offset,
                               uint8_t const* data, size_t len, uint8_t width) {
     uint8_t group_size = ((width & 7) != 0) ? 1 : (width / 8);

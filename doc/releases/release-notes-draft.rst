@@ -38,6 +38,16 @@ Security Vulnerability Related
   removed APIs and options, boards, shields, drivers and samples are generated
   into the change inventory at release time.
 
+Architectures
+*************
+
+* ARM64
+
+  * UEFI firmware can start Zephyr as an EFI application, the way it starts Linux.
+    :kconfig:option:`CONFIG_BUILD_OUTPUT_EFI` adds a PE/COFF header and a stub to
+    ``zephyr.bin``. The stub copies the image to its link address, exits boot
+    services and keeps the UEFI memory map for ``arm64_efi_boot_info_get()``.
+
 Libraries / Subsystems
 **********************
 
@@ -539,6 +549,13 @@ Libraries / Subsystems
     that matches no subcommand is now passed to the command handler unchanged. Previously the
     command was run without that argument and its remaining arguments, which usually failed
     with a wrong argument count.
+
+  * Added :c:func:`shell_wall_fprintf`, :c:func:`shell_wall_vfprintf`, :c:func:`shell_wall_hexdump`,
+    the per-color :c:func:`shell_wall_fprintf_info`, :c:func:`shell_wall_fprintf_normal`,
+    :c:func:`shell_wall_fprintf_warn` and :c:func:`shell_wall_fprintf_error`, and the
+    :c:macro:`shell_wall_print`, :c:macro:`shell_wall_info`, :c:macro:`shell_wall_warn` and
+    :c:macro:`shell_wall_error` macros, which print to all active shell instances. They are meant
+    for output from callbacks, which have no shell instance at hand.
 
 * zbus
 

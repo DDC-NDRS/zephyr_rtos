@@ -21,6 +21,7 @@
 #include <stm32_hsem.h>
 
 #include "clock_stm32_ll_common.h"
+#include "clock_stm32_flash_latency.h"
 
 extern uint32_t HAL_RCC_GetSysClockFreq(void); /* #CUSTOM@NDRS */
 
@@ -1263,7 +1264,7 @@ int stm32_clock_control_init(const struct device* dev) {
 
     /* If HCLK increases, set flash latency before any clock setting */
     if (old_flash_freq < new_flash_freq) {
-        LL_SetFlashLatency(new_flash_freq);
+        stm32_set_flash_latency(new_flash_freq);
     }
     #endif /* FLASH_ACR_LATENCY */
 
@@ -1319,7 +1320,7 @@ int stm32_clock_control_init(const struct device* dev) {
     #if defined(FLASH_ACR_LATENCY)
     /* If HCLK not increased, set flash latency after all clock setting */
     if (old_flash_freq >= new_flash_freq) {
-        LL_SetFlashLatency(new_flash_freq);
+        stm32_set_flash_latency(new_flash_freq);
     }
     #endif /* FLASH_ACR_LATENCY */
 

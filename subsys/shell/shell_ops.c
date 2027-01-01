@@ -454,6 +454,30 @@ void z_shell_print_prompt_and_cmd(struct shell const* sh) {
     }
 }
 
+void z_shell_input_line_clear(struct shell const* sh, bool readline_active) {
+    if (readline_active) {
+        z_cursor_restore(sh);
+        z_clear_eos(sh);
+    }
+    else if (!z_flag_cmd_ctx_get(sh) && !sh->ctx->bypass) {
+        z_shell_cmd_line_erase(sh);
+    }
+}
+
+void z_shell_input_line_redraw(struct shell const* sh, bool readline_active) {
+    if (readline_active) {
+        z_cursor_save(sh);
+        if (sh->ctx->readline_prompt != NULL) {
+            z_shell_fprintf(sh, SHELL_NORMAL, "%s", sh->ctx->readline_prompt);
+        }
+        z_shell_print_cmd(sh);
+        z_shell_op_cursor_position_synchronize(sh);
+    }
+    else if (!z_flag_cmd_ctx_get(sh) && !sh->ctx->bypass) {
+        z_shell_print_prompt_and_cmd(sh);
+    }
+}
+
 static void shell_pend_on_txdone(struct shell const* sh) {
     if (IS_ENABLED(CONFIG_MULTITHREADING) &&
         (sh->ctx->state < SHELL_STATE_PANIC_MODE_ACTIVE)) {
