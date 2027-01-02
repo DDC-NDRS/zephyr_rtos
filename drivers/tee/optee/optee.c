@@ -807,7 +807,7 @@ static int optee_open_session(const struct device *dev, struct tee_open_session_
 		goto out;
 	}
 
-	rc = msg_param_to_param(param, num_param, marg->params);
+	rc = msg_param_to_param(param, num_param, marg->params + 2);
 	if (rc) {
 		arg->ret = TEEC_ERROR_COMMUNICATION;
 		arg->ret_origin = TEEC_ORIGIN_COMMS;
@@ -961,7 +961,7 @@ static void *optee_construct_page_list(void *buf, uint32_t len, uint64_t *phys_b
 			break;
 		}
 
-		pl[pl_idx].next_page = k_mem_phys_addr(pl + 1);
+		pl[pl_idx].next_page = k_mem_phys_addr(&pl[pl_idx + 1]);
 	}
 
 	/* 12 least significant bits of optee_msg_param.u.tmem.buf_ptr should hold page offset

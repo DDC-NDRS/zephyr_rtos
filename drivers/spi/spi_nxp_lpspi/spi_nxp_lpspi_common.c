@@ -325,17 +325,17 @@ int lpspi_configure(const struct device* dev, const struct spi_config* spi_cfg) 
     uint32_t word_size = SPI_WORD_SIZE_GET(spi_cfg->operation);
     int ret;
 
+    ret = lpspi_validate_xfer_args(spi_cfg);
+    if (ret != 0) {
+        return (ret);
+    }
+
     /* fast path to avoid reconfigure */
     /* TODO: Investigate alternative workaround for Erratum ERR050456 to avoid
      * module reset before each transfer and reduce latency.
      */
     if (already_configured && !IS_ENABLED(CONFIG_SPI_NXP_LPSPI_ERR050456)) {
         return (0);
-    }
-
-    ret = lpspi_validate_xfer_args(spi_cfg);
-    if (ret != 0) {
-        return (ret);
     }
 
     /* For the purpose of configuring the LPSPI, 8 is the minimum frame size for the hardware */
