@@ -1,4 +1,4 @@
-# Files that differ from upstream e0aa79804c5488978b1e1e5feb39c86e5e2b6d1c
+# Files that differ from upstream 08892d8f799b6dc589125a5e51a14d5bbbf475e5
 status	path	check	audited	follows
 M	VERSION	-	-	-
 M	arch/arm/core/cortex_a_r/thread.c	code	-	-
@@ -151,6 +151,7 @@ M	drivers/ethernet/phy/phy_mii.c	code	d41b3f40ee25	-
 M	drivers/flash/CMakeLists.txt	-	-	-
 M	drivers/flash/Kconfig	-	-	-
 A	drivers/flash/Kconfig.infineon_fram_shim	-	-	-
+M	drivers/flash/Kconfig.stm32_qspi	-	-	-
 M	drivers/flash/flash_andes_qspi.c	code	-	-
 A	drivers/flash/flash_infineon_fram_shim.c	-	-	-
 M	drivers/flash/flash_infineon_serial_memory_qspi.c	code	-	-
@@ -296,7 +297,7 @@ M	drivers/spi/spi_mcux_flexio.c	code	-	-
 M	drivers/spi/spi_nxp_lpspi/CMakeLists.txt	-	-	-
 M	drivers/spi/spi_nxp_lpspi/Kconfig	-	-	-
 M	drivers/spi/spi_nxp_lpspi/spi_nxp_lpspi.c	code	-	-
-M	drivers/spi/spi_nxp_lpspi/spi_nxp_lpspi_common.c	code	-	-
+M	drivers/spi/spi_nxp_lpspi/spi_nxp_lpspi_common.c	code	6c206a6edd6c	-
 M	drivers/spi/spi_nxp_lpspi/spi_nxp_lpspi_dma.c	code	-	-
 M	drivers/spi/spi_nxp_lpspi/spi_nxp_lpspi_priv.h	code	-	-
 M	drivers/spi/spi_nxp_lpspi/spi_nxp_lpspi_rtio.c	code	07fb2f43cc54	-
@@ -749,7 +750,7 @@ M	subsys/fs/fcb/fcb.c	code	-	-
 M	subsys/fs/fcb/fcb_append.c	code	-	-
 M	subsys/fs/fcb/fcb_elem_info.c	format	-	-
 M	subsys/fs/fcb/fcb_getnext.c	format	-	-
-M	subsys/fs/fcb/fcb_priv.h	format	-	-
+M	subsys/fs/fcb/fcb_priv.h	format	d78417188d26	-
 M	subsys/fs/fcb/fcb_rotate.c	code	-	-
 M	subsys/fs/fcb/fcb_walk.c	format	-	-
 M	subsys/fs/fs.c	code	-	-
@@ -960,4 +961,5 @@ M	tests/net/ipv6/src/main.c	code	-	-
 M	tests/net/lib/dns_resolve/src/main.c	code	-	-
 M	tests/subsys/logging/log_core_additional/src/log_test.c	format	-	-
 M	tests/subsys/modem/mock/modem_backend_mock.c	code	-	-
+M	tests/subsys/shell/shell/src/main.c	code	-	-
 M	west.yml	-	-	-

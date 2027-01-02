@@ -14,8 +14,10 @@
 #include <zephyr/arch/cpu.h>
 #include <zephyr/sys/__assert.h>
 #include <zephyr/sys/util.h>
+#include <zephyr/cache.h>
 #include <soc.h>
 #include <stm32_bitops.h>
+#include <stm32_cache.h>
 #include <string.h>
 #include <zephyr/drivers/pinctrl.h>
 #include <zephyr/drivers/clock_control/stm32_clock_control.h>
@@ -377,12 +379,28 @@ static int qspi_send_cmd(struct device const* dev, QSPI_CommandTypeDef const* cm
 }
 
 /*
+ * A DMA read into cached memory needs a buffer of whole cache lines: invalidating a line that
+ * is shared with other data would discard that data. Other buffers use the interrupt path.
+ */
+static bool qspi_read_can_use_dma(uint8_t const* data, size_t size) {
+    if ((STM32_QSPI_USE_DMA == 0) || (size < STM32_QSPI_DMA_THRESHOLD)) {
+        return (false);
+    }
+
+    return (!stm32_buf_is_cached((uintptr_t)data, size) ||
+            stm32_buf_is_cache_line_aligned((uintptr_t)data, size));
+}
+
+/*
  * Perform a read access over QSPI bus.
  */
 static int qspi_read_access(struct device const* dev, QSPI_CommandTypeDef* cmd,
                             uint8_t* data, size_t size) {
     struct flash_stm32_qspi_data* dev_data = dev->data;
+    bool const use_dma = qspi_read_can_use_dma(data, size);
+    bool const invd_cache = use_dma && stm32_buf_is_cached((uintptr_t)data, size);
     HAL_StatusTypeDef hal_sts;
+    int ret;
 
     cmd->NbData = size;
 
@@ -395,8 +413,11 @@ static int qspi_read_access(struct device const* dev, QSPI_CommandTypeDef* cmd,
         return (-EIO);
     }
 
-    if ((STM32_QSPI_USE_DMA == 1) &&
-        (size >= STM32_QSPI_DMA_THRESHOLD)) {
+    if (use_dma) {
+        if (invd_cache) {
+            /* A dirty line written back during the transfer would overwrite the new data */
+            (void) sys_cache_data_invd_range(data, size);
+        }
         hal_sts = HAL_QSPI_Receive_DMA(&dev_data->hqspi, data);
     }
     else {
@@ -408,7 +429,13 @@ static int qspi_read_access(struct device const* dev, QSPI_CommandTypeDef* cmd,
         return (-EIO);
     }
 
-    return (qspi_wait_sync(dev, size));
+    ret = qspi_wait_sync(dev, size);
+    if (invd_cache) {
+        /* The CPU may have loaded lines of the buffer speculatively during the transfer */
+        (void) sys_cache_data_invd_range(data, size);
+    }
+
+    return (ret);
 }
 
 /*
@@ -434,6 +461,9 @@ static int qspi_write_access(struct device const* dev, QSPI_CommandTypeDef* cmd,
 
     if ((STM32_QSPI_USE_DMA == 1) &&
         (size >= STM32_QSPI_DMA_THRESHOLD)) {
+        if (stm32_buf_is_cached((uintptr_t)data, size)) {
+            (void) sys_cache_data_flush_range((void*)data, size);
+        }
         hal_sts = HAL_QSPI_Transmit_DMA(&dev_data->hqspi, (uint8_t*)data);
     }
     else {

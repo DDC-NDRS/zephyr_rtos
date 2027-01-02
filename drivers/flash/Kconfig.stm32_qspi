@@ -20,6 +20,7 @@ menuconfig FLASH_STM32_QSPI
 	select GPIO if $(dt_compat_any_has_prop,$(DT_COMPAT_ST_STM32_QSPI_NOR),reset-gpios)
 	select DMA if $(DT_STM32_QUADSPI_HAS_DMA)
 	select USE_STM32_HAL_DMA if $(DT_STM32_QUADSPI_HAS_DMA)
+	select CACHE_MANAGEMENT if $(DT_STM32_QUADSPI_HAS_DMA) && DCACHE
 	help
 	  Enable QSPI-NOR support on the STM32 family of processors.
 
